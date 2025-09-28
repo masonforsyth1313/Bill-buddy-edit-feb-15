@@ -68,6 +68,8 @@ const ProductGroupsPage = () => {
     } catch (error) {
       console.error('Error fetching data:', error);
       toast.error('Error loading data');
+      setGroups([]);
+      setProducts([]);
     } finally {
       setLoading(false);
     }
