@@ -19,15 +19,20 @@ const API = `${BACKEND_URL}/api`;
 
 const ProductsPage = () => {
   const [products, setProducts] = useState([]);
+  const [productGroups, setProductGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     type: 'product',
     price: '',
-    unit: 'pcs'
+    unit: 'pcs',
+    tax_code: '',
+    group_name: ''
   });
 
   useEffect(() => {
