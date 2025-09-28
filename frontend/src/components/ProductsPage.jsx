@@ -539,7 +539,15 @@ const ProductsPage = () => {
         <TabsContent value="groups" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Product Groups ({productGroups.length})</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle>Legacy Product Groups ({productGroups.length})</CardTitle>
+                <Button asChild>
+                  <Link to="/product-groups">
+                    <Users className="h-4 w-4 mr-2" />
+                    Manage Groups
+                  </Link>
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {productGroups.length === 0 ? (
