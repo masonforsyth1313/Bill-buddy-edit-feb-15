@@ -93,13 +93,31 @@ class ProductCreate(BaseModel):
     tax_code: Optional[str] = None
     group_name: Optional[str] = None
 
+class GroupItem(BaseModel):
+    product_id: str
+    product_name: str
+    quantity: float = 1.0
+    unit_price: float
+    total_price: float
+
 class ProductGroup(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     group_name: str
-    products: List[str]  # Product IDs
-    total_price: float
+    description: Optional[str] = None
+    items: List[GroupItem] = []
+    total_price: float = 0.0
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class ProductGroupCreate(BaseModel):
+    group_name: str
+    description: Optional[str] = None
+    items: List[GroupItem] = []
+
+class ProductGroupUpdate(BaseModel):
+    group_name: Optional[str] = None
+    description: Optional[str] = None
+    items: Optional[List[GroupItem]] = None
 
 class InvoiceItem(BaseModel):
     product_id: str
