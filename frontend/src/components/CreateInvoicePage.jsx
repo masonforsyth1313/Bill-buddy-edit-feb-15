@@ -227,19 +227,28 @@ const CreateInvoicePage = () => {
       return;
     }
     
-    if (invoiceItems.some(item => !item.product_id)) {
-      toast.error('Please select products for all items');
+    if (invoiceItems.length === 0) {
+      toast.error('Please add at least one item to the invoice');
+      return;
+    }
+    
+    const validItems = invoiceItems.filter(item => item.product_id && item.quantity > 0);
+    if (validItems.length === 0) {
+      toast.error('Please ensure all items have valid products and quantities');
       return;
     }
     
     try {
       const invoiceData = {
         ...formData,
-        items: invoiceItems
+        items: validItems
       };
       
-      const response = await fetch(`${API}/invoices`, {
-        method: 'POST',
+      const url = isEditing ? `${API}/invoices/${id}` : `${API}/invoices`;
+      const method = isEditing ? 'PUT' : 'POST';
+      
+      const response = await fetch(url, {
+        method,
         headers: {
           'Content-Type': 'application/json',
         },
@@ -247,14 +256,15 @@ const CreateInvoicePage = () => {
       });
 
       if (response.ok) {
-        toast.success('Invoice created successfully!');
+        toast.success(`Invoice ${isEditing ? 'updated' : 'created'} successfully!`);
         navigate('/invoices');
       } else {
-        toast.error('Failed to create invoice');
+        const error = await response.json();
+        toast.error(error.detail || `Failed to ${isEditing ? 'update' : 'create'} invoice`);
       }
     } catch (error) {
-      console.error('Error creating invoice:', error);
-      toast.error('Error creating invoice');
+      console.error(`Error ${isEditing ? 'updating' : 'creating'} invoice:`, error);
+      toast.error(`Error ${isEditing ? 'updating' : 'creating'} invoice`);
     }
   };
 
