@@ -178,7 +178,8 @@ async def search_clients(q: str = "", sort_by: str = "name"):
                 {"first_name": {"$regex": q, "$options": "i"}},
                 {"last_name": {"$regex": q, "$options": "i"}},
                 {"business_name": {"$regex": q, "$options": "i"}},
-                {"email": {"$regex": q, "$options": "i"}}
+                {"email": {"$regex": q, "$options": "i"}},
+                {"name": {"$regex": q, "$options": "i"}}  # Legacy support
             ]
         }
     
@@ -191,8 +192,30 @@ async def search_clients(q: str = "", sort_by: str = "name"):
     
     sort_criteria = sort_options.get(sort_by, [("last_name", 1), ("first_name", 1)])
     
-    clients = await db.clients.find(query).sort(sort_criteria).to_list(1000)
-    return [Client(**client) for client in clients]
+    clients_raw = await db.clients.find(query).sort(sort_criteria).to_list(1000)
+    
+    # Convert legacy clients to new format
+    clients = []
+    for client_raw in clients_raw:
+        # Handle legacy client format
+        if "name" in client_raw and "first_name" not in client_raw:
+            name_parts = client_raw["name"].split(" ", 1)
+            client_raw["first_name"] = name_parts[0]
+            client_raw["last_name"] = name_parts[1] if len(name_parts) > 1 else ""
+        
+        # Ensure required fields exist
+        if "first_name" not in client_raw:
+            client_raw["first_name"] = ""
+        if "last_name" not in client_raw:
+            client_raw["last_name"] = ""
+            
+        try:
+            clients.append(Client(**client_raw))
+        except Exception as e:
+            print(f"Error processing client {client_raw.get('id', 'unknown')}: {e}")
+            continue
+    
+    return clients
 
 # Client endpoints
 @api_router.post("/clients", response_model=Client)
