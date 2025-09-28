@@ -104,8 +104,6 @@ const CreateInvoicePage = () => {
       console.error('Error fetching data:', error);
       toast.error('Error loading data');
       setClients([]);
-      setProducts([]);
-      setSearchResults([]);
     } finally {
       setLoading(false);
     }
