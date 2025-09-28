@@ -210,7 +210,178 @@ async def delete_product(product_id: str):
     result = await db.products.delete_one({"id": product_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Product not found")
+    
+    # Update any groups that contained this product
+    await update_product_groups()
     return {"message": "Product deleted successfully"}
+
+# Excel Upload endpoint
+@api_router.post("/products/upload-excel")
+async def upload_products_excel(file: UploadFile = File(...)):
+    if not file.filename.endswith(('.xlsx', '.xls')):
+        raise HTTPException(status_code=400, detail="Please upload an Excel file (.xlsx or .xls)")
+    
+    try:
+        # Read Excel file
+        contents = await file.read()
+        df = pd.read_excel(io.BytesIO(contents))
+        
+        # Validate required columns
+        required_columns = ['Part Name', 'Cost', 'Tax Code']
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        if missing_columns:
+            raise HTTPException(status_code=400, detail=f"Missing required columns: {missing_columns}")
+        
+        # Process products
+        created_products = []
+        for _, row in df.iterrows():
+            product_data = {
+                "name": str(row['Part Name']),
+                "price": float(row['Cost']),
+                "tax_code": str(row['Tax Code']) if pd.notna(row['Tax Code']) else None,
+                "type": "product",  # Default to product
+                "unit": "pcs"
+            }
+            
+            # Handle optional columns
+            if 'Description' in df.columns and pd.notna(row['Description']):
+                product_data["description"] = str(row['Description'])
+            
+            if 'Group Name' in df.columns and pd.notna(row['Group Name']):
+                product_data["group_name"] = str(row['Group Name'])
+            
+            if 'Unit' in df.columns and pd.notna(row['Unit']):
+                product_data["unit"] = str(row['Unit'])
+            
+            if 'Type' in df.columns and pd.notna(row['Type']):
+                product_type = str(row['Type']).lower()
+                if product_type in ['product', 'service']:
+                    product_data["type"] = product_type
+            
+            # Create product
+            product_obj = Product(**product_data)
+            await db.products.insert_one(product_obj.dict())
+            created_products.append(product_obj)
+        
+        # Update product groups
+        await update_product_groups()
+        
+        return {
+            "message": f"Successfully imported {len(created_products)} products",
+            "products": created_products
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Error processing Excel file: {str(e)}")
+
+# Helper function to update product groups
+async def update_product_groups():
+    # Get all products with group names
+    products = await db.products.find({"group_name": {"$ne": None}}).to_list(1000)
+    
+    # Group products by group_name
+    groups = {}
+    for product in products:
+        group_name = product["group_name"]
+        if group_name not in groups:
+            groups[group_name] = []
+        groups[group_name].append(product)
+    
+    # Update or create product groups
+    for group_name, group_products in groups.items():
+        total_price = sum(p["price"] for p in group_products)
+        product_ids = [p["id"] for p in group_products]
+        
+        # Check if group exists
+        existing_group = await db.product_groups.find_one({"group_name": group_name})
+        
+        if existing_group:
+            # Update existing group
+            await db.product_groups.update_one(
+                {"group_name": group_name},
+                {
+                    "$set": {
+                        "products": product_ids,
+                        "total_price": total_price,
+                        "updated_at": datetime.utcnow()
+                    }
+                }
+            )
+        else:
+            # Create new group
+            group_obj = ProductGroup(
+                group_name=group_name,
+                products=product_ids,
+                total_price=total_price
+            )
+            await db.product_groups.insert_one(group_obj.dict())
+
+# Product Groups endpoints
+@api_router.get("/product-groups", response_model=List[ProductGroup])
+async def get_product_groups():
+    groups = await db.product_groups.find().to_list(1000)
+    return [ProductGroup(**group) for group in groups]
+
+@api_router.get("/product-groups/{group_name}")
+async def get_product_group_details(group_name: str):
+    # Get group info
+    group = await db.product_groups.find_one({"group_name": group_name})
+    if not group:
+        raise HTTPException(status_code=404, detail="Product group not found")
+    
+    # Get products in group
+    products = await db.products.find({"id": {"$in": group["products"]}}).to_list(1000)
+    
+    return {
+        "group": ProductGroup(**group),
+        "products": [Product(**product) for product in products]
+    }
+
+@api_router.delete("/product-groups/{group_name}")
+async def delete_product_group(group_name: str):
+    # Remove group_name from all products in the group
+    await db.products.update_many(
+        {"group_name": group_name},
+        {"$unset": {"group_name": ""}}
+    )
+    
+    # Delete the group
+    result = await db.product_groups.delete_one({"group_name": group_name})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Product group not found")
+    
+    return {"message": "Product group deleted successfully"}
+
+# Excel template download
+@api_router.get("/products/template")
+async def download_excel_template():
+    from fastapi.responses import StreamingResponse
+    
+    # Create sample template
+    template_data = {
+        'Part Name': ['Sample Product 1', 'Sample Product 2', 'Sample Service 1'],
+        'Cost': [10.50, 25.00, 50.00],
+        'Tax Code': ['TAXABLE', 'NON-TAXABLE', 'TAXABLE'],
+        'Description': ['Sample product description', 'Another product', 'Professional service'],
+        'Group Name': ['Group A', 'Group A', None],
+        'Unit': ['pcs', 'pcs', 'hrs'],
+        'Type': ['product', 'product', 'service']
+    }
+    
+    df = pd.DataFrame(template_data)
+    
+    # Create Excel file in memory
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name='Products')
+    
+    output.seek(0)
+    
+    return StreamingResponse(
+        io.BytesIO(output.read()),
+        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={"Content-Disposition": "attachment; filename=product_template.xlsx"}
+    )
 
 # Tax Settings endpoints
 @api_router.get("/tax-settings", response_model=List[TaxSettings])
