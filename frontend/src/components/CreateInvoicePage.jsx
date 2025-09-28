@@ -133,8 +133,6 @@ const CreateInvoicePage = () => {
       setInvoiceItems([...invoiceItems, newItem]);
       toast.success(`Added ${product.name} to invoice`);
     }
-    
-    setIsProductDialogOpen(false);
   };
 
   const adjustQuantity = (index, adjustment) => {
