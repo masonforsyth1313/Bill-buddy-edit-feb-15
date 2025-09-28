@@ -109,7 +109,7 @@ const InvoiceViewPage = () => {
     
     return (
       <Badge className={`${config.color} text-white flex items-center space-x-1`}>
-        <IconComponent className=\"h-3 w-3\" />
+        <IconComponent className="h-3 w-3" />
         <span>{config.label}</span>
       </Badge>
     );
