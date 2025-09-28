@@ -579,13 +579,13 @@ const ProductsPage = () => {
                         <div className="space-y-2">
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-gray-600">Products:</span>
-                            <span className="font-medium">{group.products.length}</span>
+                            <span className="font-medium">{group.items ? group.items.length : 0}</span>
                           </div>
                           <div className="flex items-center justify-between text-sm">
                             <span className="text-gray-600">Total Price:</span>
                             <span className="font-medium text-green-600">
                               <DollarSign className="h-3 w-3 inline mr-1" />
-                              {formatCurrency(group.total_price)}
+                              {formatCurrency(group.total_price || 0)}
                             </span>
                           </div>
                         </div>
