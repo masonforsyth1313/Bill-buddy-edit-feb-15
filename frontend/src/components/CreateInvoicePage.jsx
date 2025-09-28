@@ -116,6 +116,34 @@ const CreateInvoicePage = () => {
     }
   };
 
+  const addProductToInvoice = (product) => {
+    // Check if product already exists in invoice
+    const existingItemIndex = invoiceItems.findIndex(item => item.product_id === product.id);
+    
+    if (existingItemIndex >= 0) {
+      // Product exists, increment quantity
+      const updatedItems = [...invoiceItems];
+      updatedItems[existingItemIndex].quantity += 1;
+      updatedItems[existingItemIndex].total = updatedItems[existingItemIndex].quantity * updatedItems[existingItemIndex].unit_price;
+      setInvoiceItems(updatedItems);
+      toast.success(`Added 1 more ${product.name} (Total: ${updatedItems[existingItemIndex].quantity})`);
+    } else {
+      // Add as new item
+      const newItem = {
+        product_id: product.id,
+        product_name: product.name,
+        description: product.description || '',
+        quantity: 1,
+        unit_price: product.price,
+        total: product.price
+      };
+      setInvoiceItems([...invoiceItems, newItem]);
+      toast.success(`Added ${product.name} to invoice`);
+    }
+    
+    setIsProductDialogOpen(false);
+  };
+
   const handleProductSelect = (index, productId) => {
     const selectedProduct = products.find(p => p.id === productId);
     if (selectedProduct) {
