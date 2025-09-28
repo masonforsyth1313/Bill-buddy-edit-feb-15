@@ -6,6 +6,7 @@ import Dashboard from './components/Dashboard';
 import ClientsPage from './components/ClientsPage';
 import CustomerDetailPage from './components/CustomerDetailPage';
 import ProductsPage from './components/ProductsPage';
+import ProductGroupsPage from './components/ProductGroupsPage';
 import InvoicesPage from './components/InvoicesPage';
 import CreateInvoicePage from './components/CreateInvoicePage';
 import InvoiceViewPage from './components/InvoiceViewPage';
