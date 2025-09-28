@@ -261,6 +261,11 @@ async def upload_products_excel(file: UploadFile = File(...)):
             # Create product
             product_obj = Product(**product_data)
             await db.products.insert_one(product_obj.dict())
+            
+            # Update product groups if this product has a group
+            if product_data.get('group_name'):
+                await update_product_groups()
+            
             created_products.append(product_obj)
         
         # Update product groups
