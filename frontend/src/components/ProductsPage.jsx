@@ -143,9 +143,97 @@ const ProductsPage = () => {
       description: '',
       type: 'product',
       price: '',
-      unit: 'pcs'
+      unit: 'pcs',
+      tax_code: '',
+      group_name: ''
     });
     setEditingProduct(null);
+  };
+
+  // Excel upload functions
+  const onDrop = useCallback(async (acceptedFiles) => {
+    const file = acceptedFiles[0];
+    if (!file) return;
+
+    setUploadingFile(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await fetch(`${API}/products/upload-excel`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast.success(result.message);
+        setIsUploadDialogOpen(false);
+        fetchData();
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to upload Excel file');
+      }
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      toast.error('Error uploading Excel file');
+    } finally {
+      setUploadingFile(false);
+    }
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+      'application/vnd.ms-excel': ['.xls']
+    },
+    multiple: false
+  });
+
+  const downloadTemplate = async () => {
+    try {
+      const response = await fetch(`${API}/products/template`);
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'product_template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast.success('Template downloaded successfully');
+      } else {
+        toast.error('Failed to download template');
+      }
+    } catch (error) {
+      console.error('Error downloading template:', error);
+      toast.error('Error downloading template');
+    }
+  };
+
+  const deleteGroup = async (groupName) => {
+    if (!window.confirm(`Are you sure you want to delete the group "${groupName}"? This will remove the group association from all products.`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API}/product-groups/${encodeURIComponent(groupName)}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast.success('Product group deleted successfully');
+        fetchData();
+      } else {
+        toast.error('Failed to delete product group');
+      }
+    } catch (error) {
+      console.error('Error deleting product group:', error);
+      toast.error('Error deleting product group');
+    }
   };
 
   const formatCurrency = (amount) => {
