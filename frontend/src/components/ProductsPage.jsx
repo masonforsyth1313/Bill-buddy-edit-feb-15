@@ -49,16 +49,18 @@ const ProductsPage = () => {
       
       if (productsRes.ok) {
         const productsData = await productsRes.json();
-        setProducts(productsData);
+        setProducts(Array.isArray(productsData) ? productsData : []);
       } else {
-        toast.error('Failed to fetch products');
+        console.warn('Failed to fetch products');
+        setProducts([]);
       }
 
       if (groupsRes.ok) {
         const groupsData = await groupsRes.json();
-        setProductGroups(groupsData);
+        setProductGroups(Array.isArray(groupsData) ? groupsData : []);
       } else {
         console.warn('Failed to fetch product groups');
+        setProductGroups([]);
       }
     } catch (error) {
       console.error('Error fetching data:', error);
