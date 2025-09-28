@@ -69,8 +69,12 @@ const CreateInvoicePage = () => {
       
       if (productsRes.ok) {
         const productsData = await productsRes.json();
-        setProducts(productsData);
-        setSearchResults(productsData);
+        setProducts(Array.isArray(productsData) ? productsData : []);
+        setSearchResults(Array.isArray(productsData) ? productsData : []);
+      } else {
+        console.warn('Failed to fetch products');
+        setProducts([]);
+        setSearchResults([]);
       }
       
       if (taxRes.ok) {
