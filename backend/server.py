@@ -436,6 +436,30 @@ async def update_tax_settings(tax_id: str, tax_rate: float):
         raise HTTPException(status_code=404, detail="Tax setting not found")
     return {"message": "Tax rate updated successfully"}
 
+# Invoice Settings endpoints
+@api_router.get("/invoice-settings")
+async def get_invoice_settings():
+    settings = await db.invoice_settings.find_one()
+    if not settings:
+        # Create default settings
+        default_settings = InvoiceSettings()
+        await db.invoice_settings.insert_one(default_settings.dict())
+        return default_settings
+    return InvoiceSettings(**settings)
+
+@api_router.put("/invoice-settings")
+async def update_invoice_settings(next_number: int, prefix: str = "INV"):
+    settings = await db.invoice_settings.find_one()
+    if settings:
+        await db.invoice_settings.update_one(
+            {"id": settings["id"]},
+            {"$set": {"next_invoice_number": next_number, "invoice_prefix": prefix, "updated_at": datetime.utcnow()}}
+        )
+    else:
+        new_settings = InvoiceSettings(next_invoice_number=next_number, invoice_prefix=prefix)
+        await db.invoice_settings.insert_one(new_settings.dict())
+    return {"message": "Invoice settings updated successfully"}
+
 # Invoice endpoints
 @api_router.post("/invoices", response_model=Invoice)
 async def create_invoice(invoice_data: InvoiceCreate):
@@ -444,13 +468,23 @@ async def create_invoice(invoice_data: InvoiceCreate):
     if not client:
         raise HTTPException(status_code=404, detail="Client not found")
     
-    # Generate invoice number
-    invoice_count = await db.invoices.count_documents({})
-    invoice_number = f"INV-{invoice_count + 1:05d}"
+    # Get invoice settings and generate invoice number
+    settings = await db.invoice_settings.find_one()
+    if not settings:
+        settings = InvoiceSettings().dict()
+        await db.invoice_settings.insert_one(settings)
+    
+    invoice_number = f"{settings['invoice_prefix']}-{settings['next_invoice_number']:05d}"
+    
+    # Update next invoice number
+    await db.invoice_settings.update_one(
+        {"id": settings["id"]},
+        {"$set": {"next_invoice_number": settings["next_invoice_number"] + 1}}
+    )
     
     # Calculate totals
     subtotal = sum(item.total for item in invoice_data.items)
-    tax_amount = subtotal * (invoice_data.tax_rate / 100)
+    tax_amount = 0.0 if invoice_data.tax_exempt else subtotal * (invoice_data.tax_rate / 100)
     total_amount = subtotal + tax_amount
     
     # Create invoice
