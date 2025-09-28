@@ -207,6 +207,9 @@ async def update_product(product_id: str, product_update: ProductCreate):
     update_data = product_update.dict()
     await db.products.update_one({"id": product_id}, {"$set": update_data})
     
+    # Update product groups after modification
+    await update_product_groups()
+    
     updated_product = await db.products.find_one({"id": product_id})
     return Product(**updated_product)
 
