@@ -132,13 +132,13 @@ const InvoiceViewPage = () => {
 
   if (loading) {
     return (
-      <div className=\"space-y-6\">
-        <div className=\"flex items-center justify-between\">
-          <h1 className=\"text-3xl font-bold text-gray-900\">Loading Invoice...</h1>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-bold text-gray-900">Loading Invoice...</h1>
         </div>
-        <div className=\"animate-pulse space-y-4\">
+        <div className="animate-pulse space-y-4">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className=\"h-32 bg-gray-200 rounded\"></div>
+            <div key={i} className="h-32 bg-gray-200 rounded"></div>
           ))}
         </div>
       </div>
