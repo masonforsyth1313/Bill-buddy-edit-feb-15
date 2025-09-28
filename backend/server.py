@@ -206,6 +206,141 @@ async def delete_client(client_id: str):
         raise HTTPException(status_code=404, detail="Client not found")
     return {"message": "Client deleted successfully"}
 
+# Excel Upload for Clients
+@api_router.post("/clients/upload-excel")
+async def upload_clients_excel(file: UploadFile = File(...)):
+    if not file.filename.endswith(('.xlsx', '.xls')):
+        raise HTTPException(status_code=400, detail="Please upload an Excel file (.xlsx or .xls)")
+    
+    try:
+        # Read Excel file
+        contents = await file.read()
+        df = pd.read_excel(io.BytesIO(contents))
+        
+        # Validate required columns
+        required_columns = ['First Name', 'Last Name', 'Email']
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        if missing_columns:
+            raise HTTPException(status_code=400, detail=f"Missing required columns: {missing_columns}")
+        
+        # Process clients
+        created_clients = []
+        for _, row in df.iterrows():
+            client_data = {
+                "first_name": str(row['First Name']).strip(),
+                "last_name": str(row['Last Name']).strip(),
+                "email": str(row['Email']).strip()
+            }
+            
+            # Handle optional columns
+            if 'Business' in df.columns and pd.notna(row['Business']):
+                client_data["business_name"] = str(row['Business']).strip()
+            
+            if 'Phone' in df.columns and pd.notna(row['Phone']):
+                client_data["phone"] = str(row['Phone']).strip()
+            
+            if 'Address' in df.columns and pd.notna(row['Address']):
+                client_data["address"] = str(row['Address']).strip()
+                
+            if 'City' in df.columns and pd.notna(row['City']):
+                client_data["city"] = str(row['City']).strip()
+                
+            if 'Country' in df.columns and pd.notna(row['Country']):
+                client_data["country"] = str(row['Country']).strip()
+            
+            # Create client
+            client_obj = Client(**client_data)
+            await db.clients.insert_one(client_obj.dict())
+            created_clients.append(client_obj)
+        
+        return {
+            "message": f"Successfully imported {len(created_clients)} clients",
+            "clients": created_clients
+        }
+    
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Error processing Excel file: {str(e)}")
+
+# Client template download
+@api_router.get("/clients/template")
+async def download_clients_template():
+    from fastapi.responses import StreamingResponse
+    
+    # Create sample template
+    template_data = {
+        'First Name': ['John', 'Jane', 'Robert'],
+        'Last Name': ['Doe', 'Smith', 'Johnson'],
+        'Business': ['Doe Enterprises', 'Smith & Co', 'Johnson LLC'],
+        'Email': ['john@doeenterprises.com', 'jane@smithco.com', 'robert@johnsonllc.com'],
+        'Phone': ['555-0101', '555-0102', '555-0103'],
+        'Address': ['123 Main St', '456 Oak Ave', '789 Pine Rd'],
+        'City': ['New York', 'Los Angeles', 'Chicago'],
+        'Country': ['USA', 'USA', 'USA']
+    }
+    
+    df = pd.DataFrame(template_data)
+    
+    # Create Excel file in memory
+    output = io.BytesIO()
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name='Clients')
+    
+    output.seek(0)
+    
+    return StreamingResponse(
+        io.BytesIO(output.read()),
+        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        headers={"Content-Disposition": "attachment; filename=clients_template.xlsx"}
+    )
+
+# Search clients
+@api_router.get("/clients/search")
+async def search_clients(q: str = "", sort_by: str = "name"):
+    # Search clients by name, business, or email
+    query = {}
+    if q:
+        query = {
+            "$or": [
+                {"first_name": {"$regex": q, "$options": "i"}},
+                {"last_name": {"$regex": q, "$options": "i"}},
+                {"business_name": {"$regex": q, "$options": "i"}},
+                {"email": {"$regex": q, "$options": "i"}}
+            ]
+        }
+    
+    # Sort options
+    sort_options = {
+        "name": [("last_name", 1), ("first_name", 1)],  # Alphabetical by last name
+        "business": [("business_name", 1)],  # By business name
+        "recent": [("created_at", -1)]  # Most recent first
+    }
+    
+    sort_criteria = sort_options.get(sort_by, [("last_name", 1), ("first_name", 1)])
+    
+    clients = await db.clients.find(query).sort(sort_criteria).to_list(1000)
+    return [Client(**client) for client in clients]
+
+# Get client invoices
+@api_router.get("/clients/{client_id}/invoices")
+async def get_client_invoices(client_id: str):
+    # Verify client exists
+    client = await db.clients.find_one({"id": client_id})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Get all invoices for this client, sorted by date (newest first)
+    invoices = await db.invoices.find({"client_id": client_id}).sort("created_at", -1).to_list(1000)
+    
+    return {
+        "client": Client(**client),
+        "invoices": [Invoice(**invoice) for invoice in invoices],
+        "total_invoices": len(invoices),
+        "total_amount": sum(invoice.get("total_amount", 0) for invoice in invoices),
+        "paid_amount": sum(invoice.get("total_amount", 0) for invoice in invoices if invoice.get("status") == "paid"),
+        "pending_amount": sum(invoice.get("total_amount", 0) for invoice in invoices if invoice.get("status") in ["draft", "sent"]),
+        "overdue_amount": sum(invoice.get("total_amount", 0) for invoice in invoices if invoice.get("status") == "overdue")
+    }
+
 # Product/Service endpoints
 @api_router.post("/products", response_model=Product)
 async def create_product(product: ProductCreate):
