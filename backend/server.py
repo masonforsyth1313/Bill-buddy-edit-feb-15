@@ -65,9 +65,9 @@ class Client(BaseModel):
 
 class ClientCreate(BaseModel):
     first_name: str
-    last_name: str
+    last_name: Optional[str] = ""
     business_name: Optional[str] = None
-    email: str
+    email: Optional[str] = ""
     phone: Optional[str] = None
     address: Optional[str] = None
     city: Optional[str] = None
