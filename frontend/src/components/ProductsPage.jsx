@@ -431,7 +431,7 @@ const ProductsPage = () => {
       <Tabs defaultValue="products" className="space-y-4">
         <TabsList>
           <TabsTrigger value="products">All Products & Services</TabsTrigger>
-          <TabsTrigger value="groups">Product Groups</TabsTrigger>
+          <TabsTrigger value="groups">Legacy Groups</TabsTrigger>
         </TabsList>
 
         <TabsContent value="products" className="space-y-4">
