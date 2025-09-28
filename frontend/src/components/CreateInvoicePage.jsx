@@ -19,27 +19,29 @@ const API = `${BACKEND_URL}/api`;
 
 const CreateInvoicePage = () => {
   const navigate = useNavigate();
+  const { id } = useParams(); // For editing existing invoices
+  const isEditing = Boolean(id);
+  
   const [clients, setClients] = useState([]);
   const [products, setProducts] = useState([]);
+  const [searchResults, setSearchResults] = useState([]);
   const [taxSettings, setTaxSettings] = useState([]);
+  const [invoiceSettings, setInvoiceSettings] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('name');
   
   const [formData, setFormData] = useState({
     client_id: '',
     issue_date: new Date().toISOString().split('T')[0],
     due_date: '',
     notes: '',
-    tax_rate: 0
+    tax_rate: 0,
+    tax_exempt: false
   });
   
-  const [invoiceItems, setInvoiceItems] = useState([{
-    product_id: '',
-    product_name: '',
-    description: '',
-    quantity: 1,
-    unit_price: 0,
-    total: 0
-  }]);
+  const [invoiceItems, setInvoiceItems] = useState([]);
 
   useEffect(() => {
     fetchData();
