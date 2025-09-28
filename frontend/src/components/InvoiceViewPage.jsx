@@ -284,17 +284,49 @@ const InvoiceViewPage = () => {
               <span className="text-sm text-gray-700">Subtotal:</span>
               <span className="text-sm font-medium">{formatCurrency(invoice.subtotal)}</span>
             </div>
-            {invoice.tax_exempt ? (
-              <div className="flex justify-between text-orange-600">
-                <span className="text-sm">Tax (Exempt):</span>
-                <span className="text-sm font-medium">{formatCurrency(0)}</span>
-              </div>
+            
+            {invoice.tax_breakdown ? (
+              <>
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-700 flex items-center">
+                    GST ({invoice.tax_breakdown.gst_rate}%):
+                    {invoice.tax_breakdown.gst_exempt && (
+                      <Badge variant="outline" className="ml-2 text-xs text-orange-600">
+                        EXEMPT
+                      </Badge>
+                    )}
+                  </span>
+                  <span className={`text-sm font-medium ${invoice.tax_breakdown.gst_exempt ? 'text-orange-600' : ''}`}>
+                    {formatCurrency(invoice.tax_breakdown.gst_amount || 0)}
+                  </span>
+                </div>
+                
+                <div className="flex justify-between">
+                  <span className="text-sm text-gray-700 flex items-center">
+                    PST ({invoice.tax_breakdown.pst_rate}%):
+                    {invoice.tax_breakdown.pst_exempt && (
+                      <Badge variant="outline" className="ml-2 text-xs text-orange-600">
+                        EXEMPT
+                      </Badge>
+                    )}
+                  </span>
+                  <span className={`text-sm font-medium ${invoice.tax_breakdown.pst_exempt ? 'text-orange-600' : ''}`}>
+                    {formatCurrency(invoice.tax_breakdown.pst_amount || 0)}
+                  </span>
+                </div>
+                
+                <div className="flex justify-between">
+                  <span className="text-sm font-medium text-gray-700">Total Tax:</span>
+                  <span className="text-sm font-medium">{formatCurrency(invoice.tax_breakdown.total_tax_amount || 0)}</span>
+                </div>
+              </>
             ) : (
               <div className="flex justify-between">
-                <span className="text-sm text-gray-700">Tax ({invoice.tax_rate}%):</span>
-                <span className="text-sm font-medium">{formatCurrency(invoice.tax_amount)}</span>
+                <span className="text-sm text-gray-700">Tax:</span>
+                <span className="text-sm font-medium">{formatCurrency(invoice.tax_amount || 0)}</span>
               </div>
             )}
+            
             <Separator />
             <div className="flex justify-between">
               <span className="font-medium">Total:</span>
