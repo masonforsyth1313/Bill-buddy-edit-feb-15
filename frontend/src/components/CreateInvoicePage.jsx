@@ -90,9 +90,7 @@ const CreateInvoicePage = () => {
       if (taxRes.ok) {
         const taxData = await taxRes.json();
         setTaxSettings(taxData);
-        if (taxData.length > 0) {
-          setFormData(prev => ({ ...prev, tax_rate: taxData[0].rate }));
-        }
+        // Tax rates are now fixed at GST 5% and PST 6%
       }
 
       if (settingsRes.ok) {
