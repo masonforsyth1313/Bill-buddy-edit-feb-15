@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import { Plus, Trash2, Settings, Search, Package, Wrench, Users, Calendar, DollarSign } from 'lucide-react';
+import { Plus, Trash2, Settings, Search, Package, Wrench, Users, Calendar, DollarSign, Minus, Check } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -46,6 +46,12 @@ const CreateInvoicePage = () => {
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (searchQuery || sortBy !== 'name') {
+      searchProducts();
+    }
+  }, [searchQuery, sortBy]);
 
   const fetchData = async () => {
     try {
@@ -144,47 +150,6 @@ const CreateInvoicePage = () => {
     setIsProductDialogOpen(false);
   };
 
-  const handleProductSelect = (index, productId) => {
-    const selectedProduct = products.find(p => p.id === productId);
-    if (selectedProduct) {
-      const updatedItems = [...invoiceItems];
-      updatedItems[index] = {
-        ...updatedItems[index],
-        product_id: productId,
-        product_name: selectedProduct.name,
-        description: selectedProduct.description || '',
-        unit_price: selectedProduct.price,
-        total: updatedItems[index].quantity * selectedProduct.price
-      };
-      setInvoiceItems(updatedItems);
-    }
-  };
-
-  const updateItemQuantity = (index, quantity) => {
-    const updatedItems = [...invoiceItems];
-    updatedItems[index].quantity = quantity;
-    updatedItems[index].total = quantity * updatedItems[index].unit_price;
-    setInvoiceItems(updatedItems);
-  };
-
-  const updateItemPrice = (index, price) => {
-    const updatedItems = [...invoiceItems];
-    updatedItems[index].unit_price = price;
-    updatedItems[index].total = updatedItems[index].quantity * price;
-    setInvoiceItems(updatedItems);
-  };
-
-  const addItem = () => {
-    setInvoiceItems([...invoiceItems, {
-      product_id: '',
-      product_name: '',
-      description: '',
-      quantity: 1,
-      unit_price: 0,
-      total: 0
-    }]);
-  };
-
   const adjustQuantity = (index, adjustment) => {
     const updatedItems = [...invoiceItems];
     const newQuantity = Math.max(0, updatedItems[index].quantity + adjustment);
@@ -200,10 +165,15 @@ const CreateInvoicePage = () => {
     }
   };
 
+  const updateItemPrice = (index, price) => {
+    const updatedItems = [...invoiceItems];
+    updatedItems[index].unit_price = price;
+    updatedItems[index].total = updatedItems[index].quantity * price;
+    setInvoiceItems(updatedItems);
+  };
+
   const removeItem = (index) => {
-    if (invoiceItems.length > 1) {
-      setInvoiceItems(invoiceItems.filter((_, i) => i !== index));
-    }
+    setInvoiceItems(invoiceItems.filter((_, i) => i !== index));
   };
 
   const calculateSubtotal = () => {
@@ -278,7 +248,7 @@ const CreateInvoicePage = () => {
   if (loading) {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold text-gray-900">Create Invoice</h1>
+        <h1 className="text-3xl font-bold text-gray-900">{isEditing ? 'Edit Invoice' : 'Create Invoice'}</h1>
         <div className="animate-pulse space-y-4">
           {[...Array(3)].map((_, i) => (
             <div key={i} className="h-32 bg-gray-200 rounded"></div>
@@ -291,7 +261,14 @@ const CreateInvoicePage = () => {
   return (
     <div className="space-y-6" data-testid="create-invoice-page">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-gray-900">Create Invoice</h1>
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">{isEditing ? 'Edit Invoice' : 'Create Invoice'}</h1>
+          {invoiceSettings && (
+            <p className="text-sm text-gray-500 mt-1">
+              Next Invoice Number: {invoiceSettings.invoice_prefix}-{invoiceSettings.next_invoice_number.toString().padStart(5, '0')}
+            </p>
+          )}
+        </div>
         <div className="flex space-x-2">
           <Button variant="outline" asChild>
             <Link to="/invoices">Cancel</Link>
@@ -303,7 +280,10 @@ const CreateInvoicePage = () => {
         {/* Client & Date Information */}
         <Card>
           <CardHeader>
-            <CardTitle>Invoice Details</CardTitle>
+            <CardTitle className="flex items-center space-x-2">
+              <Users className="h-5 w-5" />
+              <span>Invoice Details</span>
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -324,34 +304,36 @@ const CreateInvoicePage = () => {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="tax_rate">Tax Rate (%)</Label>
-                <div className="flex space-x-2">
-                  <Input
-                    id="tax_rate"
-                    data-testid="tax-rate-input"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
-                    value={formData.tax_rate}
-                    onChange={(e) => setFormData({ ...formData, tax_rate: parseFloat(e.target.value) || 0 })}
+                <div className="flex items-center space-x-2">
+                  <Label htmlFor="tax_rate">Tax Rate (%)</Label>
+                  <Checkbox
+                    id="tax_exempt"
+                    checked={formData.tax_exempt}
+                    onCheckedChange={(checked) => setFormData({ ...formData, tax_exempt: checked })}
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    data-testid="tax-settings-btn"
-                    onClick={() => toast.info('Tax settings coming soon!')}
-                  >
-                    <Settings className="h-4 w-4" />
-                  </Button>
+                  <Label htmlFor="tax_exempt" className="text-sm">Tax Exempt</Label>
                 </div>
+                <Input
+                  id="tax_rate"
+                  data-testid="tax-rate-input"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="100"
+                  value={formData.tax_rate}
+                  onChange={(e) => setFormData({ ...formData, tax_rate: parseFloat(e.target.value) || 0 })}
+                  disabled={formData.tax_exempt}
+                  className={formData.tax_exempt ? 'bg-gray-100' : ''}
+                />
               </div>
             </div>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="issue_date">Issue Date *</Label>
+                <Label htmlFor="issue_date" className="flex items-center space-x-1">
+                  <Calendar className="h-4 w-4" />
+                  <span>Issue Date *</span>
+                </Label>
                 <Input
                   id="issue_date"
                   data-testid="issue-date-input"
@@ -363,7 +345,10 @@ const CreateInvoicePage = () => {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="due_date">Due Date *</Label>
+                <Label htmlFor="due_date" className="flex items-center space-x-1">
+                  <Calendar className="h-4 w-4" />
+                  <span>Due Date *</span>
+                </Label>
                 <Input
                   id="due_date"
                   data-testid="due-date-input"
@@ -381,99 +366,175 @@ const CreateInvoicePage = () => {
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle>Items</CardTitle>
-              <Button type="button" onClick={addItem} data-testid="add-item-btn">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Item
-              </Button>
+              <CardTitle className="flex items-center space-x-2">
+                <Package className="h-5 w-5" />
+                <span>Items ({invoiceItems.length})</span>
+              </CardTitle>
+              <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button type="button" data-testid="add-item-btn">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Item
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>Add Product/Service</DialogTitle>
+                  </DialogHeader>
+                  
+                  <div className="space-y-4">
+                    {/* Search and Sort */}
+                    <div className="flex space-x-2">
+                      <div className="flex-1">
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                          <Input
+                            placeholder="Search products..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-10"
+                          />
+                        </div>
+                      </div>
+                      <Select value={sortBy} onValueChange={setSortBy}>
+                        <SelectTrigger className="w-[140px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="name">Alphabetical</SelectItem>
+                          <SelectItem value="price">By Price</SelectItem>
+                          <SelectItem value="recent">Most Recent</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    {/* Product List */}
+                    <div className="max-h-64 overflow-y-auto space-y-2">
+                      {searchResults.map(product => (
+                        <div
+                          key={product.id}
+                          className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
+                          onClick={() => addProductToInvoice(product)}
+                        >
+                          <div className="flex-1">
+                            <div className="flex items-center space-x-2">
+                              <Badge variant={product.type === 'product' ? 'default' : 'secondary'}>
+                                {product.type === 'product' ? <Package className="h-3 w-3 mr-1" /> : <Wrench className="h-3 w-3 mr-1" />}
+                                {product.type}
+                              </Badge>
+                              <span className="font-medium">{product.name}</span>
+                            </div>
+                            {product.description && (
+                              <p className="text-sm text-gray-500 mt-1">{product.description}</p>
+                            )}
+                            {product.group_name && (
+                              <Badge variant="outline" className="mt-1">
+                                <Users className="h-3 w-3 mr-1" />
+                                {product.group_name}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="text-right">
+                            <div className="font-medium">{formatCurrency(product.price)}</div>
+                            <div className="text-sm text-gray-500">per {product.unit}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
           </CardHeader>
           <CardContent>
-            <Table data-testid="invoice-items-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[300px]">Product/Service</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="w-[100px]">Quantity</TableHead>
-                  <TableHead className="w-[120px]">Unit Price</TableHead>
-                  <TableHead className="w-[120px]">Total</TableHead>
-                  <TableHead className="w-[50px]">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {invoiceItems.map((item, index) => (
-                  <TableRow key={index} data-testid={`invoice-item-${index}`}>
-                    <TableCell>
-                      <Select 
-                        value={item.product_id} 
-                        onValueChange={(value) => handleProductSelect(index, value)}
-                      >
-                        <SelectTrigger data-testid={`product-select-${index}`}>
-                          <SelectValue placeholder="Select product/service" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {products.map(product => (
-                            <SelectItem key={product.id} value={product.id}>
-                              {product.name} - {formatCurrency(product.price)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        value={item.description}
-                        onChange={(e) => {
-                          const updatedItems = [...invoiceItems];
-                          updatedItems[index].description = e.target.value;
-                          setInvoiceItems(updatedItems);
-                        }}
-                        data-testid={`item-description-${index}`}
-                        placeholder="Description"
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        type="number"
-                        min="1"
-                        step="0.01"
-                        value={item.quantity}
-                        onChange={(e) => updateItemQuantity(index, parseFloat(e.target.value) || 1)}
-                        data-testid={`item-quantity-${index}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={item.unit_price}
-                        onChange={(e) => updateItemPrice(index, parseFloat(e.target.value) || 0)}
-                        data-testid={`item-price-${index}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <span className="font-medium" data-testid={`item-total-${index}`}>
-                        {formatCurrency(item.total)}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => removeItem(index)}
-                        data-testid={`remove-item-${index}`}
-                        disabled={invoiceItems.length === 1}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
+            {invoiceItems.length === 0 ? (
+              <div className="text-center py-8">
+                <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No items added yet</h3>
+                <p className="text-gray-500 mb-4">Add products or services to your invoice.</p>
+                <Button onClick={() => setIsProductDialogOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Item
+                </Button>
+              </div>
+            ) : (
+              <Table data-testid="invoice-items-table">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Product/Service</TableHead>
+                    <TableHead className="w-[120px]">Quantity</TableHead>
+                    <TableHead className="w-[120px]">Unit Price</TableHead>
+                    <TableHead className="w-[120px]">Total</TableHead>
+                    <TableHead className="w-[100px]">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {invoiceItems.map((item, index) => (
+                    <TableRow key={index} data-testid={`invoice-item-${index}`}>
+                      <TableCell>
+                        <div>
+                          <div className="font-medium">{item.product_name}</div>
+                          {item.description && (
+                            <div className="text-sm text-gray-500">{item.description}</div>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center space-x-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => adjustQuantity(index, -1)}
+                            data-testid={`decrease-quantity-${index}`}
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <span className="px-2 font-medium">{item.quantity}</span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => adjustQuantity(index, 1)}
+                            data-testid={`increase-quantity-${index}`}
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={item.unit_price}
+                          onChange={(e) => updateItemPrice(index, parseFloat(e.target.value) || 0)}
+                          data-testid={`item-price-${index}`}
+                          className="w-20"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-medium" data-testid={`item-total-${index}`}>
+                          {formatCurrency(item.total)}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => removeItem(index)}
+                          data-testid={`remove-item-${index}`}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
           </CardContent>
         </Card>
 
@@ -486,10 +547,17 @@ const CreateInvoicePage = () => {
                   <span>Subtotal:</span>
                   <span data-testid="subtotal">{formatCurrency(calculateSubtotal())}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span>Tax ({formData.tax_rate}%):</span>
-                  <span data-testid="tax-amount">{formatCurrency(calculateTax())}</span>
-                </div>
+                {formData.tax_exempt ? (
+                  <div className="flex justify-between text-orange-600">
+                    <span>Tax (Exempt):</span>
+                    <span data-testid="tax-amount">{formatCurrency(0)}</span>
+                  </div>
+                ) : (
+                  <div className="flex justify-between">
+                    <span>Tax ({formData.tax_rate}%):</span>
+                    <span data-testid="tax-amount">{formatCurrency(calculateTax())}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-lg font-bold border-t pt-2">
                   <span>Total:</span>
                   <span data-testid="total-amount">{formatCurrency(calculateTotal())}</span>
@@ -509,8 +577,8 @@ const CreateInvoicePage = () => {
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               data-testid="invoice-notes"
-              placeholder="Additional notes or terms..."
-              rows={3}
+              placeholder="Describe the work done, terms, or any additional information..."
+              rows={4}
             />
           </CardContent>
         </Card>
@@ -521,7 +589,7 @@ const CreateInvoicePage = () => {
             <Link to="/invoices">Cancel</Link>
           </Button>
           <Button type="submit" data-testid="create-invoice-submit">
-            Create Invoice
+            {isEditing ? 'Update Invoice' : 'Create Invoice'}
           </Button>
         </div>
       </form>
