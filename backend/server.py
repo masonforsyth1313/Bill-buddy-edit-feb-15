@@ -113,11 +113,19 @@ class Invoice(BaseModel):
     subtotal: float
     tax_rate: float = 0.0
     tax_amount: float = 0.0
+    tax_exempt: bool = False
     total_amount: float
     status: PaymentStatus = PaymentStatus.DRAFT
     issue_date: date
     due_date: date
     notes: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class InvoiceSettings(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    next_invoice_number: int = 1000  # Starting invoice number
+    invoice_prefix: str = "INV"
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
