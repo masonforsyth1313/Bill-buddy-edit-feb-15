@@ -436,7 +436,7 @@ async def delete_product(product_id: str):
         raise HTTPException(status_code=404, detail="Product not found")
     
     # Update any groups that contained this product
-    await update_product_groups()
+    await update_legacy_product_groups()
     return {"message": "Product deleted successfully"}
 
 # Excel Upload endpoint
