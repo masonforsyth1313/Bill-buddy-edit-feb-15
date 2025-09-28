@@ -44,9 +44,9 @@ class ProductType(str, Enum):
 class Client(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     first_name: str
-    last_name: str
+    last_name: Optional[str] = ""
     business_name: Optional[str] = None
-    email: str
+    email: Optional[str] = ""
     phone: Optional[str] = None
     address: Optional[str] = None
     city: Optional[str] = None
