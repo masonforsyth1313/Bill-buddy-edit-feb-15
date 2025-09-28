@@ -334,28 +334,49 @@ const CreateInvoicePage = () => {
                 </Select>
               </div>
               
-              <div className="space-y-2">
-                <div className="flex items-center space-x-2">
-                  <Label htmlFor="tax_rate">Tax Rate (%)</Label>
-                  <Checkbox
-                    id="tax_exempt"
-                    checked={formData.tax_exempt}
-                    onCheckedChange={(checked) => setFormData({ ...formData, tax_exempt: checked })}
-                  />
-                  <Label htmlFor="tax_exempt" className="text-sm">Tax Exempt</Label>
+              <div className="space-y-3">
+                <Label>Tax Configuration</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-medium">GST ({formData.tax_breakdown.gst_rate}%)</Label>
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="gst_exempt"
+                          checked={formData.tax_breakdown.gst_exempt}
+                          onCheckedChange={(checked) => setFormData({ 
+                            ...formData, 
+                            tax_breakdown: { ...formData.tax_breakdown, gst_exempt: checked }
+                          })}
+                        />
+                        <Label htmlFor="gst_exempt" className="text-xs">Exempt</Label>
+                      </div>
+                    </div>
+                    <div className="text-right text-sm font-medium text-green-600">
+                      {formatCurrency(calculateGST())}
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm font-medium">PST ({formData.tax_breakdown.pst_rate}%)</Label>
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="pst_exempt"
+                          checked={formData.tax_breakdown.pst_exempt}
+                          onCheckedChange={(checked) => setFormData({ 
+                            ...formData, 
+                            tax_breakdown: { ...formData.tax_breakdown, pst_exempt: checked }
+                          })}
+                        />
+                        <Label htmlFor="pst_exempt" className="text-xs">Exempt</Label>
+                      </div>
+                    </div>
+                    <div className="text-right text-sm font-medium text-green-600">
+                      {formatCurrency(calculatePST())}
+                    </div>
+                  </div>
                 </div>
-                <Input
-                  id="tax_rate"
-                  data-testid="tax-rate-input"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
-                  value={formData.tax_rate}
-                  onChange={(e) => setFormData({ ...formData, tax_rate: parseFloat(e.target.value) || 0 })}
-                  disabled={formData.tax_exempt}
-                  className={formData.tax_exempt ? 'bg-gray-100' : ''}
-                />
               </div>
             </div>
             
