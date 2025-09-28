@@ -498,45 +498,45 @@ async def upload_products_excel(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error processing Excel file: {str(e)}")
 
-# Helper function to update product groups
-async def update_product_groups():
-    # Get all products with group names
+# Helper function to calculate group total
+def calculate_group_total(items: List[GroupItem]) -> float:
+    return sum(item.total_price for item in items)
+
+# Helper function to update legacy product groups (for backwards compatibility)
+async def update_legacy_product_groups():
+    # Get all products with group names (legacy approach)
     products = await db.products.find({"group_name": {"$ne": None}}).to_list(1000)
     
     # Group products by group_name
-    groups = {}
+    legacy_groups = {}
     for product in products:
         group_name = product["group_name"]
-        if group_name not in groups:
-            groups[group_name] = []
-        groups[group_name].append(product)
+        if group_name not in legacy_groups:
+            legacy_groups[group_name] = []
+        legacy_groups[group_name].append(product)
     
-    # Update or create product groups
-    for group_name, group_products in groups.items():
-        total_price = sum(p["price"] for p in group_products)
-        product_ids = [p["id"] for p in group_products]
-        
-        # Check if group exists
+    # Convert legacy groups to new format
+    for group_name, group_products in legacy_groups.items():
+        # Check if group already exists in new format
         existing_group = await db.product_groups.find_one({"group_name": group_name})
         
-        if existing_group:
-            # Update existing group
-            await db.product_groups.update_one(
-                {"group_name": group_name},
-                {
-                    "$set": {
-                        "products": product_ids,
-                        "total_price": total_price,
-                        "updated_at": datetime.utcnow()
-                    }
-                }
-            )
-        else:
-            # Create new group
+        if not existing_group:
+            # Create new format group from legacy products
+            items = []
+            for product in group_products:
+                items.append(GroupItem(
+                    product_id=product["id"],
+                    product_name=product["name"],
+                    quantity=1.0,
+                    unit_price=product["price"],
+                    total_price=product["price"]
+                ))
+            
             group_obj = ProductGroup(
                 group_name=group_name,
-                products=product_ids,
-                total_price=total_price
+                description=f"Auto-created from legacy products",
+                items=items,
+                total_price=calculate_group_total(items)
             )
             await db.product_groups.insert_one(group_obj.dict())
 
