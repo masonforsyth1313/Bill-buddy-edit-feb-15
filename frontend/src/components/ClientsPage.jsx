@@ -326,7 +326,7 @@ const ClientsPage = () => {
                 Upload Excel
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
+            <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Upload Customers from Excel</DialogTitle>
               </DialogHeader>
