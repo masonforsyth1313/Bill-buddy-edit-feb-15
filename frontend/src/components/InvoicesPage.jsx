@@ -1,0 +1,279 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Plus, Eye, Edit, Trash2, FileText, Search, Filter } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
+
+const InvoicesPage = () => {
+  const [invoices, setInvoices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+
+  useEffect(() => {
+    fetchInvoices();
+  }, []);
+
+  const fetchInvoices = async () => {
+    try {
+      const response = await fetch(`${API}/invoices`);
+      if (response.ok) {
+        const data = await response.json();
+        setInvoices(data);
+      } else {
+        toast.error('Failed to fetch invoices');
+      }
+    } catch (error) {
+      console.error('Error fetching invoices:', error);
+      toast.error('Error loading invoices');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateInvoiceStatus = async (invoiceId, newStatus) => {
+    try {
+      const response = await fetch(`${API}/invoices/${invoiceId}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(newStatus),
+      });
+
+      if (response.ok) {
+        toast.success('Invoice status updated successfully');
+        fetchInvoices();
+      } else {
+        toast.error('Failed to update invoice status');
+      }
+    } catch (error) {
+      console.error('Error updating invoice status:', error);
+      toast.error('Error updating invoice status');
+    }
+  };
+
+  const handleDelete = async (invoiceId) => {
+    if (!window.confirm('Are you sure you want to delete this invoice?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API}/invoices/${invoiceId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast.success('Invoice deleted successfully');
+        fetchInvoices();
+      } else {
+        toast.error('Failed to delete invoice');
+      }
+    } catch (error) {
+      console.error('Error deleting invoice:', error);
+      toast.error('Error deleting invoice');
+    }
+  };
+
+  const getStatusBadge = (status) => {
+    const statusConfig = {
+      draft: { color: 'bg-gray-500', label: 'Draft' },
+      sent: { color: 'bg-blue-500', label: 'Sent' },
+      paid: { color: 'bg-green-500', label: 'Paid' },
+      overdue: { color: 'bg-red-500', label: 'Overdue' },
+      cancelled: { color: 'bg-orange-500', label: 'Cancelled' },
+    };
+
+    const config = statusConfig[status] || statusConfig.draft;
+    return (
+      <Badge className={`${config.color} text-white`}>
+        {config.label}
+      </Badge>
+    );
+  };
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount);
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  const filteredInvoices = invoices.filter((invoice) => {
+    const matchesSearch = invoice.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         invoice.invoice_number.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold text-gray-900">Invoices</h1>
+        <div className="animate-pulse space-y-4">
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="h-16 bg-gray-200 rounded"></div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6" data-testid="invoices-page">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold text-gray-900">Invoices</h1>
+        <Button asChild data-testid="create-invoice-btn">
+          <Link to="/invoices/create">
+            <Plus className="h-4 w-4 mr-2" />
+            Create Invoice
+          </Link>
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search by client name or invoice number..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  data-testid="search-invoices-input"
+                  className="pl-10"
+                />
+              </div>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Filter className="h-4 w-4 text-gray-400" />
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-[180px]" data-testid="status-filter-select">
+                  <SelectValue placeholder="Filter by status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="sent">Sent</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                  <SelectItem value="overdue">Overdue</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>All Invoices ({filteredInvoices.length})</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {filteredInvoices.length === 0 ? (
+            <div className="text-center py-8" data-testid="no-invoices-message">
+              <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                {invoices.length === 0 ? 'No invoices yet' : 'No invoices match your filters'}
+              </h3>
+              <p className="text-gray-500 mb-4">
+                {invoices.length === 0 
+                  ? 'Get started by creating your first invoice.' 
+                  : 'Try adjusting your search or filter criteria.'}
+              </p>
+              {invoices.length === 0 && (
+                <Button asChild>
+                  <Link to="/invoices/create">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Invoice
+                  </Link>
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Table data-testid="invoices-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice #</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Issue Date</TableHead>
+                  <TableHead>Due Date</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[150px]">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredInvoices.map((invoice) => (
+                  <TableRow key={invoice.id} data-testid={`invoice-row-${invoice.id}`}>
+                    <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+                    <TableCell>{invoice.client_name}</TableCell>
+                    <TableCell>{formatDate(invoice.issue_date)}</TableCell>
+                    <TableCell>{formatDate(invoice.due_date)}</TableCell>
+                    <TableCell>{formatCurrency(invoice.total_amount)}</TableCell>
+                    <TableCell>
+                      <Select 
+                        value={invoice.status} 
+                        onValueChange={(value) => updateInvoiceStatus(invoice.id, value)}
+                      >
+                        <SelectTrigger className="w-[120px]">
+                          <SelectValue>
+                            {getStatusBadge(invoice.status)}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="draft">Draft</SelectItem>
+                          <SelectItem value="sent">Sent</SelectItem>
+                          <SelectItem value="paid">Paid</SelectItem>
+                          <SelectItem value="overdue">Overdue</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex space-x-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          data-testid={`view-invoice-${invoice.id}`}
+                          onClick={() => toast.info('Invoice preview coming soon!')}
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDelete(invoice.id)}
+                          data-testid={`delete-invoice-${invoice.id}`}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default InvoicesPage;
