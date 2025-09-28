@@ -91,7 +91,7 @@ const ProductsPage = () => {
         toast.success(`Product ${editingProduct ? 'updated' : 'created'} successfully`);
         setIsDialogOpen(false);
         resetForm();
-        fetchProducts();
+        fetchData();
       } else {
         toast.error(`Failed to ${editingProduct ? 'update' : 'create'} product`);
       }
