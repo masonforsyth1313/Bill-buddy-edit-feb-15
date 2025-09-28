@@ -43,16 +43,30 @@ class ProductType(str, Enum):
 # Models
 class Client(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    name: str
+    first_name: str
+    last_name: str
+    business_name: Optional[str] = None
     email: str
     phone: Optional[str] = None
     address: Optional[str] = None
     city: Optional[str] = None
     country: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    
+    @property
+    def full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()
+    
+    @property 
+    def display_name(self) -> str:
+        if self.business_name:
+            return f"{self.full_name} ({self.business_name})"
+        return self.full_name
 
 class ClientCreate(BaseModel):
-    name: str
+    first_name: str
+    last_name: str
+    business_name: Optional[str] = None
     email: str
     phone: Optional[str] = None
     address: Optional[str] = None
