@@ -153,6 +153,12 @@ const ClientsPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
+    // Basic validation - only first name is required
+    if (!formData.first_name.trim()) {
+      toast.error('First name is required');
+      return;
+    }
+    
     try {
       const url = editingClient ? `${API}/clients/${editingClient.id}` : `${API}/clients`;
       const method = editingClient ? 'PUT' : 'POST';
