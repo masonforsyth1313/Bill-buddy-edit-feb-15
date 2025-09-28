@@ -14,6 +14,7 @@ import { Plus, Edit, Trash2, Package, Wrench, Upload, Download, Users, DollarSig
 import { Link } from 'react-router-dom';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'sonner';
+import ProductAutocomplete from '@/components/ui/ProductAutocomplete';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
