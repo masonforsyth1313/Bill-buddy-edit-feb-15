@@ -636,13 +636,26 @@ async def create_invoice(invoice_data: InvoiceCreate):
     tax_amount = 0.0 if invoice_data.tax_exempt else subtotal * (invoice_data.tax_rate / 100)
     total_amount = subtotal + tax_amount
     
+    # Handle legacy client data (name field) vs new structure (first_name, last_name)
+    client_name = client.get("name") or f"{client.get('first_name', '')} {client.get('last_name', '')}".strip()
+    client_address = client.get("address")
+    if client.get("city") or client.get("country"):
+        address_parts = []
+        if client.get("address"):
+            address_parts.append(client["address"])
+        if client.get("city"):
+            address_parts.append(client["city"])
+        if client.get("country"):
+            address_parts.append(client["country"])
+        client_address = ", ".join(address_parts)
+    
     # Create invoice
     invoice_dict = invoice_data.dict()
     invoice_dict.update({
         "invoice_number": invoice_number,
-        "client_name": client["name"],
+        "client_name": client_name,
         "client_email": client["email"],
-        "client_address": client.get("address"),
+        "client_address": client_address,
         "subtotal": subtotal,
         "tax_amount": tax_amount,
         "total_amount": total_amount,
