@@ -407,6 +407,31 @@ async def get_products():
     products = await db.products.find().to_list(1000)
     return [Product(**product) for product in products]
 
+# Products search for invoice creation (must come before specific product endpoint)
+@api_router.get("/products/search")
+async def search_products(q: str = "", sort_by: str = "name"):
+    # Search products by name or description
+    query = {}
+    if q:
+        query = {
+            "$or": [
+                {"name": {"$regex": q, "$options": "i"}},
+                {"description": {"$regex": q, "$options": "i"}}
+            ]
+        }
+    
+    # Sort options
+    sort_options = {
+        "name": [("name", 1)],  # Alphabetical
+        "price": [("price", -1)],  # Highest price first
+        "recent": [("created_at", -1)]  # Most recent first
+    }
+    
+    sort_criteria = sort_options.get(sort_by, [("name", 1)])
+    
+    products = await db.products.find(query).sort(sort_criteria).to_list(100)
+    return [Product(**product) for product in products]
+
 @api_router.get("/products/{product_id}", response_model=Product)
 async def get_product(product_id: str):
     product = await db.products.find_one({"id": product_id})
