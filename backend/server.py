@@ -541,40 +541,118 @@ async def update_legacy_product_groups():
             await db.product_groups.insert_one(group_obj.dict())
 
 # Product Groups endpoints
+@api_router.post("/product-groups", response_model=ProductGroup)
+async def create_product_group(group_data: ProductGroupCreate):
+    # Calculate total price
+    total_price = calculate_group_total(group_data.items)
+    
+    # Create group
+    group_dict = group_data.dict()
+    group_dict["total_price"] = total_price
+    group_obj = ProductGroup(**group_dict)
+    
+    await db.product_groups.insert_one(group_obj.dict())
+    return group_obj
+
 @api_router.get("/product-groups", response_model=List[ProductGroup])
 async def get_product_groups():
-    groups = await db.product_groups.find().to_list(1000)
+    # First, update legacy groups
+    await update_legacy_product_groups()
+    
+    groups = await db.product_groups.find().sort("group_name", 1).to_list(1000)
     return [ProductGroup(**group) for group in groups]
 
-@api_router.get("/product-groups/{group_name}")
-async def get_product_group_details(group_name: str):
-    # Get group info
-    group = await db.product_groups.find_one({"group_name": group_name})
+@api_router.get("/product-groups/{group_id}", response_model=ProductGroup)
+async def get_product_group(group_id: str):
+    group = await db.product_groups.find_one({"id": group_id})
+    if not group:
+        raise HTTPException(status_code=404, detail="Product group not found")
+    return ProductGroup(**group)
+
+@api_router.put("/product-groups/{group_id}", response_model=ProductGroup)
+async def update_product_group(group_id: str, group_update: ProductGroupUpdate):
+    existing_group = await db.product_groups.find_one({"id": group_id})
+    if not existing_group:
+        raise HTTPException(status_code=404, detail="Product group not found")
+    
+    # Prepare update data
+    update_data = {"updated_at": datetime.utcnow()}
+    
+    if group_update.group_name is not None:
+        update_data["group_name"] = group_update.group_name
+    if group_update.description is not None:
+        update_data["description"] = group_update.description
+    if group_update.items is not None:
+        update_data["items"] = [item.dict() for item in group_update.items]
+        update_data["total_price"] = calculate_group_total(group_update.items)
+    
+    # Update group
+    await db.product_groups.update_one({"id": group_id}, {"$set": update_data})
+    
+    # Return updated group
+    updated_group = await db.product_groups.find_one({"id": group_id})
+    return ProductGroup(**updated_group)
+
+@api_router.delete("/product-groups/{group_id}")
+async def delete_product_group(group_id: str):
+    result = await db.product_groups.delete_one({"id": group_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Product group not found")
+    return {"message": "Product group deleted successfully"}
+
+# Add item to existing group
+@api_router.post("/product-groups/{group_id}/items")
+async def add_item_to_group(group_id: str, item: GroupItem):
+    group = await db.product_groups.find_one({"id": group_id})
     if not group:
         raise HTTPException(status_code=404, detail="Product group not found")
     
-    # Get products in group
-    products = await db.products.find({"id": {"$in": group["products"]}}).to_list(1000)
+    # Add item to group
+    group_obj = ProductGroup(**group)
+    group_obj.items.append(item)
+    group_obj.total_price = calculate_group_total(group_obj.items)
+    group_obj.updated_at = datetime.utcnow()
     
-    return {
-        "group": ProductGroup(**group),
-        "products": [Product(**product) for product in products]
-    }
-
-@api_router.delete("/product-groups/{group_name}")
-async def delete_product_group(group_name: str):
-    # Remove group_name from all products in the group
-    await db.products.update_many(
-        {"group_name": group_name},
-        {"$unset": {"group_name": ""}}
+    # Update in database
+    await db.product_groups.update_one(
+        {"id": group_id}, 
+        {"$set": {
+            "items": [item.dict() for item in group_obj.items],
+            "total_price": group_obj.total_price,
+            "updated_at": group_obj.updated_at
+        }}
     )
     
-    # Delete the group
-    result = await db.product_groups.delete_one({"group_name": group_name})
-    if result.deleted_count == 0:
+    return {"message": "Item added to group successfully"}
+
+# Remove item from group
+@api_router.delete("/product-groups/{group_id}/items/{item_index}")
+async def remove_item_from_group(group_id: str, item_index: int):
+    group = await db.product_groups.find_one({"id": group_id})
+    if not group:
         raise HTTPException(status_code=404, detail="Product group not found")
     
-    return {"message": "Product group deleted successfully"}
+    group_obj = ProductGroup(**group)
+    
+    if item_index < 0 or item_index >= len(group_obj.items):
+        raise HTTPException(status_code=404, detail="Item not found in group")
+    
+    # Remove item
+    group_obj.items.pop(item_index)
+    group_obj.total_price = calculate_group_total(group_obj.items)
+    group_obj.updated_at = datetime.utcnow()
+    
+    # Update in database
+    await db.product_groups.update_one(
+        {"id": group_id}, 
+        {"$set": {
+            "items": [item.dict() for item in group_obj.items],
+            "total_price": group_obj.total_price,
+            "updated_at": group_obj.updated_at
+        }}
+    )
+    
+    return {"message": "Item removed from group successfully"}
 
 # Excel template download
 @api_router.get("/products/template")
