@@ -594,22 +594,45 @@ const CreateInvoicePage = () => {
         <Card>
           <CardContent className="pt-6">
             <div className="flex justify-end">
-              <div className="w-64 space-y-2">
+              <div className="w-80 space-y-2">
                 <div className="flex justify-between">
                   <span>Subtotal:</span>
                   <span data-testid="subtotal">{formatCurrency(calculateSubtotal())}</span>
                 </div>
-                {formData.tax_exempt ? (
-                  <div className="flex justify-between text-orange-600">
-                    <span>Tax (Exempt):</span>
-                    <span data-testid="tax-amount">{formatCurrency(0)}</span>
-                  </div>
-                ) : (
-                  <div className="flex justify-between">
-                    <span>Tax ({formData.tax_rate}%):</span>
-                    <span data-testid="tax-amount">{formatCurrency(calculateTax())}</span>
-                  </div>
-                )}
+                
+                <div className="flex justify-between">
+                  <span className="flex items-center">
+                    GST ({formData.tax_breakdown.gst_rate}%):
+                    {formData.tax_breakdown.gst_exempt && (
+                      <Badge variant="outline" className="ml-2 text-xs text-orange-600">
+                        EXEMPT
+                      </Badge>
+                    )}
+                  </span>
+                  <span data-testid="gst-amount" className={formData.tax_breakdown.gst_exempt ? 'text-orange-600' : ''}>
+                    {formatCurrency(calculateGST())}
+                  </span>
+                </div>
+                
+                <div className="flex justify-between">
+                  <span className="flex items-center">
+                    PST ({formData.tax_breakdown.pst_rate}%):
+                    {formData.tax_breakdown.pst_exempt && (
+                      <Badge variant="outline" className="ml-2 text-xs text-orange-600">
+                        EXEMPT
+                      </Badge>
+                    )}
+                  </span>
+                  <span data-testid="pst-amount" className={formData.tax_breakdown.pst_exempt ? 'text-orange-600' : ''}>
+                    {formatCurrency(calculatePST())}
+                  </span>
+                </div>
+                
+                <div className="flex justify-between font-medium">
+                  <span>Total Tax:</span>
+                  <span data-testid="total-tax-amount">{formatCurrency(calculateTotalTax())}</span>
+                </div>
+                
                 <div className="flex justify-between text-lg font-bold border-t pt-2">
                   <span>Total:</span>
                   <span data-testid="total-amount">{formatCurrency(calculateTotal())}</span>
