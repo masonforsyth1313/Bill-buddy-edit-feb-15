@@ -250,9 +250,11 @@ const InvoicesPage = () => {
                           size="sm"
                           variant="outline"
                           data-testid={`view-invoice-${invoice.id}`}
-                          onClick={() => toast.info('Invoice preview coming soon!')}
+                          asChild
                         >
-                          <Eye className="h-4 w-4" />
+                          <Link to={`/invoices/${invoice.id}`}>
+                            <Eye className="h-4 w-4" />
+                          </Link>
                         </Button>
                         <Button
                           size="sm"
