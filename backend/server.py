@@ -516,6 +516,68 @@ async def get_invoice(invoice_id: str):
         raise HTTPException(status_code=404, detail="Invoice not found")
     return Invoice(**invoice)
 
+@api_router.put("/invoices/{invoice_id}", response_model=Invoice)
+async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
+    # Get existing invoice
+    existing_invoice = await db.invoices.find_one({"id": invoice_id})
+    if not existing_invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    update_data = {}
+    
+    # Update client if changed
+    if invoice_data.client_id and invoice_data.client_id != existing_invoice["client_id"]:
+        client = await db.clients.find_one({"id": invoice_data.client_id})
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+        update_data.update({
+            "client_id": invoice_data.client_id,
+            "client_name": client["name"],
+            "client_email": client["email"],
+            "client_address": client.get("address")
+        })
+    
+    # Update other fields
+    if invoice_data.items is not None:
+        update_data["items"] = [item.dict() for item in invoice_data.items]
+    if invoice_data.tax_rate is not None:
+        update_data["tax_rate"] = invoice_data.tax_rate
+    if invoice_data.tax_exempt is not None:
+        update_data["tax_exempt"] = invoice_data.tax_exempt
+    if invoice_data.issue_date is not None:
+        update_data["issue_date"] = invoice_data.issue_date
+    if invoice_data.due_date is not None:
+        update_data["due_date"] = invoice_data.due_date
+    if invoice_data.notes is not None:
+        update_data["notes"] = invoice_data.notes
+    if invoice_data.status is not None:
+        update_data["status"] = invoice_data.status
+    
+    # Recalculate totals if items or tax changed
+    if "items" in update_data or "tax_rate" in update_data or "tax_exempt" in update_data:
+        items = invoice_data.items if invoice_data.items else [InvoiceItem(**item) for item in existing_invoice["items"]]
+        tax_rate = invoice_data.tax_rate if invoice_data.tax_rate is not None else existing_invoice["tax_rate"]
+        tax_exempt = invoice_data.tax_exempt if invoice_data.tax_exempt is not None else existing_invoice.get("tax_exempt", False)
+        
+        subtotal = sum(item.total for item in items)
+        tax_amount = 0.0 if tax_exempt else subtotal * (tax_rate / 100)
+        total_amount = subtotal + tax_amount
+        
+        update_data.update({
+            "subtotal": subtotal,
+            "tax_amount": tax_amount,
+            "total_amount": total_amount
+        })
+    
+    update_data["updated_at"] = datetime.utcnow()
+    
+    # Update invoice
+    await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
+    
+    # Return updated invoice
+    updated_invoice = await db.invoices.find_one({"id": invoice_id})
+    return Invoice(**updated_invoice)
+
 @api_router.put("/invoices/{invoice_id}/status")
 async def update_invoice_status(invoice_id: str, status: PaymentStatus):
     result = await db.invoices.update_one(
@@ -525,6 +587,41 @@ async def update_invoice_status(invoice_id: str, status: PaymentStatus):
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="Invoice not found")
     return {"message": "Invoice status updated successfully"}
+
+@api_router.put("/invoices/{invoice_id}/mark-paid")
+async def mark_invoice_paid(invoice_id: str):
+    result = await db.invoices.update_one(
+        {"id": invoice_id}, 
+        {"$set": {"status": PaymentStatus.PAID, "updated_at": datetime.utcnow()}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {"message": "Invoice marked as paid successfully"}
+
+# Products search for invoice creation
+@api_router.get("/products/search")
+async def search_products(q: str = "", sort_by: str = "name"):
+    # Search products by name or description
+    query = {}
+    if q:
+        query = {
+            "$or": [
+                {"name": {"$regex": q, "$options": "i"}},
+                {"description": {"$regex": q, "$options": "i"}}
+            ]
+        }
+    
+    # Sort options
+    sort_options = {
+        "name": [("name", 1)],  # Alphabetical
+        "price": [("price", -1)],  # Highest price first
+        "recent": [("created_at", -1)]  # Most recent first
+    }
+    
+    sort_criteria = sort_options.get(sort_by, [("name", 1)])
+    
+    products = await db.products.find(query).sort(sort_criteria).to_list(100)
+    return [Product(**product) for product in products]
 
 @api_router.delete("/invoices/{invoice_id}")
 async def delete_invoice(invoice_id: str):
