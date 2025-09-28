@@ -398,7 +398,7 @@ async def create_product(product: ProductCreate):
     
     # Update product groups if this product has a group
     if product_dict.get('group_name'):
-        await update_product_groups()
+        await update_legacy_product_groups()
     
     return product_obj
 
