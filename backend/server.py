@@ -493,7 +493,7 @@ async def upload_products_excel(file: UploadFile = File(...)):
             created_products.append(product_obj)
         
         # Update product groups
-        await update_product_groups()
+        await update_legacy_product_groups()
         
         return {
             "message": f"Successfully imported {len(created_products)} products",
