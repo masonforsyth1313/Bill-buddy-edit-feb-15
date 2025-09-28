@@ -127,7 +127,7 @@ const ProductsPage = () => {
 
       if (response.ok) {
         toast.success('Product deleted successfully');
-        fetchProducts();
+        fetchData();
       } else {
         toast.error('Failed to delete product');
       }
