@@ -109,18 +109,6 @@ const CreateInvoicePage = () => {
     }
   };
 
-  const searchProducts = async (query = searchQuery, sort = sortBy) => {
-    try {
-      const response = await fetch(`${API}/products/search?q=${encodeURIComponent(query)}&sort_by=${sort}`);
-      if (response.ok) {
-        const data = await response.json();
-        setSearchResults(data);
-      }
-    } catch (error) {
-      console.error('Error searching products:', error);
-    }
-  };
-
   const addProductToInvoice = (product) => {
     // Check if product already exists in invoice
     const existingItemIndex = invoiceItems.findIndex(item => item.product_id === product.id);
