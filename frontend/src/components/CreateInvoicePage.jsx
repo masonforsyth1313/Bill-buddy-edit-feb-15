@@ -292,7 +292,7 @@ const CreateInvoicePage = () => {
                   <SelectContent>
                     {clients.map(client => (
                       <SelectItem key={client.id} value={client.id}>
-                        {client.name} ({client.email})
+                        {client.display_name || client.full_name || `${client.first_name} ${client.last_name}`.trim() || client.name} ({client.email})
                       </SelectItem>
                     ))}
                   </SelectContent>
