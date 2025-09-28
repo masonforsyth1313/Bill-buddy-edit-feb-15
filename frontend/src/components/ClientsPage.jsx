@@ -315,10 +315,7 @@ const ClientsPage = () => {
   }
 
   return (
-    <div className="space-y-6 relative" data-testid="clients-page">
-      {/* Alphabetical Navigation */}
-      <AlphabeticalNav onLetterClick={setActiveLetter} activeLetter={activeLetter} />
-      
+    <div className="space-y-6" data-testid="clients-page">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold text-gray-900">Customers</h1>
         <div className="flex space-x-2">
