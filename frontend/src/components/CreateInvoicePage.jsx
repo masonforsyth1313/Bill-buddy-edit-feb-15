@@ -37,8 +37,15 @@ const CreateInvoicePage = () => {
     issue_date: new Date().toISOString().split('T')[0],
     due_date: '',
     notes: '',
-    tax_rate: 0,
-    tax_exempt: false
+    tax_breakdown: {
+      gst_rate: 5.0,
+      pst_rate: 6.0,
+      gst_exempt: false,
+      pst_exempt: false,
+      gst_amount: 0.0,
+      pst_amount: 0.0,
+      total_tax_amount: 0.0
+    }
   });
   
   const [invoiceItems, setInvoiceItems] = useState([]);
