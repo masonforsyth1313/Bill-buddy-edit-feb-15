@@ -202,13 +202,22 @@ const CreateInvoicePage = () => {
     return invoiceItems.reduce((sum, item) => sum + item.total, 0);
   };
 
-  const calculateTax = () => {
-    if (formData.tax_exempt) return 0;
-    return calculateSubtotal() * (formData.tax_rate / 100);
+  const calculateGST = () => {
+    if (formData.tax_breakdown.gst_exempt) return 0;
+    return calculateSubtotal() * (formData.tax_breakdown.gst_rate / 100);
+  };
+
+  const calculatePST = () => {
+    if (formData.tax_breakdown.pst_exempt) return 0;
+    return calculateSubtotal() * (formData.tax_breakdown.pst_rate / 100);
+  };
+
+  const calculateTotalTax = () => {
+    return calculateGST() + calculatePST();
   };
 
   const calculateTotal = () => {
-    return calculateSubtotal() + calculateTax();
+    return calculateSubtotal() + calculateTotalTax();
   };
 
   const handleSubmit = async (e) => {
