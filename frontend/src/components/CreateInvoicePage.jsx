@@ -50,12 +50,6 @@ const CreateInvoicePage = () => {
     fetchData();
   }, []);
 
-  useEffect(() => {
-    if (searchQuery || sortBy !== 'name') {
-      searchProducts();
-    }
-  }, [searchQuery, sortBy]);
-
   const fetchData = async () => {
     try {
       const [clientsRes, productsRes, taxRes, settingsRes] = await Promise.all([
