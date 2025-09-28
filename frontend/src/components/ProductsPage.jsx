@@ -36,21 +36,32 @@ const ProductsPage = () => {
   });
 
   useEffect(() => {
-    fetchProducts();
+    fetchData();
   }, []);
 
-  const fetchProducts = async () => {
+  const fetchData = async () => {
     try {
-      const response = await fetch(`${API}/products`);
-      if (response.ok) {
-        const data = await response.json();
-        setProducts(data);
+      const [productsRes, groupsRes] = await Promise.all([
+        fetch(`${API}/products`),
+        fetch(`${API}/product-groups`)
+      ]);
+      
+      if (productsRes.ok) {
+        const productsData = await productsRes.json();
+        setProducts(productsData);
       } else {
         toast.error('Failed to fetch products');
       }
+
+      if (groupsRes.ok) {
+        const groupsData = await groupsRes.json();
+        setProductGroups(groupsData);
+      } else {
+        console.warn('Failed to fetch product groups');
+      }
     } catch (error) {
-      console.error('Error fetching products:', error);
-      toast.error('Error loading products');
+      console.error('Error fetching data:', error);
+      toast.error('Error loading data');
     } finally {
       setLoading(false);
     }
