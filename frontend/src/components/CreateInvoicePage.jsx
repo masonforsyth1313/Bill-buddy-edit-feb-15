@@ -185,6 +185,21 @@ const CreateInvoicePage = () => {
     }]);
   };
 
+  const adjustQuantity = (index, adjustment) => {
+    const updatedItems = [...invoiceItems];
+    const newQuantity = Math.max(0, updatedItems[index].quantity + adjustment);
+    
+    if (newQuantity === 0) {
+      // Remove item if quantity becomes 0
+      setInvoiceItems(invoiceItems.filter((_, i) => i !== index));
+      toast.info(`Removed ${updatedItems[index].product_name} from invoice`);
+    } else {
+      updatedItems[index].quantity = newQuantity;
+      updatedItems[index].total = newQuantity * updatedItems[index].unit_price;
+      setInvoiceItems(updatedItems);
+    }
+  };
+
   const removeItem = (index) => {
     if (invoiceItems.length > 1) {
       setInvoiceItems(invoiceItems.filter((_, i) => i !== index));
