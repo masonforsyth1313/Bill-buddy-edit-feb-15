@@ -260,172 +260,341 @@ const ProductsPage = () => {
     <div className="space-y-6" data-testid="products-page">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold text-gray-900">Products & Services</h1>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={resetForm} data-testid="add-product-btn">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Product/Service
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle>
-                {editingProduct ? 'Edit Product/Service' : 'Add New Product/Service'}
-              </DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Name *</Label>
-                <Input
-                  id="name"
-                  data-testid="product-name-input"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  placeholder="Enter product/service name"
-                  required
-                />
+        <div className="flex space-x-2">
+          <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="upload-excel-btn">
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Excel
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Upload Products from Excel</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="text-sm text-gray-600">
+                  Upload an Excel file with your products and services. The file should contain columns: 
+                  Part Name, Cost, Tax Code, and optionally Description, Group Name, Unit, Type.
+                </div>
+                
+                <div 
+                  {...getRootProps()} 
+                  className={`border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                    isDragActive ? 'border-blue-400 bg-blue-50' : 'hover:border-gray-400'
+                  }`}
+                >
+                  <input {...getInputProps()} />
+                  <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                  {uploadingFile ? (
+                    <p className="text-gray-600">Uploading...</p>
+                  ) : isDragActive ? (
+                    <p className="text-blue-600">Drop the Excel file here...</p>
+                  ) : (
+                    <div>
+                      <p className="text-gray-600 mb-2">Drag & drop an Excel file here, or click to select</p>
+                      <p className="text-sm text-gray-500">Supports .xlsx and .xls files</p>
+                    </div>
+                  )}
+                </div>
+                
+                <Separator />
+                
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Need a template?</span>
+                  <Button type="button" variant="outline" onClick={downloadTemplate}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Download Template
+                  </Button>
+                </div>
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="type">Type *</Label>
-                <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
-                  <SelectTrigger data-testid="product-type-select">
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="product">Product</SelectItem>
-                    <SelectItem value="service">Service</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
+            </DialogContent>
+          </Dialog>
+          
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={resetForm} data-testid="add-product-btn">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Product/Service
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>
+                  {editingProduct ? 'Edit Product/Service' : 'Add New Product/Service'}
+                </DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="price">Price *</Label>
+                  <Label htmlFor="name">Name *</Label>
                   <Input
-                    id="price"
-                    data-testid="product-price-input"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={formData.price}
-                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                    placeholder="0.00"
+                    id="name"
+                    data-testid="product-name-input"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="Enter product/service name"
                     required
                   />
                 </div>
                 
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="type">Type *</Label>
+                    <Select value={formData.type} onValueChange={(value) => setFormData({ ...formData, type: value })}>
+                      <SelectTrigger data-testid="product-type-select">
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="product">Product</SelectItem>
+                        <SelectItem value="service">Service</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="tax_code">Tax Code</Label>
+                    <Input
+                      id="tax_code"
+                      data-testid="product-tax-code-input"
+                      value={formData.tax_code}
+                      onChange={(e) => setFormData({ ...formData, tax_code: e.target.value })}
+                      placeholder="TAXABLE, NON-TAXABLE, etc."
+                    />
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="price">Price *</Label>
+                    <Input
+                      id="price"
+                      data-testid="product-price-input"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={formData.price}
+                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                      placeholder="0.00"
+                      required
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="unit">Unit</Label>
+                    <Input
+                      id="unit"
+                      data-testid="product-unit-input"
+                      value={formData.unit}
+                      onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
+                      placeholder="pcs, hrs, etc."
+                    />
+                  </div>
+                </div>
+                
                 <div className="space-y-2">
-                  <Label htmlFor="unit">Unit</Label>
+                  <Label htmlFor="group_name">Group Name (Optional)</Label>
                   <Input
-                    id="unit"
-                    data-testid="product-unit-input"
-                    value={formData.unit}
-                    onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-                    placeholder="pcs, hrs, etc."
+                    id="group_name"
+                    data-testid="product-group-name-input"
+                    value={formData.group_name}
+                    onChange={(e) => setFormData({ ...formData, group_name: e.target.value })}
+                    placeholder="e.g., Electrical Components, Office Supplies"
                   />
                 </div>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  data-testid="product-description-input"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Optional description"
-                  rows={3}
-                />
-              </div>
-              
-              <div className="flex justify-end space-x-2">
-                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" data-testid="save-product-btn">
-                  {editingProduct ? 'Update' : 'Create'}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    data-testid="product-description-input"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Optional description"
+                    rows={3}
+                  />
+                </div>
+                
+                <div className="flex justify-end space-x-2">
+                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" data-testid="save-product-btn">
+                    {editingProduct ? 'Update' : 'Create'}
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>All Products & Services ({products.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {products.length === 0 ? (
-            <div className="text-center py-8" data-testid="no-products-message">
-              <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No products or services yet</h3>
-              <p className="text-gray-500 mb-4">Get started by adding your first product or service.</p>
-              <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Product/Service
-              </Button>
-            </div>
-          ) : (
-            <Table data-testid="products-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Price</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="w-[100px]">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {products.map((product) => (
-                  <TableRow key={product.id} data-testid={`product-row-${product.id}`}>
-                    <TableCell className="font-medium">{product.name}</TableCell>
-                    <TableCell>
-                      <Badge variant={product.type === 'product' ? 'default' : 'secondary'}>
-                        {product.type === 'product' ? (
-                          <Package className="h-3 w-3 mr-1" />
-                        ) : (
-                          <Wrench className="h-3 w-3 mr-1" />
-                        )}
-                        {product.type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{formatCurrency(product.price)}</TableCell>
-                    <TableCell>{product.unit}</TableCell>
-                    <TableCell className="max-w-xs truncate">
-                      {product.description || '-'}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex space-x-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleEdit(product)}
-                          data-testid={`edit-product-${product.id}`}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleDelete(product.id)}
-                          data-testid={`delete-product-${product.id}`}
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="products" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="products">All Products & Services</TabsTrigger>
+          <TabsTrigger value="groups">Product Groups</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="products" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>All Products & Services ({products.length})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {products.length === 0 ? (
+                <div className="text-center py-8" data-testid="no-products-message">
+                  <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No products or services yet</h3>
+                  <p className="text-gray-500 mb-4">Get started by adding your first product or service, or upload from Excel.</p>
+                  <div className="flex justify-center space-x-2">
+                    <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Product/Service
+                    </Button>
+                    <Button variant="outline" onClick={() => setIsUploadDialogOpen(true)}>
+                      <Upload className="h-4 w-4 mr-2" />
+                      Upload Excel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <Table data-testid="products-table">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Price</TableHead>
+                      <TableHead>Unit</TableHead>
+                      <TableHead>Tax Code</TableHead>
+                      <TableHead>Group</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead className="w-[100px]">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {products.map((product) => (
+                      <TableRow key={product.id} data-testid={`product-row-${product.id}`}>
+                        <TableCell className="font-medium">{product.name}</TableCell>
+                        <TableCell>
+                          <Badge variant={product.type === 'product' ? 'default' : 'secondary'}>
+                            {product.type === 'product' ? (
+                              <Package className="h-3 w-3 mr-1" />
+                            ) : (
+                              <Wrench className="h-3 w-3 mr-1" />
+                            )}
+                            {product.type}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>{formatCurrency(product.price)}</TableCell>
+                        <TableCell>{product.unit}</TableCell>
+                        <TableCell>
+                          {product.tax_code ? (
+                            <Badge variant="outline">{product.tax_code}</Badge>
+                          ) : (
+                            '-'
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {product.group_name ? (
+                            <Badge variant="secondary">
+                              <Users className="h-3 w-3 mr-1" />
+                              {product.group_name}
+                            </Badge>
+                          ) : (
+                            '-'
+                          )}
+                        </TableCell>
+                        <TableCell className="max-w-xs truncate">
+                          {product.description || '-'}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex space-x-1">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleEdit(product)}
+                              data-testid={`edit-product-${product.id}`}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleDelete(product.id)}
+                              data-testid={`delete-product-${product.id}`}
+                              className="text-red-600 hover:text-red-700"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="groups" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Product Groups ({productGroups.length})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {productGroups.length === 0 ? (
+                <div className="text-center py-8">
+                  <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">No product groups yet</h3>
+                  <p className="text-gray-500 mb-4">
+                    Product groups are automatically created when you add products with the same group name.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {productGroups.map((group) => (
+                    <Card key={group.id} className="hover:shadow-md transition-shadow">
+                      <CardContent className="pt-6">
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="font-semibold text-lg">{group.group_name}</h3>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => deleteGroup(group.group_name)}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-gray-600">Products:</span>
+                            <span className="font-medium">{group.products.length}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-gray-600">Total Price:</span>
+                            <span className="font-medium text-green-600">
+                              <DollarSign className="h-3 w-3 inline mr-1" />
+                              {formatCurrency(group.total_price)}
+                            </span>
+                          </div>
+                        </div>
+                        
+                        <div className="mt-3 pt-3 border-t">
+                          <p className="text-xs text-gray-500">
+                            Last updated: {new Date(group.updated_at).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
