@@ -108,8 +108,15 @@ const CreateInvoicePage = () => {
             issue_date: invoiceData.issue_date,
             due_date: invoiceData.due_date,
             notes: invoiceData.notes || '',
-            tax_rate: invoiceData.tax_rate,
-            tax_exempt: invoiceData.tax_exempt || false
+            tax_breakdown: invoiceData.tax_breakdown || {
+              gst_rate: 5.0,
+              pst_rate: 6.0,
+              gst_exempt: false,
+              pst_exempt: false,
+              gst_amount: 0.0,
+              pst_amount: 0.0,
+              total_tax_amount: 0.0
+            }
           });
           setInvoiceItems(invoiceData.items);
         }
