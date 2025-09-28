@@ -211,6 +211,7 @@ const CreateInvoicePage = () => {
   };
 
   const calculateTax = () => {
+    if (formData.tax_exempt) return 0;
     return calculateSubtotal() * (formData.tax_rate / 100);
   };
 
