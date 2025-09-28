@@ -531,6 +531,9 @@ const ClientsPage = () => {
         </CardContent>
       </Card>
 
+      {/* Alphabetical Navigation */}
+      <AlphabeticalNav onLetterClick={setActiveLetter} activeLetter={activeLetter} />
+
       {/* Clients List */}
       <div className="space-y-6">
         {Object.keys(groupedClients).length === 0 ? (
