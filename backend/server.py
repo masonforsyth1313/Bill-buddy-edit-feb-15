@@ -171,8 +171,7 @@ class InvoiceSettings(BaseModel):
 class InvoiceCreate(BaseModel):
     client_id: str
     items: List[InvoiceItem]
-    tax_rate: float = 0.0
-    tax_exempt: bool = False
+    tax_breakdown: TaxBreakdown = Field(default_factory=TaxBreakdown)
     issue_date: date
     due_date: date
     notes: Optional[str] = None
@@ -180,8 +179,7 @@ class InvoiceCreate(BaseModel):
 class InvoiceUpdate(BaseModel):
     client_id: Optional[str] = None
     items: Optional[List[InvoiceItem]] = None
-    tax_rate: Optional[float] = None
-    tax_exempt: Optional[bool] = None
+    tax_breakdown: Optional[TaxBreakdown] = None
     issue_date: Optional[date] = None
     due_date: Optional[date] = None
     notes: Optional[str] = None
