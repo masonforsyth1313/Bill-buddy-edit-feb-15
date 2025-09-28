@@ -418,85 +418,28 @@ const CreateInvoicePage = () => {
         {/* Invoice Items */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center space-x-2">
-                <Package className="h-5 w-5" />
-                <span>Items ({invoiceItems.length})</span>
-              </CardTitle>
-              <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button type="button" data-testid="add-item-btn">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Item
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[600px]">
-                  <DialogHeader>
-                    <DialogTitle>Add Product/Service</DialogTitle>
-                  </DialogHeader>
-                  
-                  <div className="space-y-4">
-                    {/* Search and Sort */}
-                    <div className="flex space-x-2">
-                      <div className="flex-1">
-                        <div className="relative">
-                          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                          <Input
-                            placeholder="Search products..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-10"
-                          />
-                        </div>
-                      </div>
-                      <Select value={sortBy} onValueChange={setSortBy}>
-                        <SelectTrigger className="w-[140px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="name">Alphabetical</SelectItem>
-                          <SelectItem value="price">By Price</SelectItem>
-                          <SelectItem value="recent">Most Recent</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    {/* Product List */}
-                    <div className="max-h-64 overflow-y-auto space-y-2">
-                      {searchResults.map(product => (
-                        <div
-                          key={product.id}
-                          className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
-                          onClick={() => addProductToInvoice(product)}
-                        >
-                          <div className="flex-1">
-                            <div className="flex items-center space-x-2">
-                              <Badge variant={product.type === 'product' ? 'default' : 'secondary'}>
-                                {product.type === 'product' ? <Package className="h-3 w-3 mr-1" /> : <Wrench className="h-3 w-3 mr-1" />}
-                                {product.type}
-                              </Badge>
-                              <span className="font-medium">{product.name}</span>
-                            </div>
-                            {product.description && (
-                              <p className="text-sm text-gray-500 mt-1">{product.description}</p>
-                            )}
-                            {product.group_name && (
-                              <Badge variant="outline" className="mt-1">
-                                <Users className="h-3 w-3 mr-1" />
-                                {product.group_name}
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="text-right">
-                            <div className="font-medium">{formatCurrency(product.price)}</div>
-                            <div className="text-sm text-gray-500">per {product.unit}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </DialogContent>
-              </Dialog>
+            <CardTitle className="flex items-center space-x-2">
+              <Package className="h-5 w-5" />
+              <span>Items ({invoiceItems.length})</span>
+            </CardTitle>
+            
+            {/* Inline Product Selection */}
+            <div className="mt-4 space-y-2">
+              <Label>Add Product/Service</Label>
+              <ProductAutocomplete
+                mode="input"
+                value=""
+                onChange={() => {}} // We don't need to track the input value
+                onSelect={(product) => {
+                  addProductToInvoice(product);
+                }}
+                placeholder="Type product name (e.g., '1 1/4 ta' finds TA products)..."
+                className="w-full"
+                data-testid="add-item-input"
+              />
+              <p className="text-xs text-muted-foreground">
+                💡 Tip: Type any part of the product name for flexible matching. Selected items appear below.
+              </p>
             </div>
           </CardHeader>
           <CardContent>
