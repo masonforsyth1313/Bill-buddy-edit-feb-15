@@ -7,6 +7,7 @@ import ClientsPage from './components/ClientsPage';
 import ProductsPage from './components/ProductsPage';
 import InvoicesPage from './components/InvoicesPage';
 import CreateInvoicePage from './components/CreateInvoicePage';
+import InvoiceViewPage from './components/InvoiceViewPage';
 import './App.css';
 
 function App() {
