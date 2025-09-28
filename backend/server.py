@@ -759,8 +759,18 @@ async def create_invoice(invoice_data: InvoiceCreate):
     
     # Calculate totals
     subtotal = sum(item.total for item in invoice_data.items)
-    tax_amount = 0.0 if invoice_data.tax_exempt else subtotal * (invoice_data.tax_rate / 100)
-    total_amount = subtotal + tax_amount
+    
+    # Calculate GST and PST
+    tax_breakdown = invoice_data.tax_breakdown
+    gst_amount = 0.0 if tax_breakdown.gst_exempt else subtotal * (tax_breakdown.gst_rate / 100)
+    pst_amount = 0.0 if tax_breakdown.pst_exempt else subtotal * (tax_breakdown.pst_rate / 100)
+    total_tax_amount = gst_amount + pst_amount
+    total_amount = subtotal + total_tax_amount
+    
+    # Update tax breakdown with calculated amounts
+    tax_breakdown.gst_amount = gst_amount
+    tax_breakdown.pst_amount = pst_amount
+    tax_breakdown.total_tax_amount = total_tax_amount
     
     # Handle legacy client data (name field) vs new structure (first_name, last_name)
     client_name = client.get("name") or f"{client.get('first_name', '')} {client.get('last_name', '')}".strip()
