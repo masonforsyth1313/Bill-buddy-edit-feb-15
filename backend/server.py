@@ -179,6 +179,11 @@ async def create_product(product: ProductCreate):
     product_dict = product.dict()
     product_obj = Product(**product_dict)
     await db.products.insert_one(product_obj.dict())
+    
+    # Update product groups if this product has a group
+    if product_dict.get('group_name'):
+        await update_product_groups()
+    
     return product_obj
 
 @api_router.get("/products", response_model=List[Product])
