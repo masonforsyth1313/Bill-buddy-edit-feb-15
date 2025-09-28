@@ -52,9 +52,8 @@ const CreateInvoicePage = () => {
 
   const fetchData = async () => {
     try {
-      const [clientsRes, productsRes, taxRes, settingsRes] = await Promise.all([
+      const [clientsRes, taxRes, settingsRes] = await Promise.all([
         fetch(`${API}/clients`),
-        fetch(`${API}/products/search?sort_by=${sortBy}`),
         fetch(`${API}/tax-settings`),
         fetch(`${API}/invoice-settings`)
       ]);
@@ -65,16 +64,6 @@ const CreateInvoicePage = () => {
       } else {
         console.warn('Failed to fetch clients');
         setClients([]);
-      }
-      
-      if (productsRes.ok) {
-        const productsData = await productsRes.json();
-        setProducts(Array.isArray(productsData) ? productsData : []);
-        setSearchResults(Array.isArray(productsData) ? productsData : []);
-      } else {
-        console.warn('Failed to fetch products');
-        setProducts([]);
-        setSearchResults([]);
       }
       
       if (taxRes.ok) {
