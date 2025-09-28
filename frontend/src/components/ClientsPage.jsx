@@ -623,22 +623,39 @@ const ClientsPage = () => {
                       </div>
                       
                       <div className="space-y-2 text-sm">
-                        <div className="flex items-center text-gray-600">
-                          <Mail className="h-4 w-4 mr-2" />
-                          <span>{client.email}</span>
-                        </div>
+                        {client.email ? (
+                          <div className="flex items-center text-gray-600">
+                            <Mail className="h-4 w-4 mr-2" />
+                            <span>{client.email}</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center text-gray-400">
+                            <Mail className="h-4 w-4 mr-2" />
+                            <span className="italic">No email provided</span>
+                          </div>
+                        )}
                         
-                        {client.phone && (
+                        {client.phone ? (
                           <div className="flex items-center text-gray-600">
                             <Phone className="h-4 w-4 mr-2" />
                             <span>{client.phone}</span>
                           </div>
+                        ) : (
+                          <div className="flex items-center text-gray-400">
+                            <Phone className="h-4 w-4 mr-2" />
+                            <span className="italic">No phone provided</span>
+                          </div>
                         )}
                         
-                        {(client.city || client.country) && (
+                        {(client.city || client.country) ? (
                           <div className="flex items-center text-gray-600">
                             <MapPin className="h-4 w-4 mr-2" />
                             <span>{[client.city, client.country].filter(Boolean).join(', ')}</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center text-gray-400">
+                            <MapPin className="h-4 w-4 mr-2" />
+                            <span className="italic">No location provided</span>
                           </div>
                         )}
                       </div>
