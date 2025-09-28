@@ -411,11 +411,7 @@ const CreateInvoicePage = () => {
               <div className="text-center py-8">
                 <Package className="h-12 w-12 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">No items added yet</h3>
-                <p className="text-gray-500 mb-4">Add products or services to your invoice.</p>
-                <Button onClick={() => setIsProductDialogOpen(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Item
-                </Button>
+                <p className="text-gray-500 mb-4">Use the search box above to add products or services to your invoice.</p>
               </div>
             ) : (
               <Table data-testid="invoice-items-table">
