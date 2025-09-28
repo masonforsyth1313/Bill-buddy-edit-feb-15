@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { Plus, Trash2, Settings, Search, Package, Wrench, Users, Calendar, DollarSign, Minus, Check } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import ProductAutocomplete from '@/components/ui/ProductAutocomplete';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
