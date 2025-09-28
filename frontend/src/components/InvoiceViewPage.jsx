@@ -159,18 +159,19 @@ const InvoiceViewPage = () => {
   }
 
   return (
-    <div className=\"space-y-6\" data-testid=\"invoice-view-page\">
-      {/* Header */}\n      <div className=\"flex items-center justify-between\">
-        <div className=\"flex items-center space-x-4\">
-          <Button variant=\"outline\" size=\"sm\" asChild>
-            <Link to=\"/invoices\">
-              <ArrowLeft className=\"h-4 w-4 mr-2\" />
+    <div className="space-y-6" data-testid="invoice-view-page">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center space-x-4">
+          <Button variant="outline" size="sm" asChild>
+            <Link to="/invoices">
+              <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Link>
           </Button>
           <div>
-            <h1 className=\"text-3xl font-bold text-gray-900\">{invoice.invoice_number}</h1>
-            <p className=\"text-gray-500\">Created on {formatDate(invoice.created_at)}</p>
+            <h1 className="text-3xl font-bold text-gray-900">{invoice.invoice_number}</h1>
+            <p className="text-gray-500">Created on {formatDate(invoice.created_at)}</p>
           </div>
         </div>
         
