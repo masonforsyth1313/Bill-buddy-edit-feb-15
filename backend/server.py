@@ -927,30 +927,7 @@ async def mark_invoice_paid(invoice_id: str):
         raise HTTPException(status_code=404, detail="Invoice not found")
     return {"message": "Invoice marked as paid successfully"}
 
-# Products search for invoice creation
-@api_router.get("/products/search")
-async def search_products(q: str = "", sort_by: str = "name"):
-    # Search products by name or description
-    query = {}
-    if q:
-        query = {
-            "$or": [
-                {"name": {"$regex": q, "$options": "i"}},
-                {"description": {"$regex": q, "$options": "i"}}
-            ]
-        }
-    
-    # Sort options
-    sort_options = {
-        "name": [("name", 1)],  # Alphabetical
-        "price": [("price", -1)],  # Highest price first
-        "recent": [("created_at", -1)]  # Most recent first
-    }
-    
-    sort_criteria = sort_options.get(sort_by, [("name", 1)])
-    
-    products = await db.products.find(query).sort(sort_criteria).to_list(100)
-    return [Product(**product) for product in products]
+# Moved to correct position above
 
 @api_router.delete("/invoices/{invoice_id}")
 async def delete_invoice(invoice_id: str):
