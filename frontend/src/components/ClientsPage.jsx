@@ -379,6 +379,13 @@ const ClientsPage = () => {
                 </DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-4">
+                  <p className="text-sm text-blue-800">
+                    <strong>Quick Add:</strong> You only need to provide basic information to get started. 
+                    You can always edit and add more details later.
+                  </p>
+                </div>
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="first_name">First Name *</Label>
@@ -393,14 +400,13 @@ const ClientsPage = () => {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="last_name">Last Name *</Label>
+                    <Label htmlFor="last_name">Last Name</Label>
                     <Input
                       id="last_name"
                       data-testid="client-last-name-input"
                       value={formData.last_name}
                       onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
-                      placeholder="Last name"
-                      required
+                      placeholder="Last name (optional)"
                     />
                   </div>
                 </div>
@@ -412,20 +418,19 @@ const ClientsPage = () => {
                     data-testid="client-business-name-input"
                     value={formData.business_name}
                     onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
-                    placeholder="Company or business name"
+                    placeholder="Company or business name (optional)"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email *</Label>
+                  <Label htmlFor="email">Email</Label>
                   <Input
                     id="email"
                     data-testid="client-email-input"
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="client@example.com"
-                    required
+                    placeholder="client@example.com (optional)"
                   />
                 </div>
                 
