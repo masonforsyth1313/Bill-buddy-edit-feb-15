@@ -20,6 +20,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/clients" element={<ClientsPage />} />
+            <Route path="/clients/:id" element={<CustomerDetailPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/invoices" element={<InvoicesPage />} />
             <Route path="/invoices/create" element={<CreateInvoicePage />} />
