@@ -24,14 +24,9 @@ const CreateInvoicePage = () => {
   const isEditing = Boolean(id);
   
   const [clients, setClients] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [searchResults, setSearchResults] = useState([]);
   const [taxSettings, setTaxSettings] = useState([]);
   const [invoiceSettings, setInvoiceSettings] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('name');
   
   const [formData, setFormData] = useState({
     client_id: '',
