@@ -181,8 +181,8 @@ const InvoiceViewPage = () => {
           {invoice.status !== 'paid' && (
             <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
               <DialogTrigger asChild>
-                <Button data-testid=\"mark-paid-btn\">
-                  <CreditCard className=\"h-4 w-4 mr-2\" />
+                <Button data-testid="mark-paid-btn">
+                  <CreditCard className="h-4 w-4 mr-2" />
                   Mark as Paid
                 </Button>
               </DialogTrigger>
@@ -190,12 +190,203 @@ const InvoiceViewPage = () => {
                 <DialogHeader>
                   <DialogTitle>Mark Invoice as Paid</DialogTitle>
                 </DialogHeader>
-                <div className=\"space-y-4\">
+                <div className="space-y-4">
                   <p>Are you sure you want to mark this invoice as paid?</p>
-                  <div className=\"bg-green-50 p-4 rounded-lg\">
-                    <div className=\"flex items-center space-x-2\">
-                      <DollarSign className=\"h-5 w-5 text-green-600\" />
-                      <span className=\"font-medium text-green-900\">
+                  <div className="bg-green-50 p-4 rounded-lg">
+                    <div className="flex items-center space-x-2">
+                      <DollarSign className="h-5 w-5 text-green-600" />
+                      <span className="font-medium text-green-900">
                         Total Amount: {formatCurrency(invoice.total_amount)}
                       </span>
-                    </div>\n                  </div>\n                  <div className=\"flex justify-end space-x-2\">\n                    <Button variant=\"outline\" onClick={() => setIsPaymentDialogOpen(false)}>\n                      Cancel\n                    </Button>\n                    <Button onClick={markAsPaid} data-testid=\"confirm-payment-btn\">\n                      <CheckCircle className=\"h-4 w-4 mr-2\" />\n                      Confirm Payment\n                    </Button>\n                  </div>\n                </div>\n              </DialogContent>\n            </Dialog>\n          )}\n          \n          <Button variant=\"outline\" asChild>\n            <Link to={`/invoices/${invoice.id}/edit`}>\n              <Edit className=\"h-4 w-4 mr-2\" />\n              Edit\n            </Link>\n          </Button>\n        </div>\n      </div>\n\n      {/* Invoice Details */}\n      <div className=\"grid grid-cols-1 lg:grid-cols-3 gap-6\">\n        {/* Client Information */}\n        <Card>\n          <CardHeader>\n            <CardTitle className=\"flex items-center space-x-2\">\n              <User className=\"h-5 w-5\" />\n              <span>Client Information</span>\n            </CardTitle>\n          </CardHeader>\n          <CardContent className=\"space-y-3\">\n            <div>\n              <div className=\"font-medium\">{invoice.client_name}</div>\n              <div className=\"text-sm text-gray-500\">{invoice.client_email}</div>\n            </div>\n            {invoice.client_address && (\n              <div>\n                <div className=\"text-sm font-medium text-gray-700\">Address:</div>\n                <div className=\"text-sm text-gray-600\">{invoice.client_address}</div>\n              </div>\n            )}\n          </CardContent>\n        </Card>\n\n        {/* Invoice Dates */}\n        <Card>\n          <CardHeader>\n            <CardTitle className=\"flex items-center space-x-2\">\n              <Calendar className=\"h-5 w-5\" />\n              <span>Important Dates</span>\n            </CardTitle>\n          </CardHeader>\n          <CardContent className=\"space-y-3\">\n            <div>\n              <div className=\"text-sm font-medium text-gray-700\">Issue Date:</div>\n              <div className=\"text-sm text-gray-900\">{formatDate(invoice.issue_date)}</div>\n            </div>\n            <div>\n              <div className=\"text-sm font-medium text-gray-700\">Due Date:</div>\n              <div className=\"text-sm text-gray-900\">{formatDate(invoice.due_date)}</div>\n            </div>\n            <div>\n              <div className=\"text-sm font-medium text-gray-700\">Last Updated:</div>\n              <div className=\"text-sm text-gray-900\">{formatDate(invoice.updated_at)}</div>\n            </div>\n          </CardContent>\n        </Card>\n\n        {/* Payment Summary */}\n        <Card>\n          <CardHeader>\n            <CardTitle className=\"flex items-center space-x-2\">\n              <DollarSign className=\"h-5 w-5\" />\n              <span>Payment Summary</span>\n            </CardTitle>\n          </CardHeader>\n          <CardContent className=\"space-y-3\">\n            <div className=\"flex justify-between\">\n              <span className=\"text-sm text-gray-700\">Subtotal:</span>\n              <span className=\"text-sm font-medium\">{formatCurrency(invoice.subtotal)}</span>\n            </div>\n            {invoice.tax_exempt ? (\n              <div className=\"flex justify-between text-orange-600\">\n                <span className=\"text-sm\">Tax (Exempt):</span>\n                <span className=\"text-sm font-medium\">{formatCurrency(0)}</span>\n              </div>\n            ) : (\n              <div className=\"flex justify-between\">\n                <span className=\"text-sm text-gray-700\">Tax ({invoice.tax_rate}%):</span>\n                <span className=\"text-sm font-medium\">{formatCurrency(invoice.tax_amount)}</span>\n              </div>\n            )}\n            <Separator />\n            <div className=\"flex justify-between\">\n              <span className=\"font-medium\">Total:</span>\n              <span className=\"font-bold text-lg\">{formatCurrency(invoice.total_amount)}</span>\n            </div>\n          </CardContent>\n        </Card>\n      </div>\n\n      {/* Invoice Items */}\n      <Card>\n        <CardHeader>\n          <CardTitle className=\"flex items-center space-x-2\">\n            <Package className=\"h-5 w-5\" />\n            <span>Items ({invoice.items.length})</span>\n          </CardTitle>\n        </CardHeader>\n        <CardContent>\n          <Table>\n            <TableHeader>\n              <TableRow>\n                <TableHead>Product/Service</TableHead>\n                <TableHead className=\"text-center\">Quantity</TableHead>\n                <TableHead className=\"text-right\">Unit Price</TableHead>\n                <TableHead className=\"text-right\">Total</TableHead>\n              </TableRow>\n            </TableHeader>\n            <TableBody>\n              {invoice.items.map((item, index) => (\n                <TableRow key={index}>\n                  <TableCell>\n                    <div>\n                      <div className=\"font-medium\">{item.product_name}</div>\n                      {item.description && (\n                        <div className=\"text-sm text-gray-500\">{item.description}</div>\n                      )}\n                    </div>\n                  </TableCell>\n                  <TableCell className=\"text-center\">{item.quantity}</TableCell>\n                  <TableCell className=\"text-right\">{formatCurrency(item.unit_price)}</TableCell>\n                  <TableCell className=\"text-right font-medium\">{formatCurrency(item.total)}</TableCell>\n                </TableRow>\n              ))}\n            </TableBody>\n          </Table>\n        </CardContent>\n      </Card>\n\n      {/* Notes */}\n      {invoice.notes && (\n        <Card>\n          <CardHeader>\n            <CardTitle>Notes</CardTitle>\n          </CardHeader>\n          <CardContent>\n            <div className=\"bg-gray-50 p-4 rounded-lg\">\n              <p className=\"text-gray-700 whitespace-pre-wrap\">{invoice.notes}</p>\n            </div>\n          </CardContent>\n        </Card>\n      )}\n\n      {/* Status Actions */}\n      <Card>\n        <CardHeader>\n          <CardTitle>Status Actions</CardTitle>\n        </CardHeader>\n        <CardContent>\n          <div className=\"flex flex-wrap gap-2\">\n            {invoice.status === 'draft' && (\n              <Button onClick={() => updateStatus('sent')} variant=\"outline\">\n                <FileText className=\"h-4 w-4 mr-2\" />\n                Mark as Sent\n              </Button>\n            )}\n            {(invoice.status === 'sent' || invoice.status === 'draft') && (\n              <Button onClick={() => updateStatus('overdue')} variant=\"outline\">\n                <AlertTriangle className=\"h-4 w-4 mr-2\" />\n                Mark as Overdue\n              </Button>\n            )}\n            {invoice.status !== 'cancelled' && invoice.status !== 'paid' && (\n              <Button onClick={() => updateStatus('cancelled')} variant=\"outline\">\n                <AlertTriangle className=\"h-4 w-4 mr-2\" />\n                Cancel Invoice\n              </Button>\n            )}\n          </div>\n        </CardContent>\n      </Card>\n    </div>\n  );\n};\n\nexport default InvoiceViewPage;
+                    </div>
+                  </div>
+                  <div className="flex justify-end space-x-2">
+                    <Button variant="outline" onClick={() => setIsPaymentDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button onClick={markAsPaid} data-testid="confirm-payment-btn">
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      Confirm Payment
+                    </Button>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
+          
+          <Button variant="outline" asChild>
+            <Link to={`/invoices/${invoice.id}/edit`}>
+              <Edit className="h-4 w-4 mr-2" />
+              Edit
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Invoice Details */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Client Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <User className="h-5 w-5" />
+              <span>Client Information</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <div className="font-medium">{invoice.client_name}</div>
+              <div className="text-sm text-gray-500">{invoice.client_email}</div>
+            </div>
+            {invoice.client_address && (
+              <div>
+                <div className="text-sm font-medium text-gray-700">Address:</div>
+                <div className="text-sm text-gray-600">{invoice.client_address}</div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Invoice Dates */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <Calendar className="h-5 w-5" />
+              <span>Important Dates</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <div className="text-sm font-medium text-gray-700">Issue Date:</div>
+              <div className="text-sm text-gray-900">{formatDate(invoice.issue_date)}</div>
+            </div>
+            <div>
+              <div className="text-sm font-medium text-gray-700">Due Date:</div>
+              <div className="text-sm text-gray-900">{formatDate(invoice.due_date)}</div>
+            </div>
+            <div>
+              <div className="text-sm font-medium text-gray-700">Last Updated:</div>
+              <div className="text-sm text-gray-900">{formatDate(invoice.updated_at)}</div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Payment Summary */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <DollarSign className="h-5 w-5" />
+              <span>Payment Summary</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex justify-between">
+              <span className="text-sm text-gray-700">Subtotal:</span>
+              <span className="text-sm font-medium">{formatCurrency(invoice.subtotal)}</span>
+            </div>
+            {invoice.tax_exempt ? (
+              <div className="flex justify-between text-orange-600">
+                <span className="text-sm">Tax (Exempt):</span>
+                <span className="text-sm font-medium">{formatCurrency(0)}</span>
+              </div>
+            ) : (
+              <div className="flex justify-between">
+                <span className="text-sm text-gray-700">Tax ({invoice.tax_rate}%):</span>
+                <span className="text-sm font-medium">{formatCurrency(invoice.tax_amount)}</span>
+              </div>
+            )}
+            <Separator />
+            <div className="flex justify-between">
+              <span className="font-medium">Total:</span>
+              <span className="font-bold text-lg">{formatCurrency(invoice.total_amount)}</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Invoice Items */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Package className="h-5 w-5" />
+            <span>Items ({invoice.items.length})</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Product/Service</TableHead>
+                <TableHead className="text-center">Quantity</TableHead>
+                <TableHead className="text-right">Unit Price</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {invoice.items.map((item, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <div>
+                      <div className="font-medium">{item.product_name}</div>
+                      {item.description && (
+                        <div className="text-sm text-gray-500">{item.description}</div>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-center">{item.quantity}</TableCell>
+                  <TableCell className="text-right">{formatCurrency(item.unit_price)}</TableCell>
+                  <TableCell className="text-right font-medium">{formatCurrency(item.total)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Notes */}
+      {invoice.notes && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Notes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="bg-gray-50 p-4 rounded-lg">
+              <p className="text-gray-700 whitespace-pre-wrap">{invoice.notes}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Status Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Status Actions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-2">
+            {invoice.status === 'draft' && (
+              <Button onClick={() => updateStatus('sent')} variant="outline">
+                <FileText className="h-4 w-4 mr-2" />
+                Mark as Sent
+              </Button>
+            )}
+            {(invoice.status === 'sent' || invoice.status === 'draft') && (
+              <Button onClick={() => updateStatus('overdue')} variant="outline">
+                <AlertTriangle className="h-4 w-4 mr-2" />
+                Mark as Overdue
+              </Button>
+            )}
+            {invoice.status !== 'cancelled' && invoice.status !== 'paid' && (
+              <Button onClick={() => updateStatus('cancelled')} variant="outline">
+                <AlertTriangle className="h-4 w-4 mr-2" />
+                Cancel Invoice
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default InvoiceViewPage;
