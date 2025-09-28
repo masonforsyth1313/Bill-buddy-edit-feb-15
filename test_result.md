@@ -101,3 +101,111 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Test the Swift Invoice backend focusing on API health, product search with partial/fuzzy matching, product creation, and client search functionality"
+
+backend:
+  - task: "API Health Check"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "API health endpoint at /api/ is working correctly, returns expected message 'Swift Invoice API'"
+
+  - task: "Product Search API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Product search at /api/products/search works perfectly with regex-based partial matching. Tested with various queries including empty search, 'test', '1 1/4 ta', 'ta', 'service', and non-existent terms. All searches returned expected results with proper fuzzy/partial matching."
+
+  - task: "Product Creation API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Product creation at /api/products works correctly. Successfully created 5 test products including products and services with various names, descriptions, prices, and units."
+
+  - task: "Client Search API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Client search at /api/clients/search works correctly with regex-based search across first_name, last_name, business_name, and email fields. Tested with various queries and all returned expected results."
+
+  - task: "Client Creation API"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Client creation at /api/clients works correctly. Successfully created 3 test clients with different combinations of personal and business information."
+
+  - task: "Additional Core Endpoints"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Additional endpoints tested successfully: GET /api/products (returns all products), GET /api/clients (returns all clients), GET /api/dashboard/stats (returns dashboard statistics with 9 fields)"
+
+frontend:
+  - task: "Frontend Testing"
+    implemented: false
+    working: "NA"
+    file: "frontend/src/"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+        - working: "NA"
+          agent: "testing"
+          comment: "Frontend testing not performed as per testing agent guidelines - only backend testing was requested and completed"
+
+metadata:
+  created_by: "testing_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "API Health Check"
+    - "Product Search API"
+    - "Product Creation API"
+    - "Client Search API"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "testing"
+      message: "Completed comprehensive backend testing for Swift Invoice. All core functionality is working correctly. Created missing environment files (.env) for both backend and frontend to resolve MONGO_URL issue. Backend is now fully operational with all APIs responding correctly. Product search supports excellent partial/fuzzy matching as requested - can find products with partial strings anywhere in the name (e.g., 'ta' finds products with 'TA' in them). All 6 test categories passed successfully."
