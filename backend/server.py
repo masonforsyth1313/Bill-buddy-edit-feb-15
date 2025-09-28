@@ -866,18 +866,32 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
         update_data["status"] = invoice_data.status
     
     # Recalculate totals if items or tax changed
-    if "items" in update_data or "tax_rate" in update_data or "tax_exempt" in update_data:
+    if "items" in update_data or "tax_breakdown" in update_data:
         items = invoice_data.items if invoice_data.items else [InvoiceItem(**item) for item in existing_invoice["items"]]
-        tax_rate = invoice_data.tax_rate if invoice_data.tax_rate is not None else existing_invoice["tax_rate"]
-        tax_exempt = invoice_data.tax_exempt if invoice_data.tax_exempt is not None else existing_invoice.get("tax_exempt", False)
+        
+        # Get tax breakdown
+        if invoice_data.tax_breakdown:
+            tax_breakdown = invoice_data.tax_breakdown
+        else:
+            existing_tax = existing_invoice.get("tax_breakdown", {})
+            tax_breakdown = TaxBreakdown(**existing_tax) if existing_tax else TaxBreakdown()
         
         subtotal = sum(item.total for item in items)
-        tax_amount = 0.0 if tax_exempt else subtotal * (tax_rate / 100)
-        total_amount = subtotal + tax_amount
+        
+        # Calculate GST and PST
+        gst_amount = 0.0 if tax_breakdown.gst_exempt else subtotal * (tax_breakdown.gst_rate / 100)
+        pst_amount = 0.0 if tax_breakdown.pst_exempt else subtotal * (tax_breakdown.pst_rate / 100)
+        total_tax_amount = gst_amount + pst_amount
+        total_amount = subtotal + total_tax_amount
+        
+        # Update tax breakdown with calculated amounts
+        tax_breakdown.gst_amount = gst_amount
+        tax_breakdown.pst_amount = pst_amount
+        tax_breakdown.total_tax_amount = total_tax_amount
         
         update_data.update({
             "subtotal": subtotal,
-            "tax_amount": tax_amount,
+            "tax_breakdown": tax_breakdown.dict(),
             "total_amount": total_amount
         })
     
