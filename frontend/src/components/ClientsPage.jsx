@@ -29,35 +29,36 @@ import { toast } from 'sonner';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Alphabetical navigation component
+// Alphabetical navigation component - now inline instead of fixed
 const AlphabeticalNav = ({ onLetterClick, activeLetter }) => {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   
   return (
-    <div className="fixed right-4 top-1/2 transform -translate-y-1/2 bg-white shadow-lg rounded-lg p-2 border z-10">
-      <div className="flex flex-col space-y-1">
-        <Button
-          size="sm"
-          variant={activeLetter === 'ALL' ? 'default' : 'ghost'}
-          onClick={() => onLetterClick('ALL')}
-          className="w-8 h-8 p-0 text-xs"
-        >
-          All
-        </Button>
-        <Separator className="my-1" />
-        {letters.map(letter => (
+    <Card className="mb-4">
+      <CardContent className="pt-4">
+        <div className="flex flex-wrap gap-1 justify-center">
           <Button
-            key={letter}
             size="sm"
-            variant={activeLetter === letter ? 'default' : 'ghost'}
-            onClick={() => onLetterClick(letter)}
-            className="w-8 h-8 p-0 text-xs"
+            variant={activeLetter === 'ALL' ? 'default' : 'ghost'}
+            onClick={() => onLetterClick('ALL')}
+            className="h-8 px-2 text-xs"
           >
-            {letter}
+            All
           </Button>
-        ))}
-      </div>
-    </div>
+          {letters.map(letter => (
+            <Button
+              key={letter}
+              size="sm"
+              variant={activeLetter === letter ? 'default' : 'ghost'}
+              onClick={() => onLetterClick(letter)}
+              className="w-8 h-8 p-0 text-xs"
+            >
+              {letter}
+            </Button>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 
