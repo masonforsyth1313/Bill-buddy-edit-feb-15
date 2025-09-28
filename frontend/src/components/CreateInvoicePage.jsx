@@ -49,10 +49,11 @@ const CreateInvoicePage = () => {
 
   const fetchData = async () => {
     try {
-      const [clientsRes, productsRes, taxRes] = await Promise.all([
+      const [clientsRes, productsRes, taxRes, settingsRes] = await Promise.all([
         fetch(`${API}/clients`),
-        fetch(`${API}/products`),
-        fetch(`${API}/tax-settings`)
+        fetch(`${API}/products/search?sort_by=${sortBy}`),
+        fetch(`${API}/tax-settings`),
+        fetch(`${API}/invoice-settings`)
       ]);
       
       if (clientsRes.ok) {
@@ -63,6 +64,7 @@ const CreateInvoicePage = () => {
       if (productsRes.ok) {
         const productsData = await productsRes.json();
         setProducts(productsData);
+        setSearchResults(productsData);
       }
       
       if (taxRes.ok) {
@@ -72,11 +74,45 @@ const CreateInvoicePage = () => {
           setFormData(prev => ({ ...prev, tax_rate: taxData[0].rate }));
         }
       }
+
+      if (settingsRes.ok) {
+        const settingsData = await settingsRes.json();
+        setInvoiceSettings(settingsData);
+      }
+
+      // If editing, load existing invoice
+      if (isEditing && id) {
+        const invoiceRes = await fetch(`${API}/invoices/${id}`);
+        if (invoiceRes.ok) {
+          const invoiceData = await invoiceRes.json();
+          setFormData({
+            client_id: invoiceData.client_id,
+            issue_date: invoiceData.issue_date,
+            due_date: invoiceData.due_date,
+            notes: invoiceData.notes || '',
+            tax_rate: invoiceData.tax_rate,
+            tax_exempt: invoiceData.tax_exempt || false
+          });
+          setInvoiceItems(invoiceData.items);
+        }
+      }
     } catch (error) {
       console.error('Error fetching data:', error);
       toast.error('Error loading data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const searchProducts = async (query = searchQuery, sort = sortBy) => {
+    try {
+      const response = await fetch(`${API}/products/search?q=${encodeURIComponent(query)}&sort_by=${sort}`);
+      if (response.ok) {
+        const data = await response.json();
+        setSearchResults(data);
+      }
+    } catch (error) {
+      console.error('Error searching products:', error);
     }
   };
 
