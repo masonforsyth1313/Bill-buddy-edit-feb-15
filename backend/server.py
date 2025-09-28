@@ -198,6 +198,119 @@ async def delete_product(product_id: str):
         raise HTTPException(status_code=404, detail="Product not found")
     return {"message": "Product deleted successfully"}
 
+# Tax Settings endpoints
+@api_router.get("/tax-settings", response_model=List[TaxSettings])
+async def get_tax_settings():
+    settings = await db.tax_settings.find().to_list(100)
+    if not settings:
+        # Create default tax setting if none exists
+        default_tax = TaxSettings()
+        await db.tax_settings.insert_one(default_tax.dict())
+        return [default_tax]
+    return [TaxSettings(**setting) for setting in settings]
+
+@api_router.put("/tax-settings/{tax_id}")
+async def update_tax_settings(tax_id: str, tax_rate: float):
+    result = await db.tax_settings.update_one(
+        {"id": tax_id}, 
+        {"$set": {"rate": tax_rate}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Tax setting not found")
+    return {"message": "Tax rate updated successfully"}
+
+# Invoice endpoints
+@api_router.post("/invoices", response_model=Invoice)
+async def create_invoice(invoice_data: InvoiceCreate):
+    # Get client details
+    client = await db.clients.find_one({"id": invoice_data.client_id})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Generate invoice number
+    invoice_count = await db.invoices.count_documents({})
+    invoice_number = f"INV-{invoice_count + 1:05d}"
+    
+    # Calculate totals
+    subtotal = sum(item.total for item in invoice_data.items)
+    tax_amount = subtotal * (invoice_data.tax_rate / 100)
+    total_amount = subtotal + tax_amount
+    
+    # Create invoice
+    invoice_dict = invoice_data.dict()
+    invoice_dict.update({
+        "invoice_number": invoice_number,
+        "client_name": client["name"],
+        "client_email": client["email"],
+        "client_address": client.get("address"),
+        "subtotal": subtotal,
+        "tax_amount": tax_amount,
+        "total_amount": total_amount,
+        "status": PaymentStatus.DRAFT
+    })
+    
+    invoice_obj = Invoice(**invoice_dict)
+    await db.invoices.insert_one(invoice_obj.dict())
+    return invoice_obj
+
+@api_router.get("/invoices", response_model=List[Invoice])
+async def get_invoices():
+    invoices = await db.invoices.find().sort("created_at", -1).to_list(1000)
+    return [Invoice(**invoice) for invoice in invoices]
+
+@api_router.get("/invoices/{invoice_id}", response_model=Invoice)
+async def get_invoice(invoice_id: str):
+    invoice = await db.invoices.find_one({"id": invoice_id})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return Invoice(**invoice)
+
+@api_router.put("/invoices/{invoice_id}/status")
+async def update_invoice_status(invoice_id: str, status: PaymentStatus):
+    result = await db.invoices.update_one(
+        {"id": invoice_id}, 
+        {"$set": {"status": status, "updated_at": datetime.utcnow()}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {"message": "Invoice status updated successfully"}
+
+@api_router.delete("/invoices/{invoice_id}")
+async def delete_invoice(invoice_id: str):
+    result = await db.invoices.delete_one({"id": invoice_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {"message": "Invoice deleted successfully"}
+
+# Dashboard stats
+@api_router.get("/dashboard/stats")
+async def get_dashboard_stats():
+    total_invoices = await db.invoices.count_documents({})
+    total_clients = await db.clients.count_documents({})
+    total_products = await db.products.count_documents({})
+    
+    # Revenue calculations
+    paid_invoices = await db.invoices.find({"status": "paid"}).to_list(1000)
+    total_revenue = sum(invoice.get("total_amount", 0) for invoice in paid_invoices)
+    
+    pending_invoices = await db.invoices.find({"status": {"$in": ["sent", "draft"]}}).to_list(1000)
+    pending_amount = sum(invoice.get("total_amount", 0) for invoice in pending_invoices)
+    
+    overdue_invoices = await db.invoices.find({"status": "overdue"}).to_list(1000)
+    overdue_amount = sum(invoice.get("total_amount", 0) for invoice in overdue_invoices)
+    
+    return {
+        "total_invoices": total_invoices,
+        "total_clients": total_clients,
+        "total_products": total_products,
+        "total_revenue": total_revenue,
+        "pending_amount": pending_amount,
+        "overdue_amount": overdue_amount,
+        "paid_invoices_count": len(paid_invoices),
+        "pending_invoices_count": len(pending_invoices),
+        "overdue_invoices_count": len(overdue_invoices)
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
