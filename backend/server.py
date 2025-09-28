@@ -497,11 +497,25 @@ async def create_invoice(invoice_data: InvoiceCreate):
         "subtotal": subtotal,
         "tax_amount": tax_amount,
         "total_amount": total_amount,
-        "status": PaymentStatus.DRAFT
+        "status": PaymentStatus.DRAFT,
+        "issue_date": invoice_dict["issue_date"].isoformat() if hasattr(invoice_dict["issue_date"], 'isoformat') else str(invoice_dict["issue_date"]),
+        "due_date": invoice_dict["due_date"].isoformat() if hasattr(invoice_dict["due_date"], 'isoformat') else str(invoice_dict["due_date"])
     })
     
     invoice_obj = Invoice(**invoice_dict)
-    await db.invoices.insert_one(invoice_obj.dict())
+    
+    # Convert to dict for MongoDB, handling date fields
+    invoice_doc = invoice_obj.dict()
+    if hasattr(invoice_doc["issue_date"], 'isoformat'):
+        invoice_doc["issue_date"] = invoice_doc["issue_date"].isoformat()
+    if hasattr(invoice_doc["due_date"], 'isoformat'):
+        invoice_doc["due_date"] = invoice_doc["due_date"].isoformat()
+    if hasattr(invoice_doc["created_at"], 'isoformat'):
+        invoice_doc["created_at"] = invoice_doc["created_at"].isoformat()
+    if hasattr(invoice_doc["updated_at"], 'isoformat'):
+        invoice_doc["updated_at"] = invoice_doc["updated_at"].isoformat()
+    
+    await db.invoices.insert_one(invoice_doc)
     return invoice_obj
 
 @api_router.get("/invoices", response_model=List[Invoice])
