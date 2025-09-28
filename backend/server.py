@@ -793,7 +793,7 @@ async def create_invoice(invoice_data: InvoiceCreate):
         "client_email": client["email"],
         "client_address": client_address,
         "subtotal": subtotal,
-        "tax_amount": tax_amount,
+        "tax_breakdown": tax_breakdown.dict(),
         "total_amount": total_amount,
         "status": PaymentStatus.DRAFT,
         "issue_date": invoice_dict["issue_date"].isoformat() if hasattr(invoice_dict["issue_date"], 'isoformat') else str(invoice_dict["issue_date"]),
