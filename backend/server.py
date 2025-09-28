@@ -320,32 +320,7 @@ async def download_clients_template():
         headers={"Content-Disposition": "attachment; filename=clients_template.xlsx"}
     )
 
-# Search clients
-@api_router.get("/clients/search")
-async def search_clients(q: str = "", sort_by: str = "name"):
-    # Search clients by name, business, or email
-    query = {}
-    if q:
-        query = {
-            "$or": [
-                {"first_name": {"$regex": q, "$options": "i"}},
-                {"last_name": {"$regex": q, "$options": "i"}},
-                {"business_name": {"$regex": q, "$options": "i"}},
-                {"email": {"$regex": q, "$options": "i"}}
-            ]
-        }
-    
-    # Sort options
-    sort_options = {
-        "name": [("last_name", 1), ("first_name", 1)],  # Alphabetical by last name
-        "business": [("business_name", 1)],  # By business name
-        "recent": [("created_at", -1)]  # Most recent first
-    }
-    
-    sort_criteria = sort_options.get(sort_by, [("last_name", 1), ("first_name", 1)])
-    
-    clients = await db.clients.find(query).sort(sort_criteria).to_list(1000)
-    return [Client(**client) for client in clients]
+# This endpoint is now moved above to avoid path conflicts
 
 # Get client invoices
 @api_router.get("/clients/{client_id}/invoices")
