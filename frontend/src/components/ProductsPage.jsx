@@ -333,14 +333,34 @@ const ProductsPage = () => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">Name *</Label>
-                  <Input
-                    id="name"
-                    data-testid="product-name-input"
+                  <ProductAutocomplete
+                    mode="input"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Enter product/service name"
-                    required
+                    onChange={(value) => setFormData({ ...formData, name: value })}
+                    onSelect={(product) => {
+                      if (product && !editingProduct) {
+                        // Auto-fill similar product details for new products
+                        setFormData({ 
+                          ...formData, 
+                          name: product.name,
+                          type: product.type,
+                          price: product.price.toString(),
+                          unit: product.unit || 'pcs',
+                          tax_code: product.tax_code || '',
+                          description: product.description || ''
+                        });
+                        toast.info(`Pre-filled with details from "${product.name}"`);
+                      }
+                    }}
+                    placeholder="Enter product/service name (predictive typing enabled)"
+                    showCreateOption={true}
+                    data-testid="product-name-input"
                   />
+                  {formData.name && (
+                    <p className="text-xs text-muted-foreground">
+                      💡 Tip: Similar products are suggested as you type. Select one to auto-fill details.
+                    </p>
+                  )}
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4">
