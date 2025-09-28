@@ -134,6 +134,15 @@ class TaxSettings(BaseModel):
     is_default: bool = True
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
+class TaxBreakdown(BaseModel):
+    gst_rate: float = 5.0  # GST rate (%)
+    pst_rate: float = 6.0  # PST rate (%)
+    gst_amount: float = 0.0
+    pst_amount: float = 0.0
+    gst_exempt: bool = False
+    pst_exempt: bool = False
+    total_tax_amount: float = 0.0
+
 class Invoice(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     invoice_number: str
@@ -143,9 +152,7 @@ class Invoice(BaseModel):
     client_address: Optional[str] = None
     items: List[InvoiceItem]
     subtotal: float
-    tax_rate: float = 0.0
-    tax_amount: float = 0.0
-    tax_exempt: bool = False
+    tax_breakdown: TaxBreakdown = Field(default_factory=TaxBreakdown)
     total_amount: float
     status: PaymentStatus = PaymentStatus.DRAFT
     issue_date: date
