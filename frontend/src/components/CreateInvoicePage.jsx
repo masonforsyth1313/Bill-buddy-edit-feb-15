@@ -64,7 +64,10 @@ const CreateInvoicePage = () => {
       
       if (clientsRes.ok) {
         const clientsData = await clientsRes.json();
-        setClients(clientsData);
+        setClients(Array.isArray(clientsData) ? clientsData : []);
+      } else {
+        console.warn('Failed to fetch clients');
+        setClients([]);
       }
       
       if (productsRes.ok) {
