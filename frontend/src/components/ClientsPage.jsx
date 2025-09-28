@@ -579,9 +579,16 @@ const ClientsPage = () => {
                     >
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex-1">
-                          <h3 className="font-semibold text-lg text-gray-900">
-                            {client.first_name} {client.last_name}
-                          </h3>
+                          <div className="flex items-center space-x-2">
+                            <h3 className="font-semibold text-lg text-gray-900">
+                              {client.first_name} {client.last_name}
+                            </h3>
+                            {(!client.email || !client.phone || !client.business_name) && (
+                              <Badge variant="outline" className="text-xs text-orange-600 border-orange-300">
+                                Incomplete
+                              </Badge>
+                            )}
+                          </div>
                           {client.business_name && (
                             <div className="flex items-center mt-1 text-gray-600">
                               <Building2 className="h-4 w-4 mr-1" />
