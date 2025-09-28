@@ -127,13 +127,25 @@ const CustomerDetailPage = () => {
             </Link>
           </Button>
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">
-              {client.first_name} {client.last_name}
-            </h1>
-            {client.business_name && (
+            <div className="flex items-center space-x-3">
+              <h1 className="text-3xl font-bold text-gray-900">
+                {client.first_name} {client.last_name || '[Last Name]'}
+              </h1>
+              {(!client.email || !client.phone || !client.business_name) && (
+                <Badge variant="outline" className="text-orange-600 border-orange-300">
+                  Incomplete Profile
+                </Badge>
+              )}
+            </div>
+            {client.business_name ? (
               <p className="text-lg text-gray-600 flex items-center mt-1">
                 <Building2 className="h-4 w-4 mr-2" />
                 {client.business_name}
+              </p>
+            ) : (
+              <p className="text-lg text-gray-400 flex items-center mt-1">
+                <Building2 className="h-4 w-4 mr-2" />
+                <span className="italic">No business name provided</span>
               </p>
             )}
           </div>
