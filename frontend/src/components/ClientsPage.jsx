@@ -1,24 +1,81 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, Edit, Trash2, Users, Mail, Phone, MapPin } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { 
+  Plus, 
+  Edit, 
+  Trash2, 
+  Users, 
+  Mail, 
+  Phone, 
+  MapPin, 
+  Building2,
+  Search,
+  Upload,
+  Download,
+  Eye,
+  Filter
+} from 'lucide-react';
+import { useDropzone } from 'react-dropzone';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Alphabetical navigation component
+const AlphabeticalNav = ({ onLetterClick, activeLetter }) => {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  
+  return (
+    <div className="fixed right-4 top-1/2 transform -translate-y-1/2 bg-white shadow-lg rounded-lg p-2 border z-10">
+      <div className="flex flex-col space-y-1">
+        <Button
+          size="sm"
+          variant={activeLetter === 'ALL' ? 'default' : 'ghost'}
+          onClick={() => onLetterClick('ALL')}
+          className="w-8 h-8 p-0 text-xs"
+        >
+          All
+        </Button>
+        <Separator className="my-1" />
+        {letters.map(letter => (
+          <Button
+            key={letter}
+            size="sm"
+            variant={activeLetter === letter ? 'default' : 'ghost'}
+            onClick={() => onLetterClick(letter)}
+            className="w-8 h-8 p-0 text-xs"
+          >
+            {letter}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const ClientsPage = () => {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeLetter, setActiveLetter] = useState('ALL');
+  const [sortBy, setSortBy] = useState('name');
+  
   const [formData, setFormData] = useState({
-    name: '',
+    first_name: '',
+    last_name: '',
+    business_name: '',
     email: '',
     phone: '',
     address: '',
@@ -32,7 +89,7 @@ const ClientsPage = () => {
 
   const fetchClients = async () => {
     try {
-      const response = await fetch(`${API}/clients`);
+      const response = await fetch(`${API}/clients/search?sort_by=${sortBy}`);
       if (response.ok) {
         const data = await response.json();
         setClients(data);
@@ -46,6 +103,52 @@ const ClientsPage = () => {
       setLoading(false);
     }
   };
+
+  const searchClients = async (query) => {
+    try {
+      const response = await fetch(`${API}/clients/search?q=${encodeURIComponent(query)}&sort_by=${sortBy}`);
+      if (response.ok) {
+        const data = await response.json();
+        setClients(data);
+      }
+    } catch (error) {
+      console.error('Error searching clients:', error);
+    }
+  };
+
+  useEffect(() => {
+    if (searchQuery) {
+      const debounceTimer = setTimeout(() => {
+        searchClients(searchQuery);
+      }, 300);
+      return () => clearTimeout(debounceTimer);
+    } else {
+      fetchClients();
+    }
+  }, [searchQuery, sortBy]);
+
+  // Filter clients by selected letter
+  const filteredClients = useMemo(() => {
+    if (activeLetter === 'ALL') {
+      return clients;
+    }
+    return clients.filter(client => 
+      client.last_name.toUpperCase().startsWith(activeLetter)
+    );
+  }, [clients, activeLetter]);
+
+  // Group clients alphabetically
+  const groupedClients = useMemo(() => {
+    const groups = {};
+    filteredClients.forEach(client => {
+      const firstLetter = client.last_name.charAt(0).toUpperCase();
+      if (!groups[firstLetter]) {
+        groups[firstLetter] = [];
+      }
+      groups[firstLetter].push(client);
+    });
+    return groups;
+  }, [filteredClients]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -79,7 +182,9 @@ const ClientsPage = () => {
   const handleEdit = (client) => {
     setEditingClient(client);
     setFormData({
-      name: client.name,
+      first_name: client.first_name,
+      last_name: client.last_name,
+      business_name: client.business_name || '',
       email: client.email,
       phone: client.phone || '',
       address: client.address || '',
@@ -113,7 +218,9 @@ const ClientsPage = () => {
 
   const resetForm = () => {
     setFormData({
-      name: '',
+      first_name: '',
+      last_name: '',
+      business_name: '',
       email: '',
       phone: '',
       address: '',
@@ -123,10 +230,74 @@ const ClientsPage = () => {
     setEditingClient(null);
   };
 
+  // Excel upload functions
+  const onDrop = async (acceptedFiles) => {
+    const file = acceptedFiles[0];
+    if (!file) return;
+
+    setUploadingFile(true);
+    const uploadFormData = new FormData();
+    uploadFormData.append('file', file);
+
+    try {
+      const response = await fetch(`${API}/clients/upload-excel`, {
+        method: 'POST',
+        body: uploadFormData,
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast.success(result.message);
+        setIsUploadDialogOpen(false);
+        fetchClients();
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to upload Excel file');
+      }
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      toast.error('Error uploading Excel file');
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+      'application/vnd.ms-excel': ['.xls']
+    },
+    multiple: false
+  });
+
+  const downloadTemplate = async () => {
+    try {
+      const response = await fetch(`${API}/clients/template`);
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'clients_template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        toast.success('Template downloaded successfully');
+      } else {
+        toast.error('Failed to download template');
+      }
+    } catch (error) {
+      console.error('Error downloading template:', error);
+      toast.error('Error downloading template');
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold text-gray-900">Clients</h1>
+        <h1 className="text-3xl font-bold text-gray-900">Customers</h1>
         <div className="animate-pulse space-y-4">
           {[...Array(5)].map((_, i) => (
             <div key={i} className="h-16 bg-gray-200 rounded"></div>
@@ -137,33 +308,111 @@ const ClientsPage = () => {
   }
 
   return (
-    <div className="space-y-6" data-testid="clients-page">
+    <div className="space-y-6 relative" data-testid="clients-page">
+      {/* Alphabetical Navigation */}
+      <AlphabeticalNav onLetterClick={setActiveLetter} activeLetter={activeLetter} />
+      
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-gray-900">Clients</h1>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={resetForm} data-testid="add-client-btn">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Client
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle>
-                {editingClient ? 'Edit Client' : 'Add New Client'}
-              </DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+        <h1 className="text-3xl font-bold text-gray-900">Customers</h1>
+        <div className="flex space-x-2">
+          <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="upload-excel-btn">
+                <Upload className="h-4 w-4 mr-2" />
+                Upload Excel
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Upload Customers from Excel</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="text-sm text-gray-600">
+                  Upload an Excel file with your customers. Required columns: First Name, Last Name, Email.
+                  Optional: Business, Phone, Address, City, Country.
+                </div>
+                
+                <div 
+                  {...getRootProps()} 
+                  className={`border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                    isDragActive ? 'border-blue-400 bg-blue-50' : 'hover:border-gray-400'
+                  }`}
+                >
+                  <input {...getInputProps()} />
+                  <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                  {uploadingFile ? (
+                    <p className="text-gray-600">Uploading...</p>
+                  ) : isDragActive ? (
+                    <p className="text-blue-600">Drop the Excel file here...</p>
+                  ) : (
+                    <div>
+                      <p className="text-gray-600 mb-2">Drag & drop an Excel file here, or click to select</p>
+                      <p className="text-sm text-gray-500">Supports .xlsx and .xls files</p>
+                    </div>
+                  )}
+                </div>
+                
+                <Separator />
+                
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Need a template?</span>
+                  <Button type="button" variant="outline" onClick={downloadTemplate}>
+                    <Download className="h-4 w-4 mr-2" />
+                    Download Template
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+          
+          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+              <Button onClick={resetForm} data-testid="add-client-btn">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Customer
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>
+                  {editingClient ? 'Edit Customer' : 'Add New Customer'}
+                </DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="first_name">First Name *</Label>
+                    <Input
+                      id="first_name"
+                      data-testid="client-first-name-input"
+                      value={formData.first_name}
+                      onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
+                      placeholder="First name"
+                      required
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="last_name">Last Name *</Label>
+                    <Input
+                      id="last_name"
+                      data-testid="client-last-name-input"
+                      value={formData.last_name}
+                      onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                      placeholder="Last name"
+                      required
+                    />
+                  </div>
+                </div>
+                
                 <div className="space-y-2">
-                  <Label htmlFor="name">Name *</Label>
+                  <Label htmlFor="business_name">Business Name</Label>
                   <Input
-                    id="name"
-                    data-testid="client-name-input"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Client name"
-                    required
+                    id="business_name"
+                    data-testid="client-business-name-input"
+                    value={formData.business_name}
+                    onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
+                    placeholder="Company or business name"
                   />
                 </div>
                 
@@ -179,157 +428,219 @@ const ClientsPage = () => {
                     required
                   />
                 </div>
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input
-                  id="phone"
-                  data-testid="client-phone-input"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="Phone number"
-                />
-              </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
-                <Textarea
-                  id="address"
-                  data-testid="client-address-input"
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="Street address"
-                  rows={2}
-                />
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
+                
                 <div className="space-y-2">
-                  <Label htmlFor="city">City</Label>
+                  <Label htmlFor="phone">Phone</Label>
                   <Input
-                    id="city"
-                    data-testid="client-city-input"
-                    value={formData.city}
-                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                    placeholder="City"
+                    id="phone"
+                    data-testid="client-phone-input"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    placeholder="Phone number"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                  <Label htmlFor="country">Country</Label>
-                  <Input
-                    id="country"
-                    data-testid="client-country-input"
-                    value={formData.country}
-                    onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                    placeholder="Country"
+                  <Label htmlFor="address">Address</Label>
+                  <Textarea
+                    id="address"
+                    data-testid="client-address-input"
+                    value={formData.address}
+                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                    placeholder="Street address"
+                    rows={2}
                   />
                 </div>
-              </div>
-              
-              <div className="flex justify-end space-x-2">
-                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" data-testid="save-client-btn">
-                  {editingClient ? 'Update' : 'Create'}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="city">City</Label>
+                    <Input
+                      id="city"
+                      data-testid="client-city-input"
+                      value={formData.city}
+                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      placeholder="City"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="country">Country</Label>
+                    <Input
+                      id="country"
+                      data-testid="client-country-input"
+                      value={formData.country}
+                      onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                      placeholder="Country"
+                    />
+                  </div>
+                </div>
+                
+                <div className="flex justify-end space-x-2">
+                  <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" data-testid="save-client-btn">
+                    {editingClient ? 'Update' : 'Create'}
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
+      {/* Search and Filters */}
       <Card>
-        <CardHeader>
-          <CardTitle>All Clients ({clients.length})</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {clients.length === 0 ? (
-            <div className="text-center py-8" data-testid="no-clients-message">
-              <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No clients yet</h3>
-              <p className="text-gray-500 mb-4">Get started by adding your first client.</p>
-              <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Client
-              </Button>
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Input
+                  placeholder="Search by name, business, or email..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  data-testid="search-clients-input"
+                  className="pl-10"
+                />
+              </div>
             </div>
-          ) : (
-            <Table data-testid="clients-table">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Location</TableHead>
-                  <TableHead className="w-[100px]">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {clients.map((client) => (
-                  <TableRow key={client.id} data-testid={`client-row-${client.id}`}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center space-x-2">
-                        <Users className="h-4 w-4 text-gray-400" />
-                        <span>{client.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center space-x-2">
-                        <Mail className="h-4 w-4 text-gray-400" />
-                        <span>{client.email}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {client.phone ? (
-                        <div className="flex items-center space-x-2">
-                          <Phone className="h-4 w-4 text-gray-400" />
-                          <span>{client.phone}</span>
-                        </div>
-                      ) : (
-                        '-'
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {client.city || client.country ? (
-                        <div className="flex items-center space-x-2">
-                          <MapPin className="h-4 w-4 text-gray-400" />
-                          <span>{[client.city, client.country].filter(Boolean).join(', ')}</span>
-                        </div>
-                      ) : (
-                        '-'
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex space-x-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleEdit(client)}
-                          data-testid={`edit-client-${client.id}`}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleDelete(client.id)}
-                          data-testid={`delete-client-${client.id}`}
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+            <div className="flex items-center space-x-2">
+              <Filter className="h-4 w-4 text-gray-400" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="border border-gray-300 rounded-md px-3 py-2 text-sm"
+              >
+                <option value="name">Sort by Name</option>
+                <option value="business">Sort by Business</option>
+                <option value="recent">Most Recent</option>
+              </select>
+            </div>
+          </div>
         </CardContent>
       </Card>
+
+      {/* Clients List */}
+      <div className="space-y-6">
+        {Object.keys(groupedClients).length === 0 ? (
+          <Card>
+            <CardContent className="text-center py-8" data-testid="no-clients-message">
+              <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                {clients.length === 0 ? 'No customers yet' : 'No customers match your search'}
+              </h3>
+              <p className="text-gray-500 mb-4">
+                {clients.length === 0 
+                  ? 'Get started by adding your first customer or importing from Excel.' 
+                  : 'Try adjusting your search criteria or browse alphabetically.'}
+              </p>
+              {clients.length === 0 && (
+                <div className="flex justify-center space-x-2">
+                  <Button onClick={() => { resetForm(); setIsDialogOpen(true); }}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Customer
+                  </Button>
+                  <Button variant="outline" onClick={() => setIsUploadDialogOpen(true)}>
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Excel
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          Object.keys(groupedClients).sort().map(letter => (
+            <Card key={letter}>
+              <CardHeader>
+                <CardTitle className="text-xl font-bold text-gray-800">
+                  {letter} ({groupedClients[letter].length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {groupedClients[letter].map((client) => (
+                    <div 
+                      key={client.id} 
+                      className="border rounded-lg p-4 hover:shadow-md transition-shadow bg-white"
+                      data-testid={`client-card-${client.id}`}
+                    >
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg text-gray-900">
+                            {client.first_name} {client.last_name}
+                          </h3>
+                          {client.business_name && (
+                            <div className="flex items-center mt-1 text-gray-600">
+                              <Building2 className="h-4 w-4 mr-1" />
+                              <span className="text-sm font-medium">{client.business_name}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex space-x-1">
+                          <Button size="sm" variant="outline" asChild>
+                            <Link to={`/clients/${client.id}`} data-testid={`view-client-${client.id}`}>
+                              <Eye className="h-4 w-4" />
+                            </Link>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleEdit(client)}
+                            data-testid={`edit-client-${client.id}`}
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleDelete(client.id)}
+                            data-testid={`delete-client-${client.id}`}
+                            className="text-red-600 hover:text-red-700"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2 text-sm">
+                        <div className="flex items-center text-gray-600">
+                          <Mail className="h-4 w-4 mr-2" />
+                          <span>{client.email}</span>
+                        </div>
+                        
+                        {client.phone && (
+                          <div className="flex items-center text-gray-600">
+                            <Phone className="h-4 w-4 mr-2" />
+                            <span>{client.phone}</span>
+                          </div>
+                        )}
+                        
+                        {(client.city || client.country) && (
+                          <div className="flex items-center text-gray-600">
+                            <MapPin className="h-4 w-4 mr-2" />
+                            <span>{[client.city, client.country].filter(Boolean).join(', ')}</span>
+                          </div>
+                        )}
+                      </div>
+                      
+                      <div className="mt-3 pt-3 border-t">
+                        <Button size="sm" className="w-full" asChild>
+                          <Link to={`/invoices/create?client=${client.id}`}>
+                            <Plus className="h-4 w-4 mr-2" />
+                            New Invoice
+                          </Link>
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        )}
+      </div>
     </div>
   );
 };
