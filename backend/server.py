@@ -185,6 +185,9 @@ class InvoiceUpdate(BaseModel):
     notes: Optional[str] = None
     status: Optional[PaymentStatus] = None
 
+class StatusUpdate(BaseModel):
+    status: PaymentStatus
+
 # Root endpoint
 @api_router.get("/")
 async def root():
