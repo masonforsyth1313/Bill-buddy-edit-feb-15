@@ -488,10 +488,9 @@ def test_invoice_status_updates():
         for status, description in status_transitions:
             print(f"  🔄 Testing status update: {description}")
             try:
-                # The API expects status as a string value in the request body
+                # The API expects status as a query parameter
                 response = requests.put(
-                    f"{API_BASE}/invoices/{created_invoice_id}/status", 
-                    json=status,
+                    f"{API_BASE}/invoices/{created_invoice_id}/status?status={status}",
                     headers={"Content-Type": "application/json"},
                     timeout=10
                 )
