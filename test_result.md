@@ -234,9 +234,9 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Predictive Typing in Products Page"
-    - "Predictive Typing in Invoice Creation"
-    - "ProductAutocomplete Component"
+    - "Client Predictive Typing in Invoice Creation"
+    - "ClientAutocomplete Component"
+    - "Client Search on Clients Page"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
