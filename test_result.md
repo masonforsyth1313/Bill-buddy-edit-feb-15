@@ -202,17 +202,29 @@ frontend:
           agent: "main"
           comment: "New ClientAutocomplete component implemented in invoice creation page. Needs testing for client search by name, business name, and email with proper icons for business vs individual clients."
 
-  - task: "ProductAutocomplete Component"
+  - task: "ClientAutocomplete Component"
     implemented: true
-    working: true
-    file: "frontend/src/components/ui/ProductAutocomplete.jsx"
+    working: "NA"
+    file: "frontend/src/components/ui/ClientAutocomplete.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
-        - working: true
-          agent: "testing"
-          comment: "ProductAutocomplete component working excellently. Supports both 'input' and 'select' modes, has 300ms debouncing, makes API calls to /api/products/search, shows product badges with type/name/price, handles empty states, and provides flexible partial matching as requested. Component is reusable across Products and Invoice pages."
+        - working: "NA"
+          agent: "main"
+          comment: "New ClientAutocomplete component implemented with both 'input' and 'select' modes, 300ms debouncing, API calls to /api/clients/search, shows client info with business/individual icons, and supports search by name, business name, and email."
+
+  - task: "Client Search on Clients Page"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/components/ClientsPage.jsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Existing client search functionality on clients page needs verification to ensure it works alongside new ClientAutocomplete component."
 
 metadata:
   created_by: "testing_agent"
