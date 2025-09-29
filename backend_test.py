@@ -488,27 +488,31 @@ def test_invoice_status_updates():
         for status, description in status_transitions:
             print(f"  🔄 Testing status update: {description}")
             try:
-                # Try as query parameter first (based on error message)
-                params = {"status": status}
-                response = requests.put(f"{API_BASE}/invoices/{created_invoice_id}/status", params=params, timeout=10)
+                # The API expects status as a string value in the request body
+                response = requests.put(
+                    f"{API_BASE}/invoices/{created_invoice_id}/status", 
+                    json=status,
+                    headers={"Content-Type": "application/json"},
+                    timeout=10
+                )
                 
                 if response.status_code == 200:
                     result = response.json()
                     print(f"✅ Status update successful: {description}")
                     print(f"   Response: {result.get('message', 'Status updated')}")
-                else:
-                    # If query param fails, try as JSON body
-                    print(f"   Query param failed, trying JSON body...")
-                    response = requests.put(f"{API_BASE}/invoices/{created_invoice_id}/status", json=status, timeout=10)
                     
-                    if response.status_code == 200:
-                        result = response.json()
-                        print(f"✅ Status update successful: {description}")
-                        print(f"   Response: {result.get('message', 'Status updated')}")
-                    else:
-                        print(f"❌ Failed status update {description}: HTTP {response.status_code}")
-                        print(f"   Response: {response.text}")
-                        all_passed = False
+                    # Verify the status was actually updated
+                    verify_response = requests.get(f"{API_BASE}/invoices/{created_invoice_id}", timeout=10)
+                    if verify_response.status_code == 200:
+                        updated_invoice = verify_response.json()
+                        actual_status = updated_invoice.get('status')
+                        print(f"   Verified status: {actual_status}")
+                        if actual_status != status:
+                            print(f"   ⚠️ Warning: Expected status '{status}' but got '{actual_status}'")
+                else:
+                    print(f"❌ Failed status update {description}: HTTP {response.status_code}")
+                    print(f"   Response: {response.text}")
+                    all_passed = False
             except Exception as e:
                 print(f"❌ Error updating status {description}: {e}")
                 all_passed = False
