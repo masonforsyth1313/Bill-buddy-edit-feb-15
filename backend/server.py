@@ -845,8 +845,39 @@ async def create_invoice(invoice_data: InvoiceCreate):
     return invoice_obj
 
 @api_router.get("/invoices", response_model=List[Invoice])
-async def get_invoices():
-    invoices = await db.invoices.find().sort("created_at", -1).to_list(1000)
+async def get_invoices(
+    status: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    client_id: Optional[str] = None
+):
+    # Build filter query
+    query = {}
+    
+    # Status filter
+    if status and status != "all":
+        query["status"] = status
+    
+    # Date range filter
+    if start_date or end_date:
+        date_filter = {}
+        if start_date:
+            try:
+                date_filter["$gte"] = start_date
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid start_date format. Use YYYY-MM-DD")
+        if end_date:
+            try:
+                date_filter["$lte"] = end_date
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid end_date format. Use YYYY-MM-DD")
+        query["issue_date"] = date_filter
+    
+    # Client filter
+    if client_id:
+        query["client_id"] = client_id
+    
+    invoices = await db.invoices.find(query).sort("created_at", -1).to_list(1000)
     return [Invoice(**invoice) for invoice in invoices]
 
 @api_router.get("/invoices/{invoice_id}", response_model=Invoice)
