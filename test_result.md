@@ -190,17 +190,17 @@ frontend:
           agent: "testing"
           comment: "Predictive typing functionality working correctly in Products page Add Product dialog. ProductAutocomplete component shows suggestions after typing 2+ characters, supports partial matching (e.g., 'ta' finds TA products, '1 1/4 ta' finds '1 1/4 TA Screw'), displays product type/name/price, and has proper debouncing."
 
-  - task: "Predictive Typing in Invoice Creation"
+  - task: "Client Predictive Typing in Invoice Creation"
     implemented: true
-    working: true
+    working: "NA"
     file: "frontend/src/components/CreateInvoicePage.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
-        - working: true
-          agent: "testing"
-          comment: "Predictive typing functionality working perfectly in Invoice Creation page. Product search field supports flexible matching, shows dropdown suggestions, allows product selection that adds items to invoice table. Fixed minor JavaScript error (setIsProductDialogOpen undefined) during testing. All key features verified: 2+ character trigger, partial matching, product selection, debouncing."
+        - working: "NA"
+          agent: "main"
+          comment: "New ClientAutocomplete component implemented in invoice creation page. Needs testing for client search by name, business name, and email with proper icons for business vs individual clients."
 
   - task: "ProductAutocomplete Component"
     implemented: true
