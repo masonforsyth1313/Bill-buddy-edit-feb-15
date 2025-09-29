@@ -14,6 +14,7 @@ import { Plus, Trash2, Settings, Search, Package, Wrench, Users, Calendar, Dolla
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import ProductAutocomplete from '@/components/ui/ProductAutocomplete';
+import ClientAutocomplete from '@/components/ui/ClientAutocomplete';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
