@@ -488,15 +488,27 @@ def test_invoice_status_updates():
         for status, description in status_transitions:
             print(f"  🔄 Testing status update: {description}")
             try:
-                response = requests.put(f"{API_BASE}/invoices/{created_invoice_id}/status", json=status, timeout=10)
+                # Try as query parameter first (based on error message)
+                params = {"status": status}
+                response = requests.put(f"{API_BASE}/invoices/{created_invoice_id}/status", params=params, timeout=10)
+                
                 if response.status_code == 200:
                     result = response.json()
                     print(f"✅ Status update successful: {description}")
                     print(f"   Response: {result.get('message', 'Status updated')}")
                 else:
-                    print(f"❌ Failed status update {description}: HTTP {response.status_code}")
-                    print(f"   Response: {response.text}")
-                    all_passed = False
+                    # If query param fails, try as JSON body
+                    print(f"   Query param failed, trying JSON body...")
+                    response = requests.put(f"{API_BASE}/invoices/{created_invoice_id}/status", json=status, timeout=10)
+                    
+                    if response.status_code == 200:
+                        result = response.json()
+                        print(f"✅ Status update successful: {description}")
+                        print(f"   Response: {result.get('message', 'Status updated')}")
+                    else:
+                        print(f"❌ Failed status update {description}: HTTP {response.status_code}")
+                        print(f"   Response: {response.text}")
+                        all_passed = False
             except Exception as e:
                 print(f"❌ Error updating status {description}: {e}")
                 all_passed = False
