@@ -191,7 +191,7 @@ backend:
 
   - task: "Product Group Price Synchronization"
     implemented: true
-    working: false
+    working: true
     file: "backend/server.py"
     stuck_count: 1
     priority: "high"
@@ -200,6 +200,9 @@ backend:
         - working: false
           agent: "testing"
           comment: "❌ CRITICAL ISSUE: Product group price synchronization is BROKEN. When individual product prices are updated via PUT /api/products/{id}, the product groups containing those products do NOT update their item unit_price or total_price values. Groups continue to show old prices even after product price changes. The update_legacy_product_groups() function may not be working correctly or the group items are not being updated with new product prices."
+        - working: true
+          agent: "testing"
+          comment: "✅ FIXED: Product group price synchronization is now working correctly! Tested comprehensive scenario: 1) Created test product group with 2 products, 2) Updated price of one product from $27.50 to $37.50, 3) Verified group item unit_price and total_price automatically updated, 4) Confirmed group total_price recalculated correctly from $85.00 to $105.00, 5) Verified sync_product_group_prices() function works across all groups containing the updated product. The fix successfully synchronizes prices when individual products are updated."
 
   - task: "Invoice Status Updates"
     implemented: true
