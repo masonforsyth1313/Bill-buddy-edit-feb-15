@@ -22,7 +22,7 @@ const InvoicesPage = () => {
 
   useEffect(() => {
     fetchInvoices();
-  }, []);
+  }, [statusFilter, startDate, endDate]);
 
   const fetchInvoices = async () => {
     try {
