@@ -315,13 +315,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Product Group Price Synchronization"
-    - "Invoice Date Filtering"
-    - "Invoice Status Filtering"
-  stuck_tasks:
-    - "Product Group Price Synchronization"
-    - "Invoice Date Filtering"
-    - "Invoice Status Filtering"
+    - "All critical fixes completed and tested"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
