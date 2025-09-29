@@ -579,83 +579,206 @@ def test_invoice_status_updates():
     
     return all_passed
 
-def test_invoice_date_filtering():
-    """Test invoice date filtering capabilities - Issue 3"""
-    print("\n🔍 Testing Invoice Date Filtering...")
+def test_invoice_date_and_status_filtering():
+    """Test 2: Invoice Date and Status Filtering"""
+    print("\n🔍 Testing Invoice Date and Status Filtering...")
     
     all_passed = True
+    total_invoices = 0
     
-    # Test 1: Get all invoices (baseline)
-    print("  📋 Testing basic invoice retrieval...")
+    # Step 1: Get baseline - all invoices
+    print("  📋 Step 1: Getting baseline invoice count...")
     try:
         response = requests.get(f"{API_BASE}/invoices", timeout=10)
         if response.status_code == 200:
-            invoices = response.json()
-            print(f"✅ Retrieved {len(invoices)} invoices")
+            all_invoices = response.json()
+            total_invoices = len(all_invoices)
+            print(f"✅ Retrieved {total_invoices} total invoices")
             
-            # Show some invoice details for analysis
-            if invoices:
+            # Show invoice details for analysis
+            if all_invoices:
                 print("   Sample invoice data:")
-                for i, invoice in enumerate(invoices[:3]):  # Show first 3
-                    print(f"     {i+1}. {invoice.get('invoice_number', 'N/A')} - Status: {invoice.get('status', 'N/A')} - Date: {invoice.get('issue_date', 'N/A')}")
+                status_counts = {}
+                for invoice in all_invoices:
+                    status = invoice.get('status', 'unknown')
+                    status_counts[status] = status_counts.get(status, 0) + 1
+                    
+                print(f"   Status distribution: {status_counts}")
+                
+                # Show first few invoices with dates
+                for i, invoice in enumerate(all_invoices[:3]):
+                    print(f"     {i+1}. {invoice.get('invoice_number', 'N/A')} - Status: {invoice.get('status', 'N/A')} - Issue Date: {invoice.get('issue_date', 'N/A')}")
         else:
             print(f"❌ Failed to get invoices: HTTP {response.status_code}")
-            all_passed = False
+            return False
     except Exception as e:
         print(f"❌ Error getting invoices: {e}")
-        all_passed = False
+        return False
     
-    # Test 2: Check for date filtering parameters
-    print("  📅 Testing date filtering parameters...")
+    # Step 2: Test status filtering
+    print("  🔍 Step 2: Testing status filtering...")
     
-    # Test various potential date filter parameters
-    date_filter_tests = [
-        {"start_date": "2024-01-01", "description": "start_date parameter"},
-        {"end_date": "2024-12-31", "description": "end_date parameter"},
-        {"date_from": "2024-01-01", "description": "date_from parameter"},
-        {"date_to": "2024-12-31", "description": "date_to parameter"},
-        {"issue_date": "2024-01-15", "description": "issue_date parameter"},
-        {"created_after": "2024-01-01", "description": "created_after parameter"},
-        {"created_before": "2024-12-31", "description": "created_before parameter"}
+    status_tests = [
+        {"status": "paid", "description": "paid invoices only"},
+        {"status": "sent", "description": "sent invoices only"},
+        {"status": "draft", "description": "draft invoices only"},
+        {"status": "overdue", "description": "overdue invoices only"},
+        {"status": "cancelled", "description": "cancelled invoices only"}
     ]
     
-    for filter_test in date_filter_tests:
+    for test in status_tests:
         try:
-            # Remove description from params
-            params = {k: v for k, v in filter_test.items() if k != "description"}
+            params = {"status": test["status"]}
             response = requests.get(f"{API_BASE}/invoices", params=params, timeout=10)
             
             if response.status_code == 200:
                 filtered_invoices = response.json()
-                print(f"✅ {filter_test['description']}: Returned {len(filtered_invoices)} invoices")
+                print(f"✅ Status filter '{test['status']}': Returned {len(filtered_invoices)} invoices")
                 
-                # Note: We can't easily verify if filtering actually worked without knowing the data,
-                # but we can check if the endpoint accepts the parameter without error
+                # Verify all returned invoices have the correct status
+                if filtered_invoices:
+                    incorrect_status_count = 0
+                    for invoice in filtered_invoices:
+                        if invoice.get('status') != test['status']:
+                            incorrect_status_count += 1
+                    
+                    if incorrect_status_count == 0:
+                        print(f"   ✅ All {len(filtered_invoices)} invoices have correct status '{test['status']}'")
+                    else:
+                        print(f"   ❌ CRITICAL: {incorrect_status_count} invoices have incorrect status!")
+                        all_passed = False
+                else:
+                    print(f"   ℹ️ No invoices found with status '{test['status']}'")
+                    
+                # Compare with total - filtering should return fewer or equal results
+                if len(filtered_invoices) <= total_invoices:
+                    print(f"   ✅ Filtering working: {len(filtered_invoices)} ≤ {total_invoices} total")
+                else:
+                    print(f"   ❌ CRITICAL: Filtering returned more results than total!")
+                    all_passed = False
+                    
             else:
-                print(f"❌ {filter_test['description']}: HTTP {response.status_code}")
-                # Don't mark as failed since the parameter might not be implemented
-                print(f"   Note: This parameter may not be implemented yet")
+                print(f"❌ Status filter '{test['status']}': HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+                
         except Exception as e:
-            print(f"❌ Error testing {filter_test['description']}: {e}")
+            print(f"❌ Error testing status filter '{test['status']}': {e}")
+            all_passed = False
     
-    # Test 3: Check invoice query capabilities by status
-    print("  🔍 Testing invoice filtering by status...")
+    # Step 3: Test date range filtering
+    print("  📅 Step 3: Testing date range filtering...")
     
-    status_values = ["draft", "sent", "paid", "overdue", "cancelled"]
+    date_tests = [
+        {
+            "params": {"start_date": "2024-01-01", "end_date": "2024-12-31"},
+            "description": "date range 2024-01-01 to 2024-12-31"
+        },
+        {
+            "params": {"start_date": "2024-01-01"},
+            "description": "start_date 2024-01-01 only"
+        },
+        {
+            "params": {"end_date": "2024-12-31"},
+            "description": "end_date 2024-12-31 only"
+        }
+    ]
     
-    for status in status_values:
+    for test in date_tests:
         try:
-            params = {"status": status}
-            response = requests.get(f"{API_BASE}/invoices", params=params, timeout=10)
+            response = requests.get(f"{API_BASE}/invoices", params=test["params"], timeout=10)
             
             if response.status_code == 200:
-                status_invoices = response.json()
-                print(f"✅ Status filter '{status}': Returned {len(status_invoices)} invoices")
+                filtered_invoices = response.json()
+                print(f"✅ Date filter ({test['description']}): Returned {len(filtered_invoices)} invoices")
+                
+                # Verify date filtering logic
+                if filtered_invoices:
+                    start_date = test["params"].get("start_date")
+                    end_date = test["params"].get("end_date")
+                    
+                    date_violations = 0
+                    for invoice in filtered_invoices:
+                        issue_date = invoice.get('issue_date', '')
+                        
+                        # Check start_date constraint
+                        if start_date and issue_date < start_date:
+                            date_violations += 1
+                            
+                        # Check end_date constraint  
+                        if end_date and issue_date > end_date:
+                            date_violations += 1
+                    
+                    if date_violations == 0:
+                        print(f"   ✅ All {len(filtered_invoices)} invoices meet date criteria")
+                    else:
+                        print(f"   ❌ CRITICAL: {date_violations} invoices violate date constraints!")
+                        all_passed = False
+                else:
+                    print(f"   ℹ️ No invoices found in date range")
+                    
             else:
-                print(f"❌ Status filter '{status}': HTTP {response.status_code}")
-                print(f"   Note: Status filtering may not be implemented yet")
+                print(f"❌ Date filter ({test['description']}): HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+                
         except Exception as e:
-            print(f"❌ Error testing status filter '{status}': {e}")
+            print(f"❌ Error testing date filter ({test['description']}): {e}")
+            all_passed = False
+    
+    # Step 4: Test combined filters
+    print("  🔄 Step 4: Testing combined status and date filters...")
+    
+    combined_tests = [
+        {
+            "params": {"status": "sent", "start_date": "2024-01-01"},
+            "description": "sent invoices from 2024-01-01"
+        },
+        {
+            "params": {"status": "paid", "start_date": "2024-01-01", "end_date": "2024-12-31"},
+            "description": "paid invoices in 2024"
+        }
+    ]
+    
+    for test in combined_tests:
+        try:
+            response = requests.get(f"{API_BASE}/invoices", params=test["params"], timeout=10)
+            
+            if response.status_code == 200:
+                filtered_invoices = response.json()
+                print(f"✅ Combined filter ({test['description']}): Returned {len(filtered_invoices)} invoices")
+                
+                # Verify both status and date constraints
+                if filtered_invoices:
+                    violations = 0
+                    for invoice in filtered_invoices:
+                        # Check status
+                        if "status" in test["params"] and invoice.get('status') != test["params"]["status"]:
+                            violations += 1
+                        
+                        # Check dates
+                        issue_date = invoice.get('issue_date', '')
+                        if "start_date" in test["params"] and issue_date < test["params"]["start_date"]:
+                            violations += 1
+                        if "end_date" in test["params"] and issue_date > test["params"]["end_date"]:
+                            violations += 1
+                    
+                    if violations == 0:
+                        print(f"   ✅ All {len(filtered_invoices)} invoices meet combined criteria")
+                    else:
+                        print(f"   ❌ CRITICAL: {violations} invoices violate combined constraints!")
+                        all_passed = False
+                else:
+                    print(f"   ℹ️ No invoices found matching combined criteria")
+                    
+            else:
+                print(f"❌ Combined filter ({test['description']}): HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error testing combined filter ({test['description']}): {e}")
+            all_passed = False
     
     return all_passed
 
