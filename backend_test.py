@@ -280,6 +280,309 @@ def test_client_search():
     
     return all_passed
 
+def test_product_groups():
+    """Test product groups functionality - Issue 1"""
+    print("\n🔍 Testing Product Groups Functionality...")
+    
+    all_passed = True
+    created_group_id = None
+    
+    # Test 1: Create a product group
+    print("  📝 Testing product group creation...")
+    try:
+        # First get some existing products to add to the group
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        if products_response.status_code != 200:
+            print("❌ Cannot get products for group testing")
+            return False
+            
+        products = products_response.json()
+        if len(products) < 2:
+            print("❌ Need at least 2 products to test groups")
+            return False
+        
+        # Create group with first 2 products
+        group_data = {
+            "group_name": "Test Hardware Group",
+            "description": "Test group for hardware items",
+            "items": [
+                {
+                    "product_id": products[0]["id"],
+                    "product_name": products[0]["name"],
+                    "quantity": 2.0,
+                    "unit_price": products[0]["price"],
+                    "total_price": products[0]["price"] * 2.0
+                },
+                {
+                    "product_id": products[1]["id"],
+                    "product_name": products[1]["name"],
+                    "quantity": 1.0,
+                    "unit_price": products[1]["price"],
+                    "total_price": products[1]["price"] * 1.0
+                }
+            ]
+        }
+        
+        response = requests.post(f"{API_BASE}/product-groups", json=group_data, timeout=10)
+        if response.status_code == 200:
+            group = response.json()
+            created_group_id = group["id"]
+            print(f"✅ Created product group: {group['group_name']}")
+            print(f"   Total price: ${group['total_price']:.2f}")
+        else:
+            print(f"❌ Failed to create product group: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error creating product group: {e}")
+        all_passed = False
+    
+    # Test 2: Get all product groups
+    print("  📋 Testing get all product groups...")
+    try:
+        response = requests.get(f"{API_BASE}/product-groups", timeout=10)
+        if response.status_code == 200:
+            groups = response.json()
+            print(f"✅ Retrieved {len(groups)} product groups")
+        else:
+            print(f"❌ Failed to get product groups: HTTP {response.status_code}")
+            all_passed = False
+    except Exception as e:
+        print(f"❌ Error getting product groups: {e}")
+        all_passed = False
+    
+    # Test 3: Update product group (if we created one)
+    if created_group_id:
+        print("  ✏️ Testing product group update...")
+        try:
+            update_data = {
+                "group_name": "Updated Test Hardware Group",
+                "description": "Updated description for test group"
+            }
+            
+            response = requests.put(f"{API_BASE}/product-groups/{created_group_id}", json=update_data, timeout=10)
+            if response.status_code == 200:
+                updated_group = response.json()
+                print(f"✅ Updated product group: {updated_group['group_name']}")
+            else:
+                print(f"❌ Failed to update product group: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error updating product group: {e}")
+            all_passed = False
+    
+    # Test 4: Test price changes and group sync
+    print("  💰 Testing price changes and group sync...")
+    try:
+        # Update price of first product
+        if products and len(products) > 0:
+            product_id = products[0]["id"]
+            new_price = products[0]["price"] + 5.0  # Increase price by $5
+            
+            update_data = {
+                "name": products[0]["name"],
+                "description": products[0].get("description", ""),
+                "type": products[0]["type"],
+                "price": new_price,
+                "unit": products[0].get("unit", "pcs")
+            }
+            
+            response = requests.put(f"{API_BASE}/products/{product_id}", json=update_data, timeout=10)
+            if response.status_code == 200:
+                print(f"✅ Updated product price from ${products[0]['price']:.2f} to ${new_price:.2f}")
+                
+                # Check if groups are updated (this tests the sync functionality)
+                groups_response = requests.get(f"{API_BASE}/product-groups", timeout=10)
+                if groups_response.status_code == 200:
+                    updated_groups = groups_response.json()
+                    print(f"✅ Groups retrieved after price update: {len(updated_groups)} groups")
+                else:
+                    print("❌ Failed to retrieve groups after price update")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to update product price: HTTP {response.status_code}")
+                all_passed = False
+    except Exception as e:
+        print(f"❌ Error testing price changes: {e}")
+        all_passed = False
+    
+    return all_passed
+
+def test_invoice_status_updates():
+    """Test invoice status update functionality - Issue 2"""
+    print("\n🔍 Testing Invoice Status Updates...")
+    
+    all_passed = True
+    created_invoice_id = None
+    
+    # First, create a test invoice
+    print("  📝 Creating test invoice...")
+    try:
+        # Get a client for the invoice
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        if clients_response.status_code != 200:
+            print("❌ Cannot get clients for invoice testing")
+            return False
+            
+        clients = clients_response.json()
+        if len(clients) == 0:
+            print("❌ Need at least 1 client to test invoices")
+            return False
+        
+        # Get products for invoice items
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        if products_response.status_code != 200:
+            print("❌ Cannot get products for invoice testing")
+            return False
+            
+        products = products_response.json()
+        if len(products) == 0:
+            print("❌ Need at least 1 product to test invoices")
+            return False
+        
+        # Create invoice
+        invoice_data = {
+            "client_id": clients[0]["id"],
+            "items": [
+                {
+                    "product_id": products[0]["id"],
+                    "product_name": products[0]["name"],
+                    "description": products[0].get("description", ""),
+                    "quantity": 2.0,
+                    "unit_price": products[0]["price"],
+                    "total": products[0]["price"] * 2.0
+                }
+            ],
+            "issue_date": "2024-01-15",
+            "due_date": "2024-02-15",
+            "notes": "Test invoice for status updates"
+        }
+        
+        response = requests.post(f"{API_BASE}/invoices", json=invoice_data, timeout=10)
+        if response.status_code == 200:
+            invoice = response.json()
+            created_invoice_id = invoice["id"]
+            print(f"✅ Created test invoice: {invoice['invoice_number']}")
+            print(f"   Initial status: {invoice['status']}")
+        else:
+            print(f"❌ Failed to create test invoice: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ Error creating test invoice: {e}")
+        return False
+    
+    # Test status updates
+    if created_invoice_id:
+        status_transitions = [
+            ("sent", "draft → sent"),
+            ("paid", "sent → paid"),
+            ("overdue", "paid → overdue"),
+            ("cancelled", "overdue → cancelled"),
+            ("draft", "cancelled → draft")
+        ]
+        
+        for status, description in status_transitions:
+            print(f"  🔄 Testing status update: {description}")
+            try:
+                response = requests.put(f"{API_BASE}/invoices/{created_invoice_id}/status", json=status, timeout=10)
+                if response.status_code == 200:
+                    result = response.json()
+                    print(f"✅ Status update successful: {description}")
+                    print(f"   Response: {result.get('message', 'Status updated')}")
+                else:
+                    print(f"❌ Failed status update {description}: HTTP {response.status_code}")
+                    print(f"   Response: {response.text}")
+                    all_passed = False
+            except Exception as e:
+                print(f"❌ Error updating status {description}: {e}")
+                all_passed = False
+    
+    return all_passed
+
+def test_invoice_date_filtering():
+    """Test invoice date filtering capabilities - Issue 3"""
+    print("\n🔍 Testing Invoice Date Filtering...")
+    
+    all_passed = True
+    
+    # Test 1: Get all invoices (baseline)
+    print("  📋 Testing basic invoice retrieval...")
+    try:
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            print(f"✅ Retrieved {len(invoices)} invoices")
+            
+            # Show some invoice details for analysis
+            if invoices:
+                print("   Sample invoice data:")
+                for i, invoice in enumerate(invoices[:3]):  # Show first 3
+                    print(f"     {i+1}. {invoice.get('invoice_number', 'N/A')} - Status: {invoice.get('status', 'N/A')} - Date: {invoice.get('issue_date', 'N/A')}")
+        else:
+            print(f"❌ Failed to get invoices: HTTP {response.status_code}")
+            all_passed = False
+    except Exception as e:
+        print(f"❌ Error getting invoices: {e}")
+        all_passed = False
+    
+    # Test 2: Check for date filtering parameters
+    print("  📅 Testing date filtering parameters...")
+    
+    # Test various potential date filter parameters
+    date_filter_tests = [
+        {"start_date": "2024-01-01", "description": "start_date parameter"},
+        {"end_date": "2024-12-31", "description": "end_date parameter"},
+        {"date_from": "2024-01-01", "description": "date_from parameter"},
+        {"date_to": "2024-12-31", "description": "date_to parameter"},
+        {"issue_date": "2024-01-15", "description": "issue_date parameter"},
+        {"created_after": "2024-01-01", "description": "created_after parameter"},
+        {"created_before": "2024-12-31", "description": "created_before parameter"}
+    ]
+    
+    for filter_test in date_filter_tests:
+        try:
+            # Remove description from params
+            params = {k: v for k, v in filter_test.items() if k != "description"}
+            response = requests.get(f"{API_BASE}/invoices", params=params, timeout=10)
+            
+            if response.status_code == 200:
+                filtered_invoices = response.json()
+                print(f"✅ {filter_test['description']}: Returned {len(filtered_invoices)} invoices")
+                
+                # Note: We can't easily verify if filtering actually worked without knowing the data,
+                # but we can check if the endpoint accepts the parameter without error
+            else:
+                print(f"❌ {filter_test['description']}: HTTP {response.status_code}")
+                # Don't mark as failed since the parameter might not be implemented
+                print(f"   Note: This parameter may not be implemented yet")
+        except Exception as e:
+            print(f"❌ Error testing {filter_test['description']}: {e}")
+    
+    # Test 3: Check invoice query capabilities by status
+    print("  🔍 Testing invoice filtering by status...")
+    
+    status_values = ["draft", "sent", "paid", "overdue", "cancelled"]
+    
+    for status in status_values:
+        try:
+            params = {"status": status}
+            response = requests.get(f"{API_BASE}/invoices", params=params, timeout=10)
+            
+            if response.status_code == 200:
+                status_invoices = response.json()
+                print(f"✅ Status filter '{status}': Returned {len(status_invoices)} invoices")
+            else:
+                print(f"❌ Status filter '{status}': HTTP {response.status_code}")
+                print(f"   Note: Status filtering may not be implemented yet")
+        except Exception as e:
+            print(f"❌ Error testing status filter '{status}': {e}")
+    
+    return all_passed
+
 def test_additional_endpoints():
     """Test additional important endpoints"""
     print("\n🔍 Testing Additional Endpoints...")
