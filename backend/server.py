@@ -445,10 +445,15 @@ async def update_product(product_id: str, product_update: ProductCreate):
     if not existing_product:
         raise HTTPException(status_code=404, detail="Product not found")
     
+    old_price = existing_product["price"]
     update_data = product_update.dict()
     await db.products.update_one({"id": product_id}, {"$set": update_data})
     
-    # Update product groups after modification
+    # If price changed, sync with product groups
+    if update_data["price"] != old_price:
+        await sync_product_group_prices(product_id, update_data["price"])
+    
+    # Update product groups after modification (legacy)
     await update_legacy_product_groups()
     
     updated_product = await db.products.find_one({"id": product_id})
