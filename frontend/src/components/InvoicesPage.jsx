@@ -26,7 +26,21 @@ const InvoicesPage = () => {
 
   const fetchInvoices = async () => {
     try {
-      const response = await fetch(`${API}/invoices`);
+      // Build query parameters
+      const params = new URLSearchParams();
+      if (statusFilter !== 'all') {
+        params.append('status', statusFilter);
+      }
+      if (startDate) {
+        params.append('start_date', startDate);
+      }
+      if (endDate) {
+        params.append('end_date', endDate);
+      }
+
+      const url = `${API}/invoices${params.toString() ? `?${params.toString()}` : ''}`;
+      const response = await fetch(url);
+      
       if (response.ok) {
         const data = await response.json();
         setInvoices(data);
