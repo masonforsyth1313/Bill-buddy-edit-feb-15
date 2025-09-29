@@ -46,14 +46,15 @@ const InvoicesPage = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(newStatus),
+        body: JSON.stringify({ status: newStatus }),
       });
 
       if (response.ok) {
         toast.success('Invoice status updated successfully');
         fetchInvoices();
       } else {
-        toast.error('Failed to update invoice status');
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to update invoice status');
       }
     } catch (error) {
       console.error('Error updating invoice status:', error);
