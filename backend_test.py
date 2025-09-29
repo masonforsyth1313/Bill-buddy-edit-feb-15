@@ -280,15 +280,17 @@ def test_client_search():
     
     return all_passed
 
-def test_product_groups():
-    """Test product groups functionality - Issue 1"""
-    print("\n🔍 Testing Product Groups Functionality...")
+def test_product_group_price_synchronization():
+    """Test 1: Product Group Price Synchronization Fix"""
+    print("\n🔍 Testing Product Group Price Synchronization Fix...")
     
     all_passed = True
     created_group_id = None
+    test_product_id = None
+    original_price = None
     
-    # Test 1: Create a product group
-    print("  📝 Testing product group creation...")
+    # Step 1: Create a test product group with some products
+    print("  📝 Step 1: Creating test product group...")
     try:
         # First get some existing products to add to the group
         products_response = requests.get(f"{API_BASE}/products", timeout=10)
@@ -301,10 +303,14 @@ def test_product_groups():
             print("❌ Need at least 2 products to test groups")
             return False
         
+        # Store original price for comparison
+        test_product_id = products[0]["id"]
+        original_price = products[0]["price"]
+        
         # Create group with first 2 products
         group_data = {
-            "group_name": "Test Hardware Group",
-            "description": "Test group for hardware items",
+            "group_name": "Price Sync Test Group",
+            "description": "Test group for price synchronization",
             "items": [
                 {
                     "product_id": products[0]["id"],
@@ -327,85 +333,140 @@ def test_product_groups():
         if response.status_code == 200:
             group = response.json()
             created_group_id = group["id"]
+            original_group_total = group["total_price"]
             print(f"✅ Created product group: {group['group_name']}")
-            print(f"   Total price: ${group['total_price']:.2f}")
+            print(f"   Original total price: ${original_group_total:.2f}")
+            print(f"   Product 1 unit price in group: ${group['items'][0]['unit_price']:.2f}")
         else:
             print(f"❌ Failed to create product group: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ Error creating product group: {e}")
+        return False
+    
+    # Step 2: Update the price of one of the products in the group
+    print("  💰 Step 2: Updating product price...")
+    try:
+        new_price = original_price + 10.0  # Increase price by $10
+        
+        update_data = {
+            "name": products[0]["name"],
+            "description": products[0].get("description", ""),
+            "type": products[0]["type"],
+            "price": new_price,
+            "unit": products[0].get("unit", "pcs")
+        }
+        
+        response = requests.put(f"{API_BASE}/products/{test_product_id}", json=update_data, timeout=10)
+        if response.status_code == 200:
+            print(f"✅ Updated product price from ${original_price:.2f} to ${new_price:.2f}")
+        else:
+            print(f"❌ Failed to update product price: HTTP {response.status_code}")
             print(f"   Response: {response.text}")
             all_passed = False
             
     except Exception as e:
-        print(f"❌ Error creating product group: {e}")
+        print(f"❌ Error updating product price: {e}")
         all_passed = False
     
-    # Test 2: Get all product groups
-    print("  📋 Testing get all product groups...")
+    # Step 3: Verify that the product group's item prices and total price are automatically updated
+    print("  🔍 Step 3: Verifying product group price synchronization...")
     try:
-        response = requests.get(f"{API_BASE}/product-groups", timeout=10)
-        if response.status_code == 200:
-            groups = response.json()
-            print(f"✅ Retrieved {len(groups)} product groups")
-        else:
-            print(f"❌ Failed to get product groups: HTTP {response.status_code}")
-            all_passed = False
-    except Exception as e:
-        print(f"❌ Error getting product groups: {e}")
-        all_passed = False
-    
-    # Test 3: Update product group (if we created one)
-    if created_group_id:
-        print("  ✏️ Testing product group update...")
-        try:
-            update_data = {
-                "group_name": "Updated Test Hardware Group",
-                "description": "Updated description for test group"
-            }
-            
-            response = requests.put(f"{API_BASE}/product-groups/{created_group_id}", json=update_data, timeout=10)
+        if created_group_id:
+            # Get the updated group
+            response = requests.get(f"{API_BASE}/product-groups/{created_group_id}", timeout=10)
             if response.status_code == 200:
                 updated_group = response.json()
-                print(f"✅ Updated product group: {updated_group['group_name']}")
-            else:
-                print(f"❌ Failed to update product group: HTTP {response.status_code}")
-                print(f"   Response: {response.text}")
-                all_passed = False
-        except Exception as e:
-            print(f"❌ Error updating product group: {e}")
-            all_passed = False
-    
-    # Test 4: Test price changes and group sync
-    print("  💰 Testing price changes and group sync...")
-    try:
-        # Update price of first product
-        if products and len(products) > 0:
-            product_id = products[0]["id"]
-            new_price = products[0]["price"] + 5.0  # Increase price by $5
-            
-            update_data = {
-                "name": products[0]["name"],
-                "description": products[0].get("description", ""),
-                "type": products[0]["type"],
-                "price": new_price,
-                "unit": products[0].get("unit", "pcs")
-            }
-            
-            response = requests.put(f"{API_BASE}/products/{product_id}", json=update_data, timeout=10)
-            if response.status_code == 200:
-                print(f"✅ Updated product price from ${products[0]['price']:.2f} to ${new_price:.2f}")
                 
-                # Check if groups are updated (this tests the sync functionality)
-                groups_response = requests.get(f"{API_BASE}/product-groups", timeout=10)
-                if groups_response.status_code == 200:
-                    updated_groups = groups_response.json()
-                    print(f"✅ Groups retrieved after price update: {len(updated_groups)} groups")
+                # Check if the item unit price was updated
+                updated_item = None
+                for item in updated_group["items"]:
+                    if item["product_id"] == test_product_id:
+                        updated_item = item
+                        break
+                
+                if updated_item:
+                    updated_unit_price = updated_item["unit_price"]
+                    updated_total_price = updated_item["total_price"]
+                    expected_total_price = updated_item["quantity"] * new_price
+                    
+                    print(f"   Product item in group:")
+                    print(f"     Original unit price: ${original_price:.2f}")
+                    print(f"     Updated unit price: ${updated_unit_price:.2f}")
+                    print(f"     Expected unit price: ${new_price:.2f}")
+                    print(f"     Item total price: ${updated_total_price:.2f}")
+                    print(f"     Expected item total: ${expected_total_price:.2f}")
+                    
+                    # Verify price synchronization
+                    if abs(updated_unit_price - new_price) < 0.01:
+                        print("✅ Product group item unit price synchronized correctly!")
+                    else:
+                        print(f"❌ CRITICAL: Product group item unit price NOT synchronized!")
+                        print(f"   Expected: ${new_price:.2f}, Got: ${updated_unit_price:.2f}")
+                        all_passed = False
+                    
+                    if abs(updated_total_price - expected_total_price) < 0.01:
+                        print("✅ Product group item total price calculated correctly!")
+                    else:
+                        print(f"❌ CRITICAL: Product group item total price NOT calculated correctly!")
+                        print(f"   Expected: ${expected_total_price:.2f}, Got: ${updated_total_price:.2f}")
+                        all_passed = False
                 else:
-                    print("❌ Failed to retrieve groups after price update")
+                    print("❌ CRITICAL: Could not find updated product item in group!")
                     all_passed = False
+                
+                # Check if group total price was updated
+                group_total = updated_group["total_price"]
+                expected_group_total = sum(item["total_price"] for item in updated_group["items"])
+                
+                print(f"   Group total price: ${group_total:.2f}")
+                print(f"   Expected group total: ${expected_group_total:.2f}")
+                
+                if abs(group_total - expected_group_total) < 0.01:
+                    print("✅ Product group total price synchronized correctly!")
+                else:
+                    print(f"❌ CRITICAL: Product group total price NOT synchronized!")
+                    print(f"   Expected: ${expected_group_total:.2f}, Got: ${group_total:.2f}")
+                    all_passed = False
+                    
             else:
-                print(f"❌ Failed to update product price: HTTP {response.status_code}")
+                print(f"❌ Failed to get updated product group: HTTP {response.status_code}")
                 all_passed = False
+                
     except Exception as e:
-        print(f"❌ Error testing price changes: {e}")
+        print(f"❌ Error verifying price synchronization: {e}")
+        all_passed = False
+    
+    # Step 4: Test the sync_product_group_prices() function specifically
+    print("  🔧 Step 4: Testing sync_product_group_prices() function...")
+    try:
+        # Get all groups to verify sync worked across all groups
+        response = requests.get(f"{API_BASE}/product-groups", timeout=10)
+        if response.status_code == 200:
+            all_groups = response.json()
+            print(f"✅ Retrieved {len(all_groups)} product groups after price update")
+            
+            # Check if any other groups containing this product were also updated
+            groups_with_product = 0
+            for group in all_groups:
+                for item in group.get("items", []):
+                    if item.get("product_id") == test_product_id:
+                        groups_with_product += 1
+                        if abs(item.get("unit_price", 0) - new_price) < 0.01:
+                            print(f"✅ Group '{group['group_name']}' has correct synchronized price")
+                        else:
+                            print(f"❌ Group '{group['group_name']}' has incorrect price: ${item.get('unit_price', 0):.2f}")
+                            all_passed = False
+            
+            print(f"   Found {groups_with_product} groups containing the updated product")
+        else:
+            print(f"❌ Failed to get all product groups: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing sync function: {e}")
         all_passed = False
     
     return all_passed
