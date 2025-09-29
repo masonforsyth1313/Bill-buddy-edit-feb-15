@@ -921,14 +921,10 @@ def main():
     print("TESTING REPORTED ISSUES")
     print("🔥" * 70)
     
-    # Issue 1: Product Groups and Price Changes
-    test_results.append(("Product Groups", test_product_groups()))
-    
-    # Issue 2: Invoice Status Updates
-    test_results.append(("Invoice Status Updates", test_invoice_status_updates()))
-    
-    # Issue 3: Invoice Date Filtering
-    test_results.append(("Invoice Date Filtering", test_invoice_date_filtering()))
+    # SPECIFIC TESTS FOR THE THREE REPORTED FIXES
+    test_results.append(("Product Group Price Synchronization Fix", test_product_group_price_synchronization()))
+    test_results.append(("Invoice Date and Status Filtering", test_invoice_date_and_status_filtering()))
+    test_results.append(("Invoice Status Update Fix", test_invoice_status_update_fix()))
     
     # Summary
     print("\n" + "=" * 70)
