@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Test the Swift Invoice backend focusing on API health, product search with partial/fuzzy matching, product creation, and client search functionality"
+user_problem_statement: "Test the new client predictive typing functionality in Swift Invoice application - ClientAutocomplete component in invoice creation and existing client search on clients page"
 
 backend:
   - task: "API Health Check"
