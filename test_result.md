@@ -215,6 +215,9 @@ backend:
         - working: true
           agent: "testing"
           comment: "✅ Invoice status updates working correctly. PUT /api/invoices/{id}/status endpoint successfully updates invoice status using query parameter format (?status=sent). Tested all status transitions: draft→sent→paid→overdue→cancelled→draft. All status changes are properly persisted and can be verified by retrieving the updated invoice."
+        - working: true
+          agent: "testing"
+          comment: "✅ ENHANCED: Invoice status updates now support JSON body format! Tested comprehensive scenarios: 1) PUT /api/invoices/{id}/status with JSON body {\"status\": \"sent\"} works perfectly, 2) All status transitions (draft→sent→paid→overdue→cancelled→draft) work with JSON format, 3) Status changes are properly persisted and verified, 4) All valid statuses (draft, sent, paid, overdue, cancelled) can be set individually, 5) Response includes success message 'Invoice status updated successfully'. The endpoint now supports both query parameter and JSON body formats for maximum flexibility."
 
   - task: "Invoice Date Filtering"
     implemented: true
