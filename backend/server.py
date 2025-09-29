@@ -535,6 +535,36 @@ async def upload_products_excel(file: UploadFile = File(...)):
 def calculate_group_total(items: List[GroupItem]) -> float:
     return sum(item.total_price for item in items)
 
+# Helper function to sync product group prices with updated product prices
+async def sync_product_group_prices(updated_product_id: str, new_price: float):
+    # Find all product groups that contain this product
+    groups = await db.product_groups.find().to_list(1000)
+    
+    for group in groups:
+        updated = False
+        for item in group.get("items", []):
+            if item.get("product_id") == updated_product_id:
+                # Update the item's unit price and total price
+                item["unit_price"] = new_price
+                item["total_price"] = item["quantity"] * new_price
+                updated = True
+        
+        if updated:
+            # Recalculate total group price
+            new_total = sum(item["total_price"] for item in group.get("items", []))
+            
+            # Update the group in database
+            await db.product_groups.update_one(
+                {"id": group["id"]},
+                {
+                    "$set": {
+                        "items": group["items"],
+                        "total_price": new_total,
+                        "updated_at": datetime.utcnow()
+                    }
+                }
+            )
+
 # Helper function to update legacy product groups (for backwards compatibility)
 async def update_legacy_product_groups():
     # Get all products with group names (legacy approach)
