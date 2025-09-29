@@ -1002,10 +1002,10 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
     return Invoice(**updated_invoice)
 
 @api_router.put("/invoices/{invoice_id}/status")
-async def update_invoice_status(invoice_id: str, status: PaymentStatus):
+async def update_invoice_status(invoice_id: str, status_update: StatusUpdate):
     result = await db.invoices.update_one(
         {"id": invoice_id}, 
-        {"$set": {"status": status, "updated_at": datetime.utcnow()}}
+        {"$set": {"status": status_update.status, "updated_at": datetime.utcnow()}}
     )
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="Invoice not found")
