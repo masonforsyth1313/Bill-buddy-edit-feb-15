@@ -303,10 +303,13 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Client Predictive Typing in Invoice Creation"
-    - "ClientAutocomplete Component"
-    - "Client Search on Clients Page"
-  stuck_tasks: []
+    - "Product Group Price Synchronization"
+    - "Invoice Date Filtering"
+    - "Invoice Status Filtering"
+  stuck_tasks:
+    - "Product Group Price Synchronization"
+    - "Invoice Date Filtering"
+    - "Invoice Status Filtering"
   test_all: false
   test_priority: "high_first"
 
