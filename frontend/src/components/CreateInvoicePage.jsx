@@ -284,18 +284,20 @@ const CreateInvoicePage = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="client">Client *</Label>
-                <Select value={formData.client_id} onValueChange={(value) => setFormData({ ...formData, client_id: value })}>
-                  <SelectTrigger data-testid="client-select">
-                    <SelectValue placeholder="Select a client" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {clients.map(client => (
-                      <SelectItem key={client.id} value={client.id}>
-                        {client.display_name || client.full_name || `${client.first_name} ${client.last_name}`.trim() || client.name} ({client.email})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <ClientAutocomplete
+                  mode="select"
+                  value={formData.client_id}
+                  onChange={(clientId) => setFormData({ ...formData, client_id: clientId })}
+                  onSelect={(client) => {
+                    // Client is already set by onChange, no additional action needed
+                  }}
+                  placeholder="Search by name, company, or email..."
+                  className="w-full"
+                  data-testid="client-select"
+                />
+                <p className="text-xs text-muted-foreground">
+                  💡 Tip: Type client name, business name, or email for instant search
+                </p>
               </div>
               
               <div className="space-y-3">
