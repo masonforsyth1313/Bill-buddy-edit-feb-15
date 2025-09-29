@@ -633,8 +633,8 @@ def test_additional_endpoints():
 
 def main():
     """Run all backend tests"""
-    print("🚀 Starting Swift Invoice Backend Tests")
-    print("=" * 50)
+    print("🚀 Starting Swift Invoice Backend Tests - Focus on Reported Issues")
+    print("=" * 70)
     
     test_results = []
     
@@ -657,17 +657,31 @@ def main():
     # Test 5: Additional endpoints
     test_results.append(("Additional Endpoints", test_additional_endpoints()))
     
+    # NEW TESTS FOR REPORTED ISSUES
+    print("\n" + "🔥" * 70)
+    print("TESTING REPORTED ISSUES")
+    print("🔥" * 70)
+    
+    # Issue 1: Product Groups and Price Changes
+    test_results.append(("Product Groups", test_product_groups()))
+    
+    # Issue 2: Invoice Status Updates
+    test_results.append(("Invoice Status Updates", test_invoice_status_updates()))
+    
+    # Issue 3: Invoice Date Filtering
+    test_results.append(("Invoice Date Filtering", test_invoice_date_filtering()))
+    
     # Summary
-    print("\n" + "=" * 50)
+    print("\n" + "=" * 70)
     print("📊 TEST SUMMARY")
-    print("=" * 50)
+    print("=" * 70)
     
     passed_tests = 0
     total_tests = len(test_results)
     
     for test_name, result in test_results:
         status = "✅ PASSED" if result else "❌ FAILED"
-        print(f"{test_name:<20}: {status}")
+        print(f"{test_name:<25}: {status}")
         if result:
             passed_tests += 1
     
