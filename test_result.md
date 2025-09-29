@@ -177,6 +177,66 @@ backend:
           agent: "testing"
           comment: "Additional endpoints tested successfully: GET /api/products (returns all products), GET /api/clients (returns all clients), GET /api/dashboard/stats (returns dashboard statistics with 9 fields)"
 
+  - task: "Product Groups CRUD Operations"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Product groups CRUD operations working correctly. Successfully tested: 1) POST /api/product-groups creates groups with items and calculates total prices, 2) GET /api/product-groups retrieves all groups including legacy ones, 3) PUT /api/product-groups/{id} updates group details, 4) Group creation and updates work as expected with proper total calculations."
+
+  - task: "Product Group Price Synchronization"
+    implemented: true
+    working: false
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE: Product group price synchronization is BROKEN. When individual product prices are updated via PUT /api/products/{id}, the product groups containing those products do NOT update their item unit_price or total_price values. Groups continue to show old prices even after product price changes. The update_legacy_product_groups() function may not be working correctly or the group items are not being updated with new product prices."
+
+  - task: "Invoice Status Updates"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Invoice status updates working correctly. PUT /api/invoices/{id}/status endpoint successfully updates invoice status using query parameter format (?status=sent). Tested all status transitions: draft→sent→paid→overdue→cancelled→draft. All status changes are properly persisted and can be verified by retrieving the updated invoice."
+
+  - task: "Invoice Date Filtering"
+    implemented: false
+    working: false
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE: Invoice date filtering is NOT implemented. The GET /api/invoices endpoint completely ignores all date filter parameters (start_date, end_date, date_from, date_to, issue_date, created_after, created_before) and always returns all invoices. The endpoint signature shows no parameters and the implementation just does db.invoices.find().sort('created_at', -1) without any filtering logic."
+
+  - task: "Invoice Status Filtering"
+    implemented: false
+    working: false
+    file: "backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE: Invoice status filtering is NOT implemented. The GET /api/invoices endpoint ignores the status parameter and returns all invoices regardless of their status. Tested with all status values (draft, sent, paid, overdue, cancelled) - all return the same complete list of invoices instead of filtering by status."
+
 frontend:
   - task: "Predictive Typing in Products Page"
     implemented: true
