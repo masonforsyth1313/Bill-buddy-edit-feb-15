@@ -9,6 +9,34 @@ import { cn } from '@/lib/utils';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Helper functions for different product types
+const getProductBadgeVariant = (product) => {
+  if (product.group_name) return 'outline'; // Product group
+  return product.type === 'product' ? 'default' : 'secondary';
+};
+
+const getProductIcon = (product) => {
+  if (product.group_name) {
+    return <Package className="h-3 w-3 mr-1" />;
+  }
+  return product.type === 'product' ? 
+    <Package className="h-3 w-3 mr-1" /> : 
+    <Wrench className="h-3 w-3 mr-1" />;
+};
+
+const getProductTypeLabel = (product) => {
+  if (product.group_name) return 'group';
+  return product.type || 'item';
+};
+
+const getProductDisplayName = (product) => {
+  return product.group_name || product.name;
+};
+
+const getProductPrice = (product) => {
+  return product.total_price || product.price || 0;
+};
+
 const ProductAutocomplete = ({ 
   value, 
   onChange, 
