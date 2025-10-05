@@ -173,7 +173,7 @@ class InvoiceCreate(BaseModel):
     items: List[InvoiceItem]
     tax_breakdown: TaxBreakdown = Field(default_factory=TaxBreakdown)
     issue_date: date
-    due_date: date
+    due_date: Optional[date] = None  # Optional - will auto-calculate to Net 30
     notes: Optional[str] = None
 
 class InvoiceUpdate(BaseModel):
