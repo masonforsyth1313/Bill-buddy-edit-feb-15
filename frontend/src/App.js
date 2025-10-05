@@ -10,6 +10,8 @@ import ProductGroupsPage from './components/ProductGroupsPage';
 import InvoicesPage from './components/InvoicesPage';
 import CreateInvoicePage from './components/CreateInvoicePage';
 import InvoiceViewPage from './components/InvoiceViewPage';
+import EstimatesPage from './components/EstimatesPage';
+import CreateEstimatePage from './components/CreateEstimatePage';
 import './App.css';
 
 function App() {
