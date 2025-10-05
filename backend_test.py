@@ -2544,6 +2544,338 @@ def test_excel_template_downloads():
     
     return all_passed
 
+def test_customer_upload_validation_system():
+    """Test the updated customer upload validation system as requested in review"""
+    print("\n🔍 Testing Customer Upload Validation System...")
+    
+    all_passed = True
+    
+    # Test Area 1: Template Download Test
+    print("  📥 Test Area 1: Template Download Test...")
+    try:
+        response = requests.get(f"{API_BASE}/templates/customers", timeout=10)
+        
+        if response.status_code == 200:
+            print("✅ Template download successful")
+            
+            # Check content type
+            content_type = response.headers.get('content-type', '')
+            if 'spreadsheet' in content_type or 'excel' in content_type:
+                print("✅ Correct Excel content-type header")
+            else:
+                print(f"❌ Incorrect content-type: {content_type}")
+                all_passed = False
+            
+            # Check filename
+            content_disposition = response.headers.get('content-disposition', '')
+            if 'customers_template.xlsx' in content_disposition:
+                print("✅ Correct filename in headers")
+            else:
+                print(f"❌ Incorrect filename: {content_disposition}")
+                all_passed = False
+            
+            # Check file size (should be reasonable for Excel file)
+            file_size = len(response.content)
+            if file_size > 1000:  # At least 1KB
+                print(f"✅ Template file size reasonable: {file_size} bytes")
+            else:
+                print(f"❌ Template file too small: {file_size} bytes")
+                all_passed = False
+            
+            # Try to parse the Excel file to verify structure
+            try:
+                import pandas as pd
+                import io
+                
+                df = pd.read_excel(io.BytesIO(response.content))
+                
+                # Check for expected columns
+                expected_columns = ['Name', 'Company name', 'Street Address', 'City', 'Province', 'Country', 'Zip', 'Phone', 'Email']
+                missing_columns = [col for col in expected_columns if col not in df.columns]
+                
+                if not missing_columns:
+                    print("✅ Template has all expected columns:")
+                    print(f"   Columns: {list(df.columns)}")
+                else:
+                    print(f"❌ Template missing columns: {missing_columns}")
+                    print(f"   Found columns: {list(df.columns)}")
+                    all_passed = False
+                
+                # Check for example data
+                if len(df) > 0:
+                    print(f"✅ Template includes {len(df)} example rows")
+                    print(f"   Sample data: Name='{df.iloc[0]['Name']}', Email='{df.iloc[0]['Email']}'")
+                else:
+                    print("❌ Template has no example data")
+                    all_passed = False
+                    
+            except Exception as e:
+                print(f"❌ Failed to parse template Excel file: {e}")
+                all_passed = False
+                
+        else:
+            print(f"❌ Template download failed: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error downloading template: {e}")
+        all_passed = False
+    
+    # Test Area 2: Upload Validation Test with Simple Data
+    print("  📤 Test Area 2: Upload Validation Test...")
+    try:
+        import pandas as pd
+        import io
+        
+        # Create test Excel file with the new format
+        test_data = {
+            'Name': ['John Smith', 'Jane Doe', 'Bob Wilson'],
+            'Email': ['john@test.com', 'jane@test.com', 'bob@test.com'],
+            'Company name': ['Test Corp', 'Doe Industries', 'Wilson LLC'],
+            'Phone': ['555-0101', '555-0102', '555-0103'],
+            'Street Address': ['123 Main St', '456 Oak Ave', '789 Pine Rd'],
+            'City': ['New York', 'Los Angeles', 'Chicago'],
+            'Province': ['NY', 'CA', 'IL'],
+            'Country': ['USA', 'USA', 'USA'],
+            'Zip': ['10001', '90210', '60601']
+        }
+        
+        df = pd.DataFrame(test_data)
+        
+        # Create Excel file in memory
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+            df.to_excel(writer, index=False, sheet_name='Customers')
+        excel_buffer.seek(0)
+        
+        # Upload the test file
+        files = {'file': ('test_customers.xlsx', excel_buffer.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+        response = requests.post(f"{API_BASE}/clients/upload-excel", files=files, timeout=15)
+        
+        if response.status_code == 200:
+            result = response.json()
+            print("✅ Upload validation successful")
+            print(f"   Message: {result.get('message', 'No message')}")
+            
+            if 'clients' in result:
+                print(f"   Created {len(result['clients'])} clients")
+                
+                # Verify client data structure
+                if result['clients']:
+                    client = result['clients'][0]
+                    required_fields = ['first_name', 'last_name', 'email']
+                    missing_fields = [f for f in required_fields if f not in client]
+                    
+                    if not missing_fields:
+                        print("✅ Client data structure correct")
+                        print(f"   Sample client: {client.get('first_name')} {client.get('last_name')} ({client.get('email')})")
+                    else:
+                        print(f"❌ Client missing fields: {missing_fields}")
+                        all_passed = False
+            
+            # Check for warnings (partial success)
+            if 'warnings' in result:
+                print(f"   ⚠️ Upload warnings: {len(result['warnings'])}")
+                for warning in result['warnings'][:3]:  # Show first 3 warnings
+                    print(f"     - {warning}")
+                    
+        else:
+            print(f"❌ Upload validation failed: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing upload validation: {e}")
+        all_passed = False
+    
+    # Test Area 3: Error Message Testing
+    print("  ⚠️ Test Area 3: Error Message Testing...")
+    
+    # Test 3a: Missing required columns
+    print("    3a: Testing missing required columns...")
+    try:
+        # Create Excel with missing required column
+        bad_data = {
+            'Name': ['John Smith'],
+            # Missing 'Email' column
+            'Company name': ['Test Corp']
+        }
+        
+        df = pd.DataFrame(bad_data)
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+            df.to_excel(writer, index=False, sheet_name='Customers')
+        excel_buffer.seek(0)
+        
+        files = {'file': ('bad_customers.xlsx', excel_buffer.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+        response = requests.post(f"{API_BASE}/clients/upload-excel", files=files, timeout=15)
+        
+        if response.status_code == 400:
+            error_detail = response.json().get('detail', '')
+            if 'Missing required columns' in error_detail and 'Email' in error_detail:
+                print("✅ Missing column error message correct")
+                print(f"   Error: {error_detail}")
+            else:
+                print(f"❌ Incorrect missing column error: {error_detail}")
+                all_passed = False
+        else:
+            print(f"❌ Expected 400 error for missing columns, got: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing missing columns: {e}")
+        all_passed = False
+    
+    # Test 3b: Invalid data
+    print("    3b: Testing invalid data...")
+    try:
+        # Create Excel with invalid email
+        invalid_data = {
+            'Name': ['John Smith', 'Jane Doe'],
+            'Email': ['john@test.com', 'invalid-email'],  # Second email is invalid
+            'Company name': ['Test Corp', 'Doe Industries']
+        }
+        
+        df = pd.DataFrame(invalid_data)
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+            df.to_excel(writer, index=False, sheet_name='Customers')
+        excel_buffer.seek(0)
+        
+        files = {'file': ('invalid_customers.xlsx', excel_buffer.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+        response = requests.post(f"{API_BASE}/clients/upload-excel", files=files, timeout=15)
+        
+        if response.status_code == 400:
+            error_detail = response.json().get('detail', '')
+            if 'not a valid email address' in error_detail:
+                print("✅ Invalid email error message correct")
+                print(f"   Error: {error_detail}")
+            else:
+                print(f"❌ Incorrect invalid email error: {error_detail}")
+                all_passed = False
+        elif response.status_code == 200:
+            # Might be partial success with warnings
+            result = response.json()
+            if 'warnings' in result:
+                warnings = result['warnings']
+                email_warnings = [w for w in warnings if 'not a valid email address' in w]
+                if email_warnings:
+                    print("✅ Invalid email handled with warnings")
+                    print(f"   Warning: {email_warnings[0]}")
+                else:
+                    print(f"❌ No email validation warnings found: {warnings}")
+                    all_passed = False
+            else:
+                print("❌ Expected validation errors for invalid email")
+                all_passed = False
+        else:
+            print(f"❌ Unexpected response for invalid data: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing invalid data: {e}")
+        all_passed = False
+    
+    # Test Area 4: Column Name Matching
+    print("  🔤 Test Area 4: Column Name Matching...")
+    
+    # Test 4a: Exact column names
+    print("    4a: Testing exact column name matching...")
+    try:
+        # Test with exact column names
+        exact_data = {
+            'Name': ['Test User'],
+            'Email': ['test@example.com'],
+            'Company name': ['Test Company'],  # Exact case
+            'Street Address': ['123 Test St'],  # Exact case
+            'City': ['Test City'],
+            'Province': ['TS'],
+            'Country': ['Test Country'],
+            'Zip': ['12345'],
+            'Phone': ['555-0123']
+        }
+        
+        df = pd.DataFrame(exact_data)
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+            df.to_excel(writer, index=False, sheet_name='Customers')
+        excel_buffer.seek(0)
+        
+        files = {'file': ('exact_customers.xlsx', excel_buffer.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+        response = requests.post(f"{API_BASE}/clients/upload-excel", files=files, timeout=15)
+        
+        if response.status_code == 200:
+            result = response.json()
+            if 'clients' in result and len(result['clients']) > 0:
+                client = result['clients'][0]
+                print("✅ Exact column names work correctly")
+                print(f"   Created client: {client.get('first_name')} {client.get('last_name')}")
+                
+                # Verify optional fields were processed
+                if client.get('business_name') == 'Test Company':
+                    print("✅ 'Company name' column processed correctly")
+                else:
+                    print(f"❌ 'Company name' not processed: {client.get('business_name')}")
+                    all_passed = False
+                    
+                if client.get('address') == '123 Test St':
+                    print("✅ 'Street Address' column processed correctly")
+                else:
+                    print(f"❌ 'Street Address' not processed: {client.get('address')}")
+                    all_passed = False
+            else:
+                print("❌ No clients created with exact column names")
+                all_passed = False
+        else:
+            print(f"❌ Exact column names failed: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing exact column names: {e}")
+        all_passed = False
+    
+    # Test 4b: Case sensitivity
+    print("    4b: Testing case sensitivity...")
+    try:
+        # Test with different case
+        case_data = {
+            'name': ['Case Test'],  # lowercase 'name' instead of 'Name'
+            'email': ['case@test.com'],  # lowercase 'email' instead of 'Email'
+            'company name': ['Case Company']  # lowercase 'company name'
+        }
+        
+        df = pd.DataFrame(case_data)
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+            df.to_excel(writer, index=False, sheet_name='Customers')
+        excel_buffer.seek(0)
+        
+        files = {'file': ('case_customers.xlsx', excel_buffer.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+        response = requests.post(f"{API_BASE}/clients/upload-excel", files=files, timeout=15)
+        
+        if response.status_code == 400:
+            error_detail = response.json().get('detail', '')
+            if 'Missing required columns' in error_detail:
+                print("✅ Case sensitivity enforced - lowercase columns rejected")
+                print(f"   Error: {error_detail}")
+            else:
+                print(f"❌ Unexpected error for case test: {error_detail}")
+                all_passed = False
+        elif response.status_code == 200:
+            print("❌ Case sensitivity not enforced - lowercase columns accepted")
+            all_passed = False
+        else:
+            print(f"❌ Unexpected response for case test: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing case sensitivity: {e}")
+        all_passed = False
+    
+    return all_passed
+
 def main():
     """Run all backend tests"""
     print("🚀 Starting Swift Invoice Backend Tests - PRODUCT SEARCH WITH GROUPS")
