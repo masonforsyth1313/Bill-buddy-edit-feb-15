@@ -381,16 +381,20 @@ const CreateInvoicePage = () => {
               <div className="space-y-2">
                 <Label htmlFor="due_date" className="flex items-center space-x-1">
                   <Calendar className="h-4 w-4" />
-                  <span>Due Date *</span>
+                  <span>Due Date (Net 30) *</span>
                 </Label>
                 <Input
                   id="due_date"
                   data-testid="due-date-input"
                   type="date"
                   value={formData.due_date}
-                  onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-                  required
+                  readOnly
+                  className="bg-gray-50 text-gray-700 cursor-not-allowed"
+                  title="Automatically calculated as 30 days from issue date"
                 />
+                <p className="text-xs text-muted-foreground">
+                  ⚡ Automatically set to 30 days from issue date (Net 30 terms)
+                </p>
               </div>
             </div>
           </CardContent>
