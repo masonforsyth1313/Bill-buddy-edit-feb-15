@@ -355,8 +355,8 @@ async def upload_clients_excel(file: UploadFile = File(...)):
         if df.empty:
             raise HTTPException(status_code=400, detail="Excel file contains no data rows")
         
-        # Validate required columns - updated to match user's preferred format
-        required_columns = ['Name', 'Email']
+        # Validate required columns - only Name is required now
+        required_columns = ['Name']
         missing_columns = [col for col in required_columns if col not in df.columns]
         if missing_columns:
             raise HTTPException(status_code=400, detail=f"Missing required columns: {missing_columns}. Please download the template to see the correct format.")
