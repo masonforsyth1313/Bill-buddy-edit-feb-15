@@ -173,16 +173,37 @@ const ProductsPage = () => {
 
       if (response.ok) {
         const result = await response.json();
+        
+        // Handle successful upload
         toast.success(result.message);
+        
+        // Show warnings if there were validation issues with some rows
+        if (result.warnings && result.warnings.length > 0) {
+          const warningMessage = `${result.warnings.length} row(s) had issues:\n${result.warnings.slice(0, 5).join('\n')}${result.warnings.length > 5 ? '\n...and more' : ''}`;
+          toast.warning(warningMessage, { duration: 8000 });
+        }
+        
         setIsUploadDialogOpen(false);
         fetchData();
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to upload Excel file');
+        const errorMessage = error.detail || 'Failed to upload Excel file';
+        
+        // Show detailed error message for validation failures
+        if (errorMessage.includes('validation errors:')) {
+          toast.error('Upload failed due to validation errors. Please check your Excel file and try again.', { 
+            duration: 10000 
+          });
+          
+          // Show specific errors in console for debugging
+          console.error('Validation errors:', errorMessage);
+        } else {
+          toast.error(errorMessage);
+        }
       }
     } catch (error) {
       console.error('Error uploading file:', error);
-      toast.error('Error uploading Excel file');
+      toast.error('Error uploading Excel file. Please check your file format and try again.');
     } finally {
       setUploadingFile(false);
     }
