@@ -372,14 +372,13 @@ async def upload_clients_excel(file: UploadFile = File(...)):
             
             # Validate required fields are not empty
             name = str(row['Name']).strip() if pd.notna(row['Name']) else ""
-            email = str(row['Email']).strip() if pd.notna(row['Email']) else ""
+            email = str(row['Email']).strip() if pd.notna(row['Email']) and 'Email' in df.columns else ""
             
             if not name:
                 row_errors.append(f"Row {row_num}: Name is required")
             
-            if not email:
-                row_errors.append(f"Row {row_num}: Email is required")
-            elif '@' not in email or '.' not in email:
+            # Email validation only if email is provided
+            if email and ('@' not in email or '.' not in email):
                 row_errors.append(f"Row {row_num}: Email '{email}' is not a valid email address")
             
             # Skip this row if there are validation errors
