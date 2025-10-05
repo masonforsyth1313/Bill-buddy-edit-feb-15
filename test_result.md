@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Test the new client predictive typing functionality in Swift Invoice application - ClientAutocomplete component in invoice creation and existing client search on clients page"
+user_problem_statement: "Test the new Excel template download functionality in Swift Invoice application - 3 new template endpoints for customers, products, and income with proper Excel format and integration testing"
 
 backend:
   - task: "API Health Check"
