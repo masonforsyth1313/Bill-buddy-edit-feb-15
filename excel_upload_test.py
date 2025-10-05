@@ -356,9 +356,11 @@ def test_products_upload_validation():
     # Test 1: Valid products data upload
     print("  📝 Test 1: Valid products data upload...")
     try:
+        # Generate unique names to avoid conflicts
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         valid_data = [
             {
-                "Part Name": "Test Widget Pro",
+                "Part Name": f"Test Widget Pro {timestamp}",
                 "Cost": 25.99,
                 "Tax Code": "TAXABLE",
                 "Description": "Professional testing widget",
@@ -366,7 +368,7 @@ def test_products_upload_validation():
                 "Unit": "pcs"
             },
             {
-                "Part Name": "Consulting Service",
+                "Part Name": f"Consulting Service {timestamp}",
                 "Cost": 150.00,
                 "Tax Code": "NON-TAXABLE", 
                 "Description": "Professional consulting",
