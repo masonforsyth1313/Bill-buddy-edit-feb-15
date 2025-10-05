@@ -1101,6 +1101,306 @@ async def delete_invoice(invoice_id: str):
         raise HTTPException(status_code=404, detail="Invoice not found")
     return {"message": "Invoice deleted successfully"}
 
+# Estimate endpoints
+@api_router.post("/estimates", response_model=Estimate)
+async def create_estimate(estimate_data: EstimateCreate):
+    # Get client details
+    client = await db.clients.find_one({"id": estimate_data.client_id})
+    if not client:
+        raise HTTPException(status_code=404, detail="Client not found")
+    
+    # Get estimate settings or create default
+    estimate_settings = await db.estimate_settings.find_one({})
+    if not estimate_settings:
+        estimate_settings = EstimateSettings().dict()
+        await db.estimate_settings.insert_one(estimate_settings)
+    
+    # Generate estimate number
+    estimate_number = f"{estimate_settings['estimate_prefix']}-{estimate_settings['next_estimate_number']:05d}"
+    
+    # Increment next estimate number
+    await db.estimate_settings.update_one(
+        {"id": estimate_settings["id"]},
+        {"$inc": {"next_estimate_number": 1}, "$set": {"updated_at": datetime.utcnow()}}
+    )
+    
+    # Calculate totals
+    subtotal = sum(item.quantity * item.unit_price for item in estimate_data.items)
+    
+    # Get tax breakdown
+    tax_breakdown = estimate_data.tax_breakdown
+    gst_amount = subtotal * (tax_breakdown.gst_rate / 100) if not tax_breakdown.gst_exempt else 0
+    pst_amount = subtotal * (tax_breakdown.pst_rate / 100) if not tax_breakdown.pst_exempt else 0
+    total_tax_amount = gst_amount + pst_amount
+    total_amount = subtotal + total_tax_amount
+    
+    # Update tax breakdown with calculated amounts
+    tax_breakdown.gst_amount = gst_amount
+    tax_breakdown.pst_amount = pst_amount
+    tax_breakdown.total_tax_amount = total_tax_amount
+    
+    # Build client address
+    client_address = ""
+    if client:
+        address_parts = []
+        if client.get("address"):
+            address_parts.append(client["address"])
+        if client.get("city"):
+            address_parts.append(client["city"])
+        if client.get("province"):
+            address_parts.append(client["province"])
+        if client.get("postal_code"):
+            address_parts.append(client["postal_code"])
+        if client.get("country"):
+            address_parts.append(client["country"])
+        client_address = ", ".join(address_parts)
+    
+    # Create estimate
+    estimate_dict = estimate_data.dict()
+    
+    # Auto-calculate expiry_date if not provided (default to issue_date + 30 days)
+    if not estimate_dict.get("expiry_date"):
+        issue_date_obj = estimate_dict["issue_date"]
+        if isinstance(issue_date_obj, str):
+            issue_date_obj = datetime.fromisoformat(issue_date_obj).date()
+        estimate_dict["expiry_date"] = issue_date_obj + timedelta(days=estimate_settings.get("default_expiry_days", 30))
+    
+    estimate_dict.update({
+        "estimate_number": estimate_number,
+        "client_name": client["display_name"] if client.get("display_name") else f"{client.get('first_name', '')} {client.get('last_name', '')}".strip() or client.get("business_name", "Unknown"),
+        "client_email": client["email"],
+        "client_address": client_address,
+        "subtotal": subtotal,
+        "tax_breakdown": tax_breakdown.dict(),
+        "total_amount": total_amount,
+        "status": EstimateStatus.DRAFT,
+        "issue_date": estimate_dict["issue_date"].isoformat() if hasattr(estimate_dict["issue_date"], 'isoformat') else str(estimate_dict["issue_date"]),
+        "expiry_date": estimate_dict["expiry_date"].isoformat() if hasattr(estimate_dict["expiry_date"], 'isoformat') else str(estimate_dict["expiry_date"])
+    })
+    
+    estimate_obj = Estimate(**estimate_dict)
+    
+    # Convert to dict for MongoDB, handling date fields
+    estimate_doc = estimate_obj.dict()
+    if hasattr(estimate_doc["issue_date"], 'isoformat'):
+        estimate_doc["issue_date"] = estimate_doc["issue_date"].isoformat()
+    if hasattr(estimate_doc["expiry_date"], 'isoformat'):
+        estimate_doc["expiry_date"] = estimate_doc["expiry_date"].isoformat()
+    if hasattr(estimate_doc["created_at"], 'isoformat'):
+        estimate_doc["created_at"] = estimate_doc["created_at"].isoformat()
+    if hasattr(estimate_doc["updated_at"], 'isoformat'):
+        estimate_doc["updated_at"] = estimate_doc["updated_at"].isoformat()
+    
+    await db.estimates.insert_one(estimate_doc)
+    return estimate_obj
+
+@api_router.get("/estimates", response_model=List[Estimate])
+async def get_estimates(
+    status: Optional[str] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    client_id: Optional[str] = None
+):
+    # Build filter query
+    query = {}
+    
+    # Status filter
+    if status and status != "all":
+        query["status"] = status
+    
+    # Date range filter (by issue_date)
+    if start_date or end_date:
+        date_filter = {}
+        if start_date:
+            try:
+                date_filter["$gte"] = start_date
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid start_date format. Use YYYY-MM-DD")
+        if end_date:
+            try:
+                date_filter["$lte"] = end_date
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid end_date format. Use YYYY-MM-DD")
+        query["issue_date"] = date_filter
+    
+    # Client filter
+    if client_id:
+        query["client_id"] = client_id
+    
+    estimates = await db.estimates.find(query).sort("created_at", -1).to_list(1000)
+    return [Estimate(**estimate) for estimate in estimates]
+
+@api_router.get("/estimates/{estimate_id}", response_model=Estimate)
+async def get_estimate(estimate_id: str):
+    estimate = await db.estimates.find_one({"id": estimate_id})
+    if not estimate:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    return Estimate(**estimate)
+
+@api_router.put("/estimates/{estimate_id}", response_model=Estimate)
+async def update_estimate(estimate_id: str, estimate_data: EstimateUpdate):
+    # Get existing estimate
+    existing_estimate = await db.estimates.find_one({"id": estimate_id})
+    if not existing_estimate:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    
+    update_data = {"updated_at": datetime.utcnow()}
+    
+    # Update client if changed
+    if estimate_data.client_id and estimate_data.client_id != existing_estimate["client_id"]:
+        client = await db.clients.find_one({"id": estimate_data.client_id})
+        if not client:
+            raise HTTPException(status_code=404, detail="Client not found")
+        
+        # Build client address
+        address_parts = []
+        if client.get("address"):
+            address_parts.append(client["address"])
+        if client.get("city"):
+            address_parts.append(client["city"])
+        if client.get("province"):
+            address_parts.append(client["province"])
+        if client.get("postal_code"):
+            address_parts.append(client["postal_code"])
+        if client.get("country"):
+            address_parts.append(client["country"])
+        client_address = ", ".join(address_parts)
+        
+        update_data.update({
+            "client_id": estimate_data.client_id,
+            "client_name": client["display_name"] if client.get("display_name") else f"{client.get('first_name', '')} {client.get('last_name', '')}".strip() or client.get("business_name", "Unknown"),
+            "client_email": client["email"],
+            "client_address": client_address
+        })
+    
+    # Update other fields
+    if estimate_data.items is not None:
+        update_data["items"] = [item.dict() for item in estimate_data.items]
+    if estimate_data.issue_date is not None:
+        update_data["issue_date"] = estimate_data.issue_date
+    if estimate_data.expiry_date is not None:
+        update_data["expiry_date"] = estimate_data.expiry_date
+    if estimate_data.notes is not None:
+        update_data["notes"] = estimate_data.notes
+    if estimate_data.status is not None:
+        update_data["status"] = estimate_data.status
+    
+    # Recalculate totals if items or tax changed
+    if "items" in update_data or estimate_data.tax_breakdown:
+        items = estimate_data.items if estimate_data.items else [InvoiceItem(**item) for item in existing_estimate["items"]]
+        
+        # Get tax breakdown
+        if estimate_data.tax_breakdown:
+            tax_breakdown = estimate_data.tax_breakdown
+        else:
+            tax_breakdown = TaxBreakdown(**existing_estimate.get("tax_breakdown", {}))
+        
+        subtotal = sum(item.quantity * item.unit_price for item in items)
+        
+        # Calculate taxes
+        gst_amount = subtotal * (tax_breakdown.gst_rate / 100) if not tax_breakdown.gst_exempt else 0
+        pst_amount = subtotal * (tax_breakdown.pst_rate / 100) if not tax_breakdown.pst_exempt else 0
+        total_tax_amount = gst_amount + pst_amount
+        total_amount = subtotal + total_tax_amount
+        
+        # Update tax breakdown with calculated amounts
+        tax_breakdown.gst_amount = gst_amount
+        tax_breakdown.pst_amount = pst_amount
+        tax_breakdown.total_tax_amount = total_tax_amount
+        
+        update_data.update({
+            "subtotal": subtotal,
+            "tax_breakdown": tax_breakdown.dict(),
+            "total_amount": total_amount
+        })
+    
+    # Update estimate
+    await db.estimates.update_one({"id": estimate_id}, {"$set": update_data})
+    
+    # Return updated estimate
+    updated_estimate = await db.estimates.find_one({"id": estimate_id})
+    return Estimate(**updated_estimate)
+
+@api_router.put("/estimates/{estimate_id}/status")
+async def update_estimate_status(estimate_id: str, status_update: EstimateStatusUpdate):
+    result = await db.estimates.update_one(
+        {"id": estimate_id}, 
+        {"$set": {"status": status_update.status, "updated_at": datetime.utcnow()}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    return {"message": "Estimate status updated successfully"}
+
+@api_router.post("/estimates/{estimate_id}/convert-to-invoice", response_model=Invoice)
+async def convert_estimate_to_invoice(estimate_id: str):
+    # Get the estimate
+    estimate = await db.estimates.find_one({"id": estimate_id})
+    if not estimate:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    
+    # Check if already converted
+    if estimate.get("converted_invoice_id"):
+        raise HTTPException(status_code=400, detail="Estimate has already been converted to an invoice")
+    
+    # Get invoice settings or create default
+    invoice_settings = await db.invoice_settings.find_one({})
+    if not invoice_settings:
+        invoice_settings = InvoiceSettings().dict()
+        await db.invoice_settings.insert_one(invoice_settings)
+    
+    # Generate invoice number
+    invoice_number = f"{invoice_settings['invoice_prefix']}-{invoice_settings['next_invoice_number']:05d}"
+    
+    # Increment next invoice number
+    await db.invoice_settings.update_one(
+        {"id": invoice_settings["id"]},
+        {"$inc": {"next_invoice_number": 1}, "$set": {"updated_at": datetime.utcnow()}}
+    )
+    
+    # Create invoice from estimate
+    invoice_dict = {
+        "id": str(uuid.uuid4()),
+        "invoice_number": invoice_number,
+        "client_id": estimate["client_id"],
+        "client_name": estimate["client_name"],
+        "client_email": estimate["client_email"],
+        "client_address": estimate.get("client_address", ""),
+        "items": estimate["items"],
+        "subtotal": estimate["subtotal"],
+        "tax_breakdown": estimate["tax_breakdown"],
+        "total_amount": estimate["total_amount"],
+        "status": PaymentStatus.DRAFT,
+        "issue_date": estimate["issue_date"],
+        "due_date": (datetime.fromisoformat(estimate["issue_date"]).date() + timedelta(days=30)).isoformat(),
+        "notes": estimate.get("notes", ""),
+        "created_at": datetime.utcnow().isoformat(),
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    
+    # Save invoice
+    await db.invoices.insert_one(invoice_dict)
+    
+    # Update estimate status to converted and link to invoice
+    await db.estimates.update_one(
+        {"id": estimate_id},
+        {
+            "$set": {
+                "status": EstimateStatus.CONVERTED,
+                "converted_invoice_id": invoice_dict["id"],
+                "updated_at": datetime.utcnow()
+            }
+        }
+    )
+    
+    return Invoice(**invoice_dict)
+
+@api_router.delete("/estimates/{estimate_id}")
+async def delete_estimate(estimate_id: str):
+    result = await db.estimates.delete_one({"id": estimate_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    return {"message": "Estimate deleted successfully"}
+
 # Dashboard stats
 @api_router.get("/dashboard/stats")
 async def get_dashboard_stats():
