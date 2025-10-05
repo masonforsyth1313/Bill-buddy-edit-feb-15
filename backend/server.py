@@ -1445,6 +1445,110 @@ async def delete_estimate(estimate_id: str):
         raise HTTPException(status_code=404, detail="Estimate not found")
     return {"message": "Estimate deleted successfully"}
 
+# Template generation endpoints
+@api_router.get("/templates/customers")
+async def generate_customers_template():
+    from io import BytesIO
+    import pandas as pd
+    from fastapi.responses import StreamingResponse
+    
+    # Create template with proper headers based on your uploaded template
+    template_data = {
+        "Name": ["Example Customer"],
+        "Company name": ["Example Company Inc."],
+        "Street Address": ["123 Main Street"],
+        "City": ["Your City"],
+        "Province": ["Your Province"],
+        "Country": ["Canada"],
+        "Zip": ["A1B 2C3"],
+        "Phone": ["(555) 123-4567"],
+        "Email": ["customer@example.com"]
+    }
+    
+    df = pd.DataFrame(template_data)
+    
+    # Create BytesIO object
+    excel_buffer = BytesIO()
+    
+    # Write to Excel
+    with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+        df.to_excel(writer, sheet_name='Customers', index=False)
+    
+    excel_buffer.seek(0)
+    
+    return StreamingResponse(
+        BytesIO(excel_buffer.read()),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=customers_template.xlsx"}
+    )
+
+@api_router.get("/templates/products")
+async def generate_products_template():
+    from io import BytesIO
+    import pandas as pd
+    from fastapi.responses import StreamingResponse
+    
+    # Create template with proper headers based on your uploaded template
+    template_data = {
+        "Product Name": ["Example Product"],
+        "Description": ["Product description here"],
+        "Cost": [25.00],
+        "Type": ["product"],  # product or service
+        "Unit": ["pcs"]
+    }
+    
+    df = pd.DataFrame(template_data)
+    
+    # Create BytesIO object
+    excel_buffer = BytesIO()
+    
+    # Write to Excel
+    with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+        df.to_excel(writer, sheet_name='Products', index=False)
+    
+    excel_buffer.seek(0)
+    
+    return StreamingResponse(
+        BytesIO(excel_buffer.read()),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=products_template.xlsx"}
+    )
+
+@api_router.get("/templates/income")
+async def generate_income_template():
+    from io import BytesIO
+    import pandas as pd
+    from fastapi.responses import StreamingResponse
+    
+    # Create template with proper headers based on your uploaded template
+    template_data = {
+        "Date": ["2024-01-15"],
+        "Payment Type": ["Invoice Payment"],
+        "Name": ["Customer Name"],
+        "Ref": ["INV-001"],
+        "Subtotal": [100.00],
+        "GST": [5.00],
+        "PST": [6.00],
+        "Total": [111.00]
+    }
+    
+    df = pd.DataFrame(template_data)
+    
+    # Create BytesIO object
+    excel_buffer = BytesIO()
+    
+    # Write to Excel
+    with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+        df.to_excel(writer, sheet_name='Income', index=False)
+    
+    excel_buffer.seek(0)
+    
+    return StreamingResponse(
+        BytesIO(excel_buffer.read()),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=income_template.xlsx"}
+    )
+
 # Dashboard stats
 @api_router.get("/dashboard/stats")
 async def get_dashboard_stats():
