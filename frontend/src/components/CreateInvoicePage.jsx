@@ -120,7 +120,46 @@ const CreateInvoicePage = () => {
   };
 
   const addProductToInvoice = (product) => {
-    // Check if product already exists in invoice
+    // Handle product groups - add all items in the group
+    if (product.group_name && product.items && Array.isArray(product.items)) {
+      const newItems = [];
+      let addedCount = 0;
+      
+      product.items.forEach(groupItem => {
+        // Check if this group item already exists in invoice
+        const existingItemIndex = invoiceItems.findIndex(item => item.product_id === groupItem.product_id);
+        
+        if (existingItemIndex >= 0) {
+          // Item exists, increment quantity
+          const updatedItems = [...invoiceItems];
+          updatedItems[existingItemIndex].quantity += groupItem.quantity;
+          updatedItems[existingItemIndex].total = updatedItems[existingItemIndex].quantity * updatedItems[existingItemIndex].unit_price;
+          setInvoiceItems(updatedItems);
+          addedCount++;
+        } else {
+          // Add as new item
+          const newItem = {
+            product_id: groupItem.product_id,
+            product_name: groupItem.product_name || groupItem.name,
+            description: groupItem.description || `From group: ${product.group_name}`,
+            quantity: groupItem.quantity || 1,
+            unit_price: groupItem.unit_price,
+            total: (groupItem.quantity || 1) * groupItem.unit_price
+          };
+          newItems.push(newItem);
+          addedCount++;
+        }
+      });
+      
+      if (newItems.length > 0) {
+        setInvoiceItems(prevItems => [...prevItems, ...newItems]);
+      }
+      
+      toast.success(`Added ${addedCount} items from group "${product.group_name}" to invoice`);
+      return;
+    }
+    
+    // Handle individual products
     const existingItemIndex = invoiceItems.findIndex(item => item.product_id === product.id);
     
     if (existingItemIndex >= 0) {
@@ -129,19 +168,19 @@ const CreateInvoicePage = () => {
       updatedItems[existingItemIndex].quantity += 1;
       updatedItems[existingItemIndex].total = updatedItems[existingItemIndex].quantity * updatedItems[existingItemIndex].unit_price;
       setInvoiceItems(updatedItems);
-      toast.success(`Added 1 more ${product.name} (Total: ${updatedItems[existingItemIndex].quantity})`);
+      toast.success(`Added 1 more ${product.name || product.group_name} (Total: ${updatedItems[existingItemIndex].quantity})`);
     } else {
       // Add as new item
       const newItem = {
         product_id: product.id,
-        product_name: product.name,
+        product_name: product.name || product.group_name,
         description: product.description || '',
         quantity: 1,
-        unit_price: product.price,
-        total: product.price
+        unit_price: product.price || product.total_price || 0,
+        total: product.price || product.total_price || 0
       };
       setInvoiceItems([...invoiceItems, newItem]);
-      toast.success(`Added ${product.name} to invoice`);
+      toast.success(`Added ${product.name || product.group_name} to invoice`);
     }
   };
 
