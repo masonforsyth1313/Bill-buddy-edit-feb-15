@@ -84,72 +84,78 @@ const ProductAutocomplete = ({
 
   if (mode === "input") {
     return (
-      <Popover open={open && searchValue.length > 1} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <div className="relative">
-            <input
-              ref={inputRef}
-              type="text"
-              value={searchValue}
-              onChange={(e) => handleInputChange(e.target.value)}
-              placeholder={placeholder}
-              disabled={disabled}
-              className={cn(
-                "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
-                className
-              )}
-              onFocus={() => {
-                if (searchValue.length > 1) setOpen(true);
-              }}
-            />
+      <div className="relative">
+        <input
+          ref={inputRef}
+          type="text"
+          value={searchValue}
+          onChange={(e) => handleInputChange(e.target.value)}
+          placeholder={placeholder}
+          disabled={disabled}
+          className={cn(
+            "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+            className
+          )}
+          onFocus={() => {
+            if (searchValue.length > 1) setOpen(true);
+          }}
+          onBlur={(e) => {
+            // Delay closing to allow for clicks on dropdown items
+            setTimeout(() => {
+              setOpen(false);
+            }, 200);
+          }}
+        />
+        
+        {/* Dropdown positioned absolutely below the input */}
+        {open && searchValue.length > 1 && (
+          <div className="absolute top-full left-0 right-0 z-50 mt-1 rounded-md border bg-popover shadow-md">
+            <Command>
+              <CommandList>
+                {loading ? (
+                  <div className="p-4 text-sm text-muted-foreground">Searching...</div>
+                ) : products.length === 0 && searchValue.length > 1 ? (
+                  <CommandEmpty>
+                    <div className="p-4 text-center">
+                      <p className="text-sm text-muted-foreground mb-2">No products found</p>
+                      {showCreateOption && (
+                        <p className="text-xs text-muted-foreground">
+                          Continue typing to create "{searchValue}"
+                        </p>
+                      )}
+                    </div>
+                  </CommandEmpty>
+                ) : (
+                  <CommandGroup>
+                    {products.slice(0, 8).map((product) => (
+                      <CommandItem
+                        key={product.id}
+                        value={product.name}
+                        onSelect={() => handleSelect(product)}
+                        className="flex items-center justify-between cursor-pointer"
+                      >
+                        <div className="flex items-center space-x-2 flex-1">
+                          <Badge variant={product.type === 'product' ? 'default' : 'secondary'} className="text-xs">
+                            {product.type === 'product' ? 
+                              <Package className="h-3 w-3 mr-1" /> : 
+                              <Wrench className="h-3 w-3 mr-1" />
+                            }
+                            {product.type}
+                          </Badge>
+                          <span className="flex-1 truncate">{product.name}</span>
+                        </div>
+                        <div className="text-right text-xs text-muted-foreground">
+                          ${product.price.toFixed(2)}
+                        </div>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+              </CommandList>
+            </Command>
           </div>
-        </PopoverTrigger>
-        <PopoverContent className="w-full p-0" align="start">
-          <Command>
-            <CommandList>
-              {loading ? (
-                <div className="p-4 text-sm text-muted-foreground">Searching...</div>
-              ) : products.length === 0 && searchValue.length > 1 ? (
-                <CommandEmpty>
-                  <div className="p-4 text-center">
-                    <p className="text-sm text-muted-foreground mb-2">No products found</p>
-                    {showCreateOption && (
-                      <p className="text-xs text-muted-foreground">
-                        Continue typing to create "{searchValue}"
-                      </p>
-                    )}
-                  </div>
-                </CommandEmpty>
-              ) : (
-                <CommandGroup>
-                  {products.slice(0, 8).map((product) => (
-                    <CommandItem
-                      key={product.id}
-                      value={product.name}
-                      onSelect={() => handleSelect(product)}
-                      className="flex items-center justify-between cursor-pointer"
-                    >
-                      <div className="flex items-center space-x-2 flex-1">
-                        <Badge variant={product.type === 'product' ? 'default' : 'secondary'} className="text-xs">
-                          {product.type === 'product' ? 
-                            <Package className="h-3 w-3 mr-1" /> : 
-                            <Wrench className="h-3 w-3 mr-1" />
-                          }
-                          {product.type}
-                        </Badge>
-                        <span className="flex-1 truncate">{product.name}</span>
-                      </div>
-                      <div className="text-right text-xs text-muted-foreground">
-                        ${product.price.toFixed(2)}
-                      </div>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              )}
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
+        )}
+      </div>
     );
   }
 
