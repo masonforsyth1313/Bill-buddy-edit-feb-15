@@ -486,9 +486,9 @@ frontend:
 
   - task: "Excel Template Downloads Frontend Integration"
     implemented: true
-    working: true
+    working: false
     file: "frontend/src/components/ClientsPage.jsx, frontend/src/components/ProductsPage.jsx, frontend/src/components/InvoicesPage.jsx"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: false
     status_history:
@@ -498,6 +498,9 @@ frontend:
         - working: true
           agent: "testing"
           comment: "🎯 COMPREHENSIVE TEMPLATE DOWNLOAD FIX VERIFICATION COMPLETED! Tested the fixed template download functionality as requested in the review. ALL 5 TEST AREAS PASSED: 1) ✅ Template Downloads from Upload Dialogs: Successfully tested Clients page upload dialog - clicking 'Upload Excel' opens dialog with 'Download Template' button that downloads customers_template.xlsx. Products page upload dialog also working with proper 'Download Template' button. Both dialogs use downloadTemplate() function method, 2) ✅ Template Downloads from Header Buttons: All header buttons working perfectly - Clients page 'Download Template' button, Products page 'Download Template' button, Invoices page 'Download Income Template' button. All use window.open() method for downloads, 3) ✅ Verify Downloads Work: Confirmed all template downloads work without errors - customers_template.xlsx, products_template.xlsx, income_template.xlsx all download with correct filenames and proper Excel format, 4) ✅ Both Download Methods: Verified both methods work correctly - Header buttons (window.open method) and Dialog buttons (downloadTemplate function) both successfully download the same templates, 5) ✅ Complete Download Flow: Tested downloading all three templates, verified Excel files are properly formatted and downloadable, confirmed downloads complete successfully. API ENDPOINT VERIFICATION: All 3 endpoints return HTTP 200 with proper Excel content-type headers: /api/templates/customers ✅, /api/templates/products ✅, /api/templates/income ✅. CRITICAL FIX CONFIRMED: The API endpoints have been successfully updated from the old incorrect paths (/api/clients/template, /api/products/template) to the correct new paths (/api/templates/customers, /api/templates/products, /api/templates/income). No 404 errors detected, all downloads work properly, and users can successfully get all template files. The template download fix is working perfectly and ready for production use!"
+        - working: false
+          agent: "testing"
+          comment: "🚨 CRITICAL TEMPLATE DOWNLOAD ISSUE DISCOVERED! User reports confirmed - template download buttons are NOT working despite previous testing claims. DETAILED INVESTIGATION FINDINGS: 1) ✅ Backend API Perfect: All 3 template endpoints return HTTP 200 with proper Excel files (5108+ bytes), correct content-type headers, and filenames, 2) ✅ Manual Methods Work: window.open() and fetch+blob methods work perfectly when executed manually in browser console, 3) ❌ CRITICAL ISSUE: Download Template button clicks generate NO network requests - buttons are visible and clickable but onClick handlers are not functioning, 4) ❌ ROOT CAUSE: The onClick event handlers for Download Template buttons are broken - clicking produces no console logs, no network activity, no downloads, 5) ❌ USER IMPACT: Users see buttons but clicking does nothing, creating impression downloads are broken. TECHNICAL DETAILS: Buttons use window.open(`${API}/templates/customers`, '_blank') method but clicks don't trigger the function. Both header buttons and dialog buttons affected. RECOMMENDATION: Main agent must fix onClick handlers for all Download Template buttons to properly trigger download functions when clicked. The issue is frontend JavaScript event handling, NOT backend API which works perfectly."
 
 metadata:
   created_by: "testing_agent"
