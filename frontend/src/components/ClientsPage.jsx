@@ -369,6 +369,14 @@ const ClientsPage = () => {
             </DialogContent>
           </Dialog>
           
+          <Button 
+            variant="outline" 
+            onClick={() => window.open(`${API}/templates/customers`, '_blank')}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download Template
+          </Button>
+          
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={resetForm} data-testid="add-client-btn">
