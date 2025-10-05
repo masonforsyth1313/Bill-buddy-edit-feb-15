@@ -890,10 +890,876 @@ def test_additional_endpoints():
     
     return all_passed
 
+def test_estimates_crud_operations():
+    """Test Estimates CRUD Operations"""
+    print("\n🔍 Testing Estimates CRUD Operations...")
+    
+    all_passed = True
+    created_estimate_id = None
+    
+    # Step 1: Create a new estimate
+    print("  📝 Step 1: Creating new estimate...")
+    try:
+        # Get a client for the estimate
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        if clients_response.status_code != 200:
+            print("❌ Cannot get clients for estimate testing")
+            return False
+            
+        clients = clients_response.json()
+        if len(clients) == 0:
+            print("❌ Need at least 1 client to test estimates")
+            return False
+        
+        # Get products for estimate items
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        if products_response.status_code != 200:
+            print("❌ Cannot get products for estimate testing")
+            return False
+            
+        products = products_response.json()
+        if len(products) == 0:
+            print("❌ Need at least 1 product to test estimates")
+            return False
+        
+        # Create estimate
+        estimate_data = {
+            "client_id": clients[0]["id"],
+            "items": [
+                {
+                    "product_id": products[0]["id"],
+                    "product_name": products[0]["name"],
+                    "description": products[0].get("description", ""),
+                    "quantity": 2.0,
+                    "unit_price": products[0]["price"],
+                    "total": products[0]["price"] * 2.0
+                }
+            ],
+            "issue_date": "2024-01-15",
+            "expiry_date": "2024-02-15",
+            "notes": "Test estimate for CRUD operations"
+        }
+        
+        response = requests.post(f"{API_BASE}/estimates", json=estimate_data, timeout=10)
+        if response.status_code == 200:
+            estimate = response.json()
+            created_estimate_id = estimate["id"]
+            print(f"✅ Created estimate: {estimate['estimate_number']}")
+            print(f"   Status: {estimate['status']}")
+            print(f"   Total: ${estimate['total_amount']:.2f}")
+            
+            # Verify estimate number format (EST-01000)
+            if estimate['estimate_number'].startswith('EST-'):
+                print("✅ Estimate number format correct (EST-XXXXX)")
+            else:
+                print(f"❌ Estimate number format incorrect: {estimate['estimate_number']}")
+                all_passed = False
+        else:
+            print(f"❌ Failed to create estimate: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ Error creating estimate: {e}")
+        return False
+    
+    # Step 2: Test GET /api/estimates (list all estimates)
+    print("  📋 Step 2: Testing GET /api/estimates...")
+    try:
+        response = requests.get(f"{API_BASE}/estimates", timeout=10)
+        if response.status_code == 200:
+            estimates = response.json()
+            print(f"✅ Retrieved {len(estimates)} estimates")
+            
+            # Verify our created estimate is in the list
+            found_estimate = False
+            for est in estimates:
+                if est["id"] == created_estimate_id:
+                    found_estimate = True
+                    break
+            
+            if found_estimate:
+                print("✅ Created estimate found in list")
+            else:
+                print("❌ Created estimate not found in list")
+                all_passed = False
+        else:
+            print(f"❌ Failed to get estimates: HTTP {response.status_code}")
+            all_passed = False
+    except Exception as e:
+        print(f"❌ Error getting estimates: {e}")
+        all_passed = False
+    
+    # Step 3: Test GET /api/estimates/{id} (get single estimate)
+    print("  🔍 Step 3: Testing GET /api/estimates/{id}...")
+    if created_estimate_id:
+        try:
+            response = requests.get(f"{API_BASE}/estimates/{created_estimate_id}", timeout=10)
+            if response.status_code == 200:
+                estimate = response.json()
+                print(f"✅ Retrieved single estimate: {estimate['estimate_number']}")
+                print(f"   Client: {estimate['client_name']}")
+                print(f"   Items: {len(estimate['items'])}")
+            else:
+                print(f"❌ Failed to get single estimate: HTTP {response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error getting single estimate: {e}")
+            all_passed = False
+    
+    # Step 4: Test PUT /api/estimates/{id} (update estimate)
+    print("  ✏️ Step 4: Testing PUT /api/estimates/{id}...")
+    if created_estimate_id:
+        try:
+            update_data = {
+                "notes": "Updated test estimate notes",
+                "expiry_date": "2024-03-15"
+            }
+            
+            response = requests.put(f"{API_BASE}/estimates/{created_estimate_id}", json=update_data, timeout=10)
+            if response.status_code == 200:
+                updated_estimate = response.json()
+                print(f"✅ Updated estimate successfully")
+                print(f"   New notes: {updated_estimate['notes']}")
+                print(f"   New expiry date: {updated_estimate['expiry_date']}")
+                
+                # Verify the changes
+                if updated_estimate['notes'] == update_data['notes']:
+                    print("✅ Notes updated correctly")
+                else:
+                    print("❌ Notes not updated correctly")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to update estimate: HTTP {response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error updating estimate: {e}")
+            all_passed = False
+    
+    # Step 5: Test DELETE /api/estimates/{id} (delete estimate)
+    print("  🗑️ Step 5: Testing DELETE /api/estimates/{id}...")
+    if created_estimate_id:
+        try:
+            response = requests.delete(f"{API_BASE}/estimates/{created_estimate_id}", timeout=10)
+            if response.status_code == 200:
+                result = response.json()
+                print(f"✅ Deleted estimate successfully")
+                print(f"   Message: {result.get('message', 'Deleted')}")
+                
+                # Verify deletion by trying to get the estimate
+                verify_response = requests.get(f"{API_BASE}/estimates/{created_estimate_id}", timeout=10)
+                if verify_response.status_code == 404:
+                    print("✅ Estimate properly deleted (404 on GET)")
+                else:
+                    print(f"❌ Estimate still exists after deletion: HTTP {verify_response.status_code}")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to delete estimate: HTTP {response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error deleting estimate: {e}")
+            all_passed = False
+    
+    return all_passed
+
+def test_estimate_status_management():
+    """Test Estimate Status Management"""
+    print("\n🔍 Testing Estimate Status Management...")
+    
+    all_passed = True
+    created_estimate_id = None
+    
+    # Step 1: Create a test estimate
+    print("  📝 Step 1: Creating test estimate for status management...")
+    try:
+        # Get client and product
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        
+        if clients_response.status_code != 200 or products_response.status_code != 200:
+            print("❌ Cannot get clients or products for estimate testing")
+            return False
+            
+        clients = clients_response.json()
+        products = products_response.json()
+        
+        if len(clients) == 0 or len(products) == 0:
+            print("❌ Need at least 1 client and 1 product to test estimates")
+            return False
+        
+        # Create estimate
+        estimate_data = {
+            "client_id": clients[0]["id"],
+            "items": [
+                {
+                    "product_id": products[0]["id"],
+                    "product_name": products[0]["name"],
+                    "description": products[0].get("description", ""),
+                    "quantity": 1.0,
+                    "unit_price": products[0]["price"],
+                    "total": products[0]["price"] * 1.0
+                }
+            ],
+            "issue_date": "2024-01-15",
+            "notes": "Test estimate for status management"
+        }
+        
+        response = requests.post(f"{API_BASE}/estimates", json=estimate_data, timeout=10)
+        if response.status_code == 200:
+            estimate = response.json()
+            created_estimate_id = estimate["id"]
+            print(f"✅ Created test estimate: {estimate['estimate_number']}")
+            print(f"   Initial status: {estimate['status']}")
+        else:
+            print(f"❌ Failed to create test estimate: HTTP {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ Error creating test estimate: {e}")
+        return False
+    
+    # Step 2: Test status transitions
+    print("  🔄 Step 2: Testing estimate status transitions...")
+    
+    if created_estimate_id:
+        # Test different status transitions
+        status_transitions = [
+            ("sent", "draft → sent"),
+            ("accepted", "sent → accepted"),
+            ("declined", "accepted → declined"),
+            ("expired", "declined → expired"),
+            ("draft", "expired → draft")
+        ]
+        
+        for status, description in status_transitions:
+            print(f"    🔄 Testing status update: {description}")
+            try:
+                status_data = {"status": status}
+                response = requests.put(
+                    f"{API_BASE}/estimates/{created_estimate_id}/status",
+                    json=status_data,
+                    headers={"Content-Type": "application/json"},
+                    timeout=10
+                )
+                
+                if response.status_code == 200:
+                    result = response.json()
+                    print(f"    ✅ Status update successful: {description}")
+                    print(f"       Response: {result.get('message', 'Status updated')}")
+                    
+                    # Verify the status was actually updated
+                    verify_response = requests.get(f"{API_BASE}/estimates/{created_estimate_id}", timeout=10)
+                    if verify_response.status_code == 200:
+                        updated_estimate = verify_response.json()
+                        actual_status = updated_estimate.get('status')
+                        
+                        if actual_status == status:
+                            print(f"       ✅ Status correctly updated to '{status}'")
+                        else:
+                            print(f"       ❌ CRITICAL: Expected status '{status}' but got '{actual_status}'")
+                            all_passed = False
+                    else:
+                        print(f"       ❌ Failed to verify status update: HTTP {verify_response.status_code}")
+                        all_passed = False
+                        
+                else:
+                    print(f"    ❌ Failed status update {description}: HTTP {response.status_code}")
+                    print(f"       Response: {response.text}")
+                    all_passed = False
+                    
+            except Exception as e:
+                print(f"    ❌ Error updating status {description}: {e}")
+                all_passed = False
+    
+    # Step 3: Test all valid estimate statuses
+    print("  ✅ Step 3: Testing all valid estimate statuses...")
+    
+    if created_estimate_id:
+        valid_statuses = ["draft", "sent", "accepted", "declined", "expired", "converted"]
+        
+        for status in valid_statuses:
+            try:
+                status_data = {"status": status}
+                response = requests.put(
+                    f"{API_BASE}/estimates/{created_estimate_id}/status",
+                    json=status_data,
+                    headers={"Content-Type": "application/json"},
+                    timeout=10
+                )
+                
+                if response.status_code == 200:
+                    # Verify the status
+                    verify_response = requests.get(f"{API_BASE}/estimates/{created_estimate_id}", timeout=10)
+                    if verify_response.status_code == 200:
+                        updated_estimate = verify_response.json()
+                        actual_status = updated_estimate.get('status')
+                        
+                        if actual_status == status:
+                            print(f"    ✅ Status '{status}' update working correctly")
+                        else:
+                            print(f"    ❌ Status '{status}' update failed: got '{actual_status}'")
+                            all_passed = False
+                    else:
+                        print(f"    ❌ Failed to verify status '{status}' update")
+                        all_passed = False
+                else:
+                    print(f"    ❌ Failed to update status to '{status}': HTTP {response.status_code}")
+                    all_passed = False
+                    
+            except Exception as e:
+                print(f"    ❌ Error testing status '{status}': {e}")
+                all_passed = False
+    
+    return all_passed
+
+def test_estimate_to_invoice_conversion():
+    """Test Estimate to Invoice Conversion"""
+    print("\n🔍 Testing Estimate to Invoice Conversion...")
+    
+    all_passed = True
+    created_estimate_id = None
+    converted_invoice_id = None
+    
+    # Step 1: Create a test estimate for conversion
+    print("  📝 Step 1: Creating test estimate for conversion...")
+    try:
+        # Get client and product
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        
+        if clients_response.status_code != 200 or products_response.status_code != 200:
+            print("❌ Cannot get clients or products for estimate testing")
+            return False
+            
+        clients = clients_response.json()
+        products = products_response.json()
+        
+        if len(clients) == 0 or len(products) == 0:
+            print("❌ Need at least 1 client and 1 product to test estimates")
+            return False
+        
+        # Create estimate with multiple items
+        estimate_data = {
+            "client_id": clients[0]["id"],
+            "items": [
+                {
+                    "product_id": products[0]["id"],
+                    "product_name": products[0]["name"],
+                    "description": products[0].get("description", ""),
+                    "quantity": 2.0,
+                    "unit_price": products[0]["price"],
+                    "total": products[0]["price"] * 2.0
+                }
+            ],
+            "issue_date": "2024-01-15",
+            "notes": "Test estimate for conversion to invoice"
+        }
+        
+        if len(products) > 1:
+            estimate_data["items"].append({
+                "product_id": products[1]["id"],
+                "product_name": products[1]["name"],
+                "description": products[1].get("description", ""),
+                "quantity": 1.0,
+                "unit_price": products[1]["price"],
+                "total": products[1]["price"] * 1.0
+            })
+        
+        response = requests.post(f"{API_BASE}/estimates", json=estimate_data, timeout=10)
+        if response.status_code == 200:
+            estimate = response.json()
+            created_estimate_id = estimate["id"]
+            original_total = estimate["total_amount"]
+            print(f"✅ Created test estimate: {estimate['estimate_number']}")
+            print(f"   Status: {estimate['status']}")
+            print(f"   Total: ${original_total:.2f}")
+            print(f"   Items: {len(estimate['items'])}")
+        else:
+            print(f"❌ Failed to create test estimate: HTTP {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ Error creating test estimate: {e}")
+        return False
+    
+    # Step 2: Convert estimate to invoice
+    print("  🔄 Step 2: Converting estimate to invoice...")
+    if created_estimate_id:
+        try:
+            response = requests.post(f"{API_BASE}/estimates/{created_estimate_id}/convert-to-invoice", timeout=10)
+            
+            if response.status_code == 200:
+                invoice = response.json()
+                converted_invoice_id = invoice["id"]
+                print(f"✅ Successfully converted estimate to invoice")
+                print(f"   New invoice number: {invoice['invoice_number']}")
+                print(f"   Invoice status: {invoice['status']}")
+                print(f"   Invoice total: ${invoice['total_amount']:.2f}")
+                
+                # Verify invoice number format (INV-XXXXX)
+                if invoice['invoice_number'].startswith('INV-'):
+                    print("✅ Invoice number format correct (INV-XXXXX)")
+                else:
+                    print(f"❌ Invoice number format incorrect: {invoice['invoice_number']}")
+                    all_passed = False
+                
+                # Verify invoice data matches estimate
+                if abs(invoice['total_amount'] - original_total) < 0.01:
+                    print("✅ Invoice total matches estimate total")
+                else:
+                    print(f"❌ Invoice total mismatch: estimate ${original_total:.2f}, invoice ${invoice['total_amount']:.2f}")
+                    all_passed = False
+                
+                # Verify invoice has same items
+                if len(invoice['items']) == len(estimate_data['items']):
+                    print("✅ Invoice has same number of items as estimate")
+                else:
+                    print(f"❌ Item count mismatch: estimate {len(estimate_data['items'])}, invoice {len(invoice['items'])}")
+                    all_passed = False
+                    
+            else:
+                print(f"❌ Failed to convert estimate to invoice: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error converting estimate to invoice: {e}")
+            all_passed = False
+    
+    # Step 3: Verify estimate status changed to 'converted'
+    print("  ✅ Step 3: Verifying estimate marked as converted...")
+    if created_estimate_id:
+        try:
+            response = requests.get(f"{API_BASE}/estimates/{created_estimate_id}", timeout=10)
+            if response.status_code == 200:
+                updated_estimate = response.json()
+                
+                if updated_estimate['status'] == 'converted':
+                    print("✅ Estimate status correctly updated to 'converted'")
+                else:
+                    print(f"❌ Estimate status not updated: expected 'converted', got '{updated_estimate['status']}'")
+                    all_passed = False
+                
+                # Check if converted_invoice_id is set
+                if updated_estimate.get('converted_invoice_id') == converted_invoice_id:
+                    print("✅ Estimate linked to converted invoice correctly")
+                else:
+                    print(f"❌ Estimate not properly linked to invoice")
+                    all_passed = False
+                    
+            else:
+                print(f"❌ Failed to get updated estimate: HTTP {response.status_code}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error verifying estimate conversion: {e}")
+            all_passed = False
+    
+    # Step 4: Verify invoice was actually created
+    print("  🔍 Step 4: Verifying invoice was created...")
+    if converted_invoice_id:
+        try:
+            response = requests.get(f"{API_BASE}/invoices/{converted_invoice_id}", timeout=10)
+            if response.status_code == 200:
+                invoice = response.json()
+                print(f"✅ Converted invoice exists and accessible")
+                print(f"   Invoice number: {invoice['invoice_number']}")
+                print(f"   Status: {invoice['status']}")
+            else:
+                print(f"❌ Converted invoice not found: HTTP {response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error verifying converted invoice: {e}")
+            all_passed = False
+    
+    # Step 5: Test double conversion prevention
+    print("  🚫 Step 5: Testing double conversion prevention...")
+    if created_estimate_id:
+        try:
+            response = requests.post(f"{API_BASE}/estimates/{created_estimate_id}/convert-to-invoice", timeout=10)
+            
+            if response.status_code == 400:
+                print("✅ Double conversion properly prevented (HTTP 400)")
+                error_msg = response.json().get('detail', '')
+                if 'already been converted' in error_msg:
+                    print("✅ Correct error message for double conversion")
+                else:
+                    print(f"❌ Unexpected error message: {error_msg}")
+                    all_passed = False
+            else:
+                print(f"❌ Double conversion not prevented: HTTP {response.status_code}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error testing double conversion prevention: {e}")
+            all_passed = False
+    
+    return all_passed
+
+def test_estimates_filtering():
+    """Test Estimates Filtering"""
+    print("\n🔍 Testing Estimates Filtering...")
+    
+    all_passed = True
+    created_estimates = []
+    
+    # Step 1: Create multiple test estimates with different statuses and dates
+    print("  📝 Step 1: Creating test estimates for filtering...")
+    try:
+        # Get client and product
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        
+        if clients_response.status_code != 200 or products_response.status_code != 200:
+            print("❌ Cannot get clients or products for estimate testing")
+            return False
+            
+        clients = clients_response.json()
+        products = products_response.json()
+        
+        if len(clients) == 0 or len(products) == 0:
+            print("❌ Need at least 1 client and 1 product to test estimates")
+            return False
+        
+        # Create estimates with different statuses and dates
+        test_estimates = [
+            {
+                "status": "draft",
+                "issue_date": "2024-01-15",
+                "notes": "Draft estimate for filtering test"
+            },
+            {
+                "status": "sent", 
+                "issue_date": "2024-02-15",
+                "notes": "Sent estimate for filtering test"
+            },
+            {
+                "status": "accepted",
+                "issue_date": "2024-03-15", 
+                "notes": "Accepted estimate for filtering test"
+            }
+        ]
+        
+        for i, est_config in enumerate(test_estimates):
+            estimate_data = {
+                "client_id": clients[min(i, len(clients)-1)]["id"],
+                "items": [
+                    {
+                        "product_id": products[0]["id"],
+                        "product_name": products[0]["name"],
+                        "description": products[0].get("description", ""),
+                        "quantity": 1.0,
+                        "unit_price": products[0]["price"],
+                        "total": products[0]["price"] * 1.0
+                    }
+                ],
+                "issue_date": est_config["issue_date"],
+                "notes": est_config["notes"]
+            }
+            
+            # Create estimate
+            response = requests.post(f"{API_BASE}/estimates", json=estimate_data, timeout=10)
+            if response.status_code == 200:
+                estimate = response.json()
+                created_estimates.append(estimate)
+                
+                # Update status if not draft
+                if est_config["status"] != "draft":
+                    status_data = {"status": est_config["status"]}
+                    requests.put(f"{API_BASE}/estimates/{estimate['id']}/status", json=status_data, timeout=10)
+                
+                print(f"✅ Created estimate {i+1}: {estimate['estimate_number']} ({est_config['status']})")
+            else:
+                print(f"❌ Failed to create estimate {i+1}: HTTP {response.status_code}")
+                
+    except Exception as e:
+        print(f"❌ Error creating test estimates: {e}")
+        return False
+    
+    # Step 2: Test status filtering
+    print("  🔍 Step 2: Testing status filtering...")
+    
+    status_tests = [
+        {"status": "draft", "description": "draft estimates only"},
+        {"status": "sent", "description": "sent estimates only"},
+        {"status": "accepted", "description": "accepted estimates only"},
+        {"status": "declined", "description": "declined estimates only"},
+        {"status": "expired", "description": "expired estimates only"},
+        {"status": "converted", "description": "converted estimates only"}
+    ]
+    
+    for test in status_tests:
+        try:
+            params = {"status": test["status"]}
+            response = requests.get(f"{API_BASE}/estimates", params=params, timeout=10)
+            
+            if response.status_code == 200:
+                filtered_estimates = response.json()
+                print(f"✅ Status filter '{test['status']}': Returned {len(filtered_estimates)} estimates")
+                
+                # Verify all returned estimates have the correct status
+                if filtered_estimates:
+                    incorrect_status_count = 0
+                    for estimate in filtered_estimates:
+                        if estimate.get('status') != test['status']:
+                            incorrect_status_count += 1
+                    
+                    if incorrect_status_count == 0:
+                        print(f"   ✅ All {len(filtered_estimates)} estimates have correct status '{test['status']}'")
+                    else:
+                        print(f"   ❌ CRITICAL: {incorrect_status_count} estimates have incorrect status!")
+                        all_passed = False
+                else:
+                    print(f"   ℹ️ No estimates found with status '{test['status']}'")
+                    
+            else:
+                print(f"❌ Status filter '{test['status']}': HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error testing status filter '{test['status']}': {e}")
+            all_passed = False
+    
+    # Step 3: Test date range filtering
+    print("  📅 Step 3: Testing date range filtering...")
+    
+    date_tests = [
+        {
+            "params": {"start_date": "2024-01-01", "end_date": "2024-12-31"},
+            "description": "date range 2024-01-01 to 2024-12-31"
+        },
+        {
+            "params": {"start_date": "2024-02-01"},
+            "description": "start_date 2024-02-01 only"
+        },
+        {
+            "params": {"end_date": "2024-02-28"},
+            "description": "end_date 2024-02-28 only"
+        }
+    ]
+    
+    for test in date_tests:
+        try:
+            response = requests.get(f"{API_BASE}/estimates", params=test["params"], timeout=10)
+            
+            if response.status_code == 200:
+                filtered_estimates = response.json()
+                print(f"✅ Date filter ({test['description']}): Returned {len(filtered_estimates)} estimates")
+                
+                # Verify date filtering logic
+                if filtered_estimates:
+                    start_date = test["params"].get("start_date")
+                    end_date = test["params"].get("end_date")
+                    
+                    date_violations = 0
+                    for estimate in filtered_estimates:
+                        issue_date = estimate.get('issue_date', '')
+                        
+                        # Check start_date constraint
+                        if start_date and issue_date < start_date:
+                            date_violations += 1
+                            
+                        # Check end_date constraint  
+                        if end_date and issue_date > end_date:
+                            date_violations += 1
+                    
+                    if date_violations == 0:
+                        print(f"   ✅ All {len(filtered_estimates)} estimates meet date criteria")
+                    else:
+                        print(f"   ❌ CRITICAL: {date_violations} estimates violate date constraints!")
+                        all_passed = False
+                else:
+                    print(f"   ℹ️ No estimates found in date range")
+                    
+            else:
+                print(f"❌ Date filter ({test['description']}): HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error testing date filter ({test['description']}): {e}")
+            all_passed = False
+    
+    # Step 4: Test client filtering
+    print("  👤 Step 4: Testing client filtering...")
+    if created_estimates:
+        try:
+            # Use the client from the first created estimate
+            test_client_id = created_estimates[0]["client_id"]
+            params = {"client_id": test_client_id}
+            
+            response = requests.get(f"{API_BASE}/estimates", params=params, timeout=10)
+            
+            if response.status_code == 200:
+                filtered_estimates = response.json()
+                print(f"✅ Client filter: Returned {len(filtered_estimates)} estimates")
+                
+                # Verify all returned estimates belong to the correct client
+                if filtered_estimates:
+                    incorrect_client_count = 0
+                    for estimate in filtered_estimates:
+                        if estimate.get('client_id') != test_client_id:
+                            incorrect_client_count += 1
+                    
+                    if incorrect_client_count == 0:
+                        print(f"   ✅ All {len(filtered_estimates)} estimates belong to correct client")
+                    else:
+                        print(f"   ❌ CRITICAL: {incorrect_client_count} estimates belong to wrong client!")
+                        all_passed = False
+                else:
+                    print(f"   ℹ️ No estimates found for client")
+                    
+            else:
+                print(f"❌ Client filter: HTTP {response.status_code}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error testing client filter: {e}")
+            all_passed = False
+    
+    # Step 5: Test combined filters
+    print("  🔄 Step 5: Testing combined filters...")
+    
+    combined_tests = [
+        {
+            "params": {"status": "sent", "start_date": "2024-01-01"},
+            "description": "sent estimates from 2024-01-01"
+        },
+        {
+            "params": {"status": "accepted", "start_date": "2024-01-01", "end_date": "2024-12-31"},
+            "description": "accepted estimates in 2024"
+        }
+    ]
+    
+    for test in combined_tests:
+        try:
+            response = requests.get(f"{API_BASE}/estimates", params=test["params"], timeout=10)
+            
+            if response.status_code == 200:
+                filtered_estimates = response.json()
+                print(f"✅ Combined filter ({test['description']}): Returned {len(filtered_estimates)} estimates")
+                
+                # Verify both status and date constraints
+                if filtered_estimates:
+                    violations = 0
+                    for estimate in filtered_estimates:
+                        # Check status
+                        if "status" in test["params"] and estimate.get('status') != test["params"]["status"]:
+                            violations += 1
+                        
+                        # Check dates
+                        issue_date = estimate.get('issue_date', '')
+                        if "start_date" in test["params"] and issue_date < test["params"]["start_date"]:
+                            violations += 1
+                        if "end_date" in test["params"] and issue_date > test["params"]["end_date"]:
+                            violations += 1
+                    
+                    if violations == 0:
+                        print(f"   ✅ All {len(filtered_estimates)} estimates meet combined criteria")
+                    else:
+                        print(f"   ❌ CRITICAL: {violations} estimates violate combined constraints!")
+                        all_passed = False
+                else:
+                    print(f"   ℹ️ No estimates found matching combined criteria")
+                    
+            else:
+                print(f"❌ Combined filter ({test['description']}): HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error testing combined filter ({test['description']}): {e}")
+            all_passed = False
+    
+    return all_passed
+
+def test_dashboard_estimates_integration():
+    """Test Dashboard Integration for Estimates"""
+    print("\n🔍 Testing Dashboard Estimates Integration...")
+    
+    all_passed = True
+    
+    # Test dashboard stats include estimate statistics
+    print("  📊 Testing dashboard stats include estimates...")
+    try:
+        response = requests.get(f"{API_BASE}/dashboard/stats", timeout=10)
+        
+        if response.status_code == 200:
+            stats = response.json()
+            print(f"✅ Retrieved dashboard statistics")
+            
+            # Check for estimate-related fields
+            estimate_fields = [
+                "total_estimates",
+                "draft_estimates_count", 
+                "draft_estimates_amount",
+                "sent_estimates_count",
+                "sent_estimates_amount", 
+                "accepted_estimates_count",
+                "accepted_estimates_amount",
+                "converted_estimates_count",
+                "expired_estimates_count"
+            ]
+            
+            missing_fields = []
+            for field in estimate_fields:
+                if field not in stats:
+                    missing_fields.append(field)
+                else:
+                    print(f"   ✅ {field}: {stats[field]}")
+            
+            if missing_fields:
+                print(f"❌ Missing estimate fields in dashboard: {missing_fields}")
+                all_passed = False
+            else:
+                print("✅ All estimate statistics fields present in dashboard")
+            
+            # Verify data types and reasonable values
+            numeric_fields = estimate_fields
+            for field in numeric_fields:
+                if field in stats:
+                    value = stats[field]
+                    if isinstance(value, (int, float)) and value >= 0:
+                        print(f"   ✅ {field} has valid numeric value: {value}")
+                    else:
+                        print(f"   ❌ {field} has invalid value: {value}")
+                        all_passed = False
+            
+            # Test logical relationships
+            total_estimates = stats.get("total_estimates", 0)
+            draft_count = stats.get("draft_estimates_count", 0)
+            sent_count = stats.get("sent_estimates_count", 0)
+            accepted_count = stats.get("accepted_estimates_count", 0)
+            converted_count = stats.get("converted_estimates_count", 0)
+            expired_count = stats.get("expired_estimates_count", 0)
+            
+            calculated_total = draft_count + sent_count + accepted_count + converted_count + expired_count
+            
+            print(f"   Total estimates: {total_estimates}")
+            print(f"   Sum of status counts: {calculated_total}")
+            
+            # Note: The totals might not match exactly due to other statuses like 'declined'
+            if calculated_total <= total_estimates:
+                print("✅ Estimate counts are logically consistent")
+            else:
+                print("❌ Estimate counts are inconsistent")
+                all_passed = False
+                
+        else:
+            print(f"❌ Failed to get dashboard stats: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing dashboard integration: {e}")
+        all_passed = False
+    
+    return all_passed
+
 def main():
     """Run all backend tests"""
-    print("🚀 Starting Swift Invoice Backend Tests - Focus on Reported Issues")
-    print("=" * 70)
+    print("🚀 Starting Swift Invoice Backend Tests - Focus on NEW ESTIMATES FUNCTIONALITY")
+    print("=" * 80)
     
     test_results = []
     
@@ -916,15 +1782,26 @@ def main():
     # Test 5: Additional endpoints
     test_results.append(("Additional Endpoints", test_additional_endpoints()))
     
-    # NEW TESTS FOR REPORTED ISSUES
+    # PREVIOUS TESTS FOR REPORTED ISSUES
     print("\n" + "🔥" * 70)
-    print("TESTING REPORTED ISSUES")
+    print("TESTING PREVIOUS REPORTED ISSUES")
     print("🔥" * 70)
     
     # SPECIFIC TESTS FOR THE THREE REPORTED FIXES
     test_results.append(("Product Group Price Synchronization Fix", test_product_group_price_synchronization()))
     test_results.append(("Invoice Date and Status Filtering", test_invoice_date_and_status_filtering()))
     test_results.append(("Invoice Status Update Fix", test_invoice_status_update_fix()))
+    
+    # NEW ESTIMATES FUNCTIONALITY TESTS
+    print("\n" + "🆕" * 70)
+    print("TESTING NEW ESTIMATES FUNCTIONALITY")
+    print("🆕" * 70)
+    
+    test_results.append(("Estimates CRUD Operations", test_estimates_crud_operations()))
+    test_results.append(("Estimate Status Management", test_estimate_status_management()))
+    test_results.append(("Estimate to Invoice Conversion", test_estimate_to_invoice_conversion()))
+    test_results.append(("Estimates Filtering", test_estimates_filtering()))
+    test_results.append(("Dashboard Estimates Integration", test_dashboard_estimates_integration()))
     
     # Summary
     print("\n" + "=" * 70)
