@@ -198,20 +198,27 @@ const ProductsPage = () => {
   });
 
   const downloadTemplate = async () => {
+    console.log('downloadTemplate called, API:', API);
     try {
-      const response = await fetch(`${API}/templates/products`);
+      const url = `${API}/templates/products`;
+      console.log('Fetching:', url);
+      const response = await fetch(url);
+      console.log('Response status:', response.status);
       if (response.ok) {
         const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
+        console.log('Blob size:', blob.size);
+        const downloadUrl = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'product_template.xlsx';
+        a.style.display = 'none';
+        a.href = downloadUrl;
+        a.download = 'products_template.xlsx';
         document.body.appendChild(a);
         a.click();
-        window.URL.revokeObjectURL(url);
+        window.URL.revokeObjectURL(downloadUrl);
         document.body.removeChild(a);
         toast.success('Template downloaded successfully');
       } else {
+        console.error('Response not ok:', response.status, response.statusText);
         toast.error('Failed to download template');
       }
     } catch (error) {
