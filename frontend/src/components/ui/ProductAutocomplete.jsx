@@ -65,10 +65,11 @@ const ProductAutocomplete = ({
       onSelect?.(product);
       setOpen(false);
     } else {
-      // For input mode, just fill in the name
-      setSearchValue(product.name);
-      onChange?.(product.name);
+      // For input mode, clear the search and close dropdown after selection
+      setSearchValue("");
+      onChange?.("");
       onSelect?.(product);
+      setOpen(false);
     }
   };
 
