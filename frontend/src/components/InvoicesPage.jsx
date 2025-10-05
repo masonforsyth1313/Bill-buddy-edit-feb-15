@@ -24,6 +24,36 @@ const InvoicesPage = () => {
     fetchInvoices();
   }, [statusFilter, startDate, endDate]);
 
+  const downloadIncomeTemplate = async () => {
+    console.log('downloadIncomeTemplate called, API:', API);
+    try {
+      const url = `${API}/templates/income`;
+      console.log('Fetching:', url);
+      const response = await fetch(url);
+      console.log('Response status:', response.status);
+      if (response.ok) {
+        const blob = await response.blob();
+        console.log('Blob size:', blob.size);
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = downloadUrl;
+        a.download = 'income_template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(downloadUrl);
+        document.body.removeChild(a);
+        toast.success('Income template downloaded successfully');
+      } else {
+        console.error('Response not ok:', response.status, response.statusText);
+        toast.error('Failed to download income template');
+      }
+    } catch (error) {
+      console.error('Error downloading income template:', error);
+      toast.error('Error downloading income template');
+    }
+  };
+
   const fetchInvoices = async () => {
     try {
       // Build query parameters
