@@ -110,7 +110,10 @@ const ProductAutocomplete = ({
         
         {/* Dropdown positioned absolutely below the input */}
         {open && searchValue.length > 1 && (
-          <div className="absolute top-full left-0 right-0 z-50 mt-1 rounded-md border bg-popover shadow-md">
+          <div 
+            className="absolute top-full left-0 right-0 z-50 mt-1 rounded-md border bg-popover shadow-md"
+            onMouseDown={(e) => e.preventDefault()} // Prevent input blur when clicking dropdown
+          >
             <Command>
               <CommandList>
                 {loading ? (
