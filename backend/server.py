@@ -1277,9 +1277,9 @@ async def update_estimate(estimate_id: str, estimate_data: EstimateUpdate):
     if estimate_data.items is not None:
         update_data["items"] = [item.dict() for item in estimate_data.items]
     if estimate_data.issue_date is not None:
-        update_data["issue_date"] = estimate_data.issue_date
+        update_data["issue_date"] = estimate_data.issue_date.isoformat() if hasattr(estimate_data.issue_date, 'isoformat') else str(estimate_data.issue_date)
     if estimate_data.expiry_date is not None:
-        update_data["expiry_date"] = estimate_data.expiry_date
+        update_data["expiry_date"] = estimate_data.expiry_date.isoformat() if hasattr(estimate_data.expiry_date, 'isoformat') else str(estimate_data.expiry_date)
     if estimate_data.notes is not None:
         update_data["notes"] = estimate_data.notes
     if estimate_data.status is not None:
