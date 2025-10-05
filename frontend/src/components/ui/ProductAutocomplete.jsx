@@ -174,7 +174,7 @@ const ProductAutocomplete = ({
                           <span className="flex-1 truncate">{getProductDisplayName(product)}</span>
                         </div>
                         <div className="text-right text-xs text-muted-foreground">
-                          ${product.price.toFixed(2)}
+                          ${getProductPrice(product).toFixed(2)}
                         </div>
                       </CommandItem>
                     ))}
