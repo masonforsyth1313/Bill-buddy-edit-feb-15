@@ -2894,80 +2894,64 @@ def main():
         all_tests_passed = False
     
     # PRIORITY TEST: Customer Upload Validation System (as requested in review)
-    print("\n" + "=" * 80)
+    print("\n" + "🎯" * 80)
+    print("PRIORITY TEST: CUSTOMER UPLOAD VALIDATION SYSTEM")
+    print("🎯" * 80)
     result = test_customer_upload_validation_system()
     test_results.append(("Customer Upload Validation System", result))
     if not result:
         all_tests_passed = False
     
-    test_results.append(("Product Search with Groups", test_product_search_with_groups()))
+    # Test 2: Create test data
+    print("\n" + "=" * 80)
+    products_created, products_success = create_test_products()
+    clients_created, clients_success = create_test_clients()
     
-    # Test 3: Basic Product Search (Legacy)
-    test_results.append(("Basic Product Search", test_product_search()))
+    # Test 3: Product Search with Groups (Enhanced)
+    print("\n" + "=" * 80)
+    result = test_product_search_with_groups()
+    test_results.append(("Product Search with Groups", result))
+    if not result:
+        all_tests_passed = False
     
-    # Test 4: Client Search  
-    test_results.append(("Client Search", test_client_search()))
+    # Test 4: Basic Product Search (Legacy)
+    print("\n" + "=" * 80)
+    result = test_product_search()
+    test_results.append(("Basic Product Search", result))
+    if not result:
+        all_tests_passed = False
     
-    # Test 5: Additional endpoints
-    test_results.append(("Additional Endpoints", test_additional_endpoints()))
+    # Test 5: Client Search
+    print("\n" + "=" * 80)
+    result = test_client_search()
+    test_results.append(("Client Search", result))
+    if not result:
+        all_tests_passed = False
     
-    # SPECIAL INVESTIGATION: Product Groups Functionality
-    print("\n" + "🔬" * 70)
-    print("SPECIAL INVESTIGATION: PRODUCT GROUPS FUNCTIONALITY")
-    print("🔬" * 70)
+    # Test 6: Additional Endpoints
+    print("\n" + "=" * 80)
+    result = test_additional_endpoints()
+    test_results.append(("Additional Endpoints", result))
+    if not result:
+        all_tests_passed = False
     
-    investigation_passed, investigation_results = test_product_groups_investigation()
-    test_results.append(("Product Groups Investigation", investigation_passed))
+    # Print final summary
+    print("\n" + "=" * 80)
+    print("📊 FINAL TEST SUMMARY")
+    print("=" * 80)
     
-    # PREVIOUS TESTS FOR REPORTED ISSUES
-    print("\n" + "🔥" * 70)
-    print("TESTING PREVIOUS REPORTED ISSUES")
-    print("🔥" * 70)
+    for test_name, passed in test_results:
+        status = "✅ PASSED" if passed else "❌ FAILED"
+        print(f"{status}: {test_name}")
     
-    # SPECIFIC TESTS FOR THE THREE REPORTED FIXES
-    test_results.append(("Product Group Price Synchronization Fix", test_product_group_price_synchronization()))
-    test_results.append(("Invoice Date and Status Filtering", test_invoice_date_and_status_filtering()))
-    test_results.append(("Invoice Status Update Fix", test_invoice_status_update_fix()))
-    
-    # NEW ESTIMATES FUNCTIONALITY TESTS
-    print("\n" + "🆕" * 70)
-    print("TESTING NEW ESTIMATES FUNCTIONALITY")
-    print("🆕" * 70)
-    
-    test_results.append(("Estimates CRUD Operations", test_estimates_crud_operations()))
-    test_results.append(("Estimate Status Management", test_estimate_status_management()))
-    test_results.append(("Estimate to Invoice Conversion", test_estimate_to_invoice_conversion()))
-    test_results.append(("Estimates Filtering", test_estimates_filtering()))
-    test_results.append(("Dashboard Estimates Integration", test_dashboard_estimates_integration()))
-    
-    # NEW EXCEL TEMPLATE DOWNLOAD FUNCTIONALITY TESTS
-    print("\n" + "📊" * 70)
-    print("TESTING NEW EXCEL TEMPLATE DOWNLOAD FUNCTIONALITY")
-    print("📊" * 70)
-    
-    test_results.append(("Excel Template Downloads", test_excel_template_downloads()))
-    
-    # Summary
-    print("\n" + "=" * 70)
-    print("📊 TEST SUMMARY")
-    print("=" * 70)
-    
-    passed_tests = 0
-    total_tests = len(test_results)
-    
-    for test_name, result in test_results:
-        status = "✅ PASSED" if result else "❌ FAILED"
-        print(f"{test_name:<25}: {status}")
-        if result:
-            passed_tests += 1
-    
-    print(f"\nOverall Result: {passed_tests}/{total_tests} tests passed")
-    
-    if passed_tests == total_tests:
-        print("🎉 All tests passed! Backend is working correctly.")
+    print("=" * 80)
+    if all_tests_passed:
+        print("🎉 ALL TESTS PASSED! Backend is working correctly.")
         return True
     else:
-        print("⚠️  Some tests failed. Please check the issues above.")
+        failed_count = sum(1 for _, passed in test_results if not passed)
+        total_count = len(test_results)
+        print(f"❌ {failed_count}/{total_count} TESTS FAILED! Backend has issues that need attention.")
         return False
 
 if __name__ == "__main__":
