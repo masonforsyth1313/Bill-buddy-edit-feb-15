@@ -67,6 +67,18 @@ const Navbar = () => {
               </Link>
               
               <Link 
+                to="/estimates" 
+                className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  isActive('/estimates') 
+                    ? 'bg-blue-100 text-blue-700' 
+                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+                }`}
+              >
+                <Calculator className="h-4 w-4" />
+                <span>Estimates</span>
+              </Link>
+              
+              <Link 
                 to="/invoices" 
                 className={`flex items-center space-x-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                   isActive('/invoices') 
