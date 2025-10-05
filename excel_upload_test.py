@@ -303,11 +303,13 @@ def test_customers_upload_validation():
     # Test 5: Empty rows (should be ignored)
     print("  📝 Test 5: Empty rows handling...")
     try:
+        # Generate unique emails to avoid conflicts
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         mixed_data = [
             {
                 "First Name": "John",
                 "Last Name": "Smith", 
-                "Email": "john@example.com"
+                "Email": f"john.{timestamp}@example.com"
             },
             {
                 "First Name": "",
@@ -317,7 +319,7 @@ def test_customers_upload_validation():
             {
                 "First Name": "Jane",
                 "Last Name": "Doe",
-                "Email": "jane@example.com"
+                "Email": f"jane.{timestamp}@example.com"
             }
         ]
         
