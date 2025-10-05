@@ -547,11 +547,12 @@ frontend:
 
 test_plan:
   current_focus:
+    - "Enhanced Excel Upload Validation - FULLY TESTED AND WORKING ✅"
+    - "All 5 test areas from review request completed successfully"
+    - "Template downloads align perfectly with upload validation requirements"
+    - "Customers and products upload validation working with comprehensive error handling"
+    - "Response formats provide clear user feedback with actionable guidance"
     - "Excel Template Downloads Frontend Integration - FULLY FIXED AND WORKING ✅"
-    - "All header download buttons now use downloadTemplate() functions instead of window.open()"
-    - "Console logging, network requests, and actual file downloads all working perfectly"
-    - "Backend APIs confirmed working (HTTP 200, proper blob sizes, correct Excel format)"
-    - "Template download functionality completely resolved and production-ready"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
