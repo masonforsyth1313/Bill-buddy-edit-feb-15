@@ -1699,6 +1699,7 @@ def test_dashboard_estimates_integration():
                 "accepted_estimates_count",
                 "accepted_estimates_amount",
                 "converted_estimates_count",
+                "declined_estimates_count",
                 "expired_estimates_count"
             ]
             
