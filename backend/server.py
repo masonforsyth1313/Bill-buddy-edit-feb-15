@@ -393,26 +393,32 @@ async def upload_clients_excel(file: UploadFile = File(...)):
                 validation_errors.append(f"Row {row_num}: Client with email '{email}' already exists")
                 continue
             
+            # Parse name into first and last name
+            name_parts = name.split()
+            first_name = name_parts[0] if name_parts else ""
+            last_name = " ".join(name_parts[1:]) if len(name_parts) > 1 else ""
+            
             # Build client data
             client_data = {
                 "first_name": first_name,
                 "last_name": last_name,
+                "display_name": name,  # Store full name as display name
                 "email": email
             }
             
-            # Handle optional columns with validation
-            if 'Business' in df.columns and pd.notna(row['Business']):
-                business = str(row['Business']).strip()
-                if business:
-                    client_data["business_name"] = business
+            # Handle optional columns with validation using new column names
+            if 'Company name' in df.columns and pd.notna(row['Company name']):
+                company = str(row['Company name']).strip()
+                if company:
+                    client_data["business_name"] = company
             
             if 'Phone' in df.columns and pd.notna(row['Phone']):
                 phone = str(row['Phone']).strip()
                 if phone:
                     client_data["phone"] = phone
             
-            if 'Address' in df.columns and pd.notna(row['Address']):
-                address = str(row['Address']).strip()
+            if 'Street Address' in df.columns and pd.notna(row['Street Address']):
+                address = str(row['Street Address']).strip()
                 if address:
                     client_data["address"] = address
                 
