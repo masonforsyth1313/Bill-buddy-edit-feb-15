@@ -472,12 +472,26 @@ metadata:
   test_sequence: 1
   run_ui: false
 
+frontend:
+  - task: "Product Groups Integration in Invoice Creation"
+    implemented: true
+    working: false
+    file: "frontend/src/components/CreateInvoicePage.jsx, frontend/src/components/ui/ProductAutocomplete.jsx"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: false
+          agent: "testing"
+          comment: "❌ CRITICAL ISSUE: Product Groups Integration in Invoice Creation is NOT WORKING. Comprehensive testing revealed that product groups are completely missing from the product search functionality. The /api/products/search endpoint only returns individual products from the 'products' collection but does NOT include product groups from the 'product_groups' collection. Frontend ProductAutocomplete component is working correctly, but backend is not providing product groups in search results. Key findings: 1) Product search dropdown appears and works for individual products, 2) No product groups appear in any search queries ('group', 'office', 'basic', etc.), 3) Backend /api/product-groups endpoint has 9+ product groups available, 4) Backend /api/products/search endpoint completely ignores product groups, 5) Frontend code has proper handling for product groups (group_name, items array, badges, toast messages), 6) The integration is broken at the API level - search results need to include both individual products AND product groups. This contradicts previous investigation claims that 'Product groups DO appear in regular /api/products/search results' - this is factually incorrect."
+
 test_plan:
   current_focus:
-    - "Product Groups Investigation completed successfully"
-    - "Comprehensive analysis of product groups functionality and invoice integration potential completed"
-    - "All investigation areas covered: Endpoints, Data Structure, Search Integration, Invoice Compatibility, Expected Behavior"
-  stuck_tasks: []
+    - "Product Groups Integration in Invoice Creation - CRITICAL ISSUE FOUND"
+    - "Backend /api/products/search endpoint needs to include product groups alongside individual products"
+    - "Frontend ProductAutocomplete component is ready but backend search is incomplete"
+  stuck_tasks:
+    - "Product Groups Integration in Invoice Creation"
   test_all: false
   test_priority: "high_first"
 
