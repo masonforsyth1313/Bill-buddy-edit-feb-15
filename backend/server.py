@@ -1634,9 +1634,9 @@ async def generate_customers_template():
             "Instructions": [
                 "REQUIRED FIELDS (must be filled for each row):",
                 "- Name: Customer's full name (e.g., 'John Smith')",
-                "- Email: Valid email address",
                 "",
                 "OPTIONAL FIELDS:",
+                "- Email: Valid email address (recommended but not required)",
                 "- Company name: Business/company name",
                 "- Phone: Contact phone number",
                 "- Street Address: Street address",
@@ -1647,9 +1647,10 @@ async def generate_customers_template():
                 "",
                 "NOTES:",
                 "- Empty rows will be skipped",
-                "- Invalid emails will cause upload to fail",
+                "- Only Name is required - all other fields are optional",
+                "- If email is provided, it must be valid format",
                 "- Name will be automatically split into first/last name",
-                "- Fill at least Name and Email for each customer"
+                "- Fill at least Name for each customer"
             ]
         })
         instructions.to_excel(writer, sheet_name='Instructions', index=False)
