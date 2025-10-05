@@ -199,7 +199,7 @@ const ProductsPage = () => {
 
   const downloadTemplate = async () => {
     try {
-      const response = await fetch(`${API}/products/template`);
+      const response = await fetch(`${API}/templates/products`);
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
