@@ -24,6 +24,15 @@ const CreateInvoicePage = () => {
   const { id } = useParams(); // For editing existing invoices
   const isEditing = Boolean(id);
   
+  // Helper function to calculate due date (Net 30 days)
+  const calculateDueDate = (issueDate) => {
+    if (!issueDate) return '';
+    const issue = new Date(issueDate);
+    const due = new Date(issue);
+    due.setDate(due.getDate() + 30);
+    return due.toISOString().split('T')[0];
+  };
+  
   const [clients, setClients] = useState([]);
   const [taxSettings, setTaxSettings] = useState([]);
   const [invoiceSettings, setInvoiceSettings] = useState(null);
