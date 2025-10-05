@@ -138,11 +138,11 @@ const ClientsPage = () => {
     );
   }, [clients, activeLetter]);
 
-  // Group clients alphabetically
+  // Group clients alphabetically by FIRST NAME
   const groupedClients = useMemo(() => {
     const groups = {};
     filteredClients.forEach(client => {
-      const firstLetter = client.last_name.charAt(0).toUpperCase();
+      const firstLetter = (client.first_name || client.display_name || 'Unknown').charAt(0).toUpperCase();
       if (!groups[firstLetter]) {
         groups[firstLetter] = [];
       }
