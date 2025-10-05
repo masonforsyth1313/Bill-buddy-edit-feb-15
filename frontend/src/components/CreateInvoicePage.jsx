@@ -41,7 +41,7 @@ const CreateInvoicePage = () => {
   const [formData, setFormData] = useState({
     client_id: '',
     issue_date: new Date().toISOString().split('T')[0],
-    due_date: '',
+    due_date: calculateDueDate(new Date().toISOString().split('T')[0]),
     notes: '',
     tax_breakdown: {
       gst_rate: 5.0,
