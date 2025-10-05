@@ -152,12 +152,21 @@ const InvoicesPage = () => {
     <div className="space-y-6" data-testid="invoices-page">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold text-gray-900">Invoices</h1>
-        <Button asChild data-testid="create-invoice-btn">
-          <Link to="/invoices/create">
-            <Plus className="h-4 w-4 mr-2" />
-            Create Invoice
-          </Link>
-        </Button>
+        <div className="flex space-x-2">
+          <Button 
+            variant="outline" 
+            onClick={() => window.open(`${API}/templates/income`, '_blank')}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download Income Template
+          </Button>
+          <Button asChild data-testid="create-invoice-btn">
+            <Link to="/invoices/create">
+              <Plus className="h-4 w-4 mr-2" />
+              Create Invoice
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
