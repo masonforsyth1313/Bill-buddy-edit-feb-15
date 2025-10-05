@@ -2877,26 +2877,28 @@ def test_customer_upload_validation_system():
     return all_passed
 
 def main():
-    """Run all backend tests"""
-    print("🚀 Starting Swift Invoice Backend Tests - PRODUCT SEARCH WITH GROUPS")
+    """Main test execution"""
+    print("🚀 Starting Swift Invoice Backend Testing...")
+    print(f"📍 Backend URL: {BACKEND_URL}")
+    print(f"📍 API Base: {API_BASE}")
     print("=" * 80)
     
+    # Track overall results
+    all_tests_passed = True
     test_results = []
     
-    # Test 1: API Health
-    test_results.append(("API Health", test_api_health()))
+    # Test 1: API Health Check
+    result = test_api_health()
+    test_results.append(("API Health Check", result))
+    if not result:
+        all_tests_passed = False
     
-    # Test 2: Create test data
-    products_created, products_success = create_test_products()
-    test_results.append(("Product Creation", products_success))
-    
-    clients_created, clients_success = create_test_clients()
-    test_results.append(("Client Creation", clients_success))
-    
-    # PRIORITY TEST: Product Search with Groups (NEW)
-    print("\n" + "🎯" * 70)
-    print("PRIORITY TEST: PRODUCT SEARCH WITH GROUPS")
-    print("🎯" * 70)
+    # PRIORITY TEST: Customer Upload Validation System (as requested in review)
+    print("\n" + "=" * 80)
+    result = test_customer_upload_validation_system()
+    test_results.append(("Customer Upload Validation System", result))
+    if not result:
+        all_tests_passed = False
     
     test_results.append(("Product Search with Groups", test_product_search_with_groups()))
     
