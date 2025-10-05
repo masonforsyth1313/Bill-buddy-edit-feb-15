@@ -309,7 +309,7 @@ async def create_client(client: ClientCreate):
 
 @api_router.get("/clients", response_model=List[Client])
 async def get_clients():
-    clients = await db.clients.find().to_list(1000)
+    clients = await db.clients.find().sort([("first_name", 1), ("last_name", 1)]).to_list(1000)
     return [Client(**client) for client in clients]
 
 @api_router.get("/clients/{client_id}", response_model=Client)
