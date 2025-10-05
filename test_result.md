@@ -532,11 +532,11 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Excel Template Downloads Frontend Integration - CRITICAL ISSUE FOUND ❌"
-    - "Download Template button onClick handlers are not working"
-    - "Backend APIs working perfectly, issue is frontend JavaScript event handling"
-    - "Users can see buttons but clicking them does nothing"
-    - "Main agent needs to fix onClick handlers for all Download Template buttons"
+    - "Excel Template Downloads Frontend Integration - ROOT CAUSE IDENTIFIED ❌"
+    - "Header download buttons using window.open() method are broken - show console logs but no network requests"
+    - "Dialog download buttons using downloadTemplate() function work perfectly"
+    - "Backend APIs confirmed working (HTTP 200, proper blob sizes)"
+    - "Fix needed: Replace window.open() with downloadTemplate() function in header buttons"
   stuck_tasks:
     - "Excel Template Downloads Frontend Integration"
   test_all: false
