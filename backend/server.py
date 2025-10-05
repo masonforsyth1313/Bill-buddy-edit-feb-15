@@ -1630,14 +1630,13 @@ async def generate_customers_template():
         instructions = pd.DataFrame({
             "Instructions": [
                 "REQUIRED FIELDS (must be filled for each row):",
-                "- First Name: Customer's first name",
-                "- Last Name: Customer's last name", 
+                "- Name: Customer's full name (e.g., 'John Smith')",
                 "- Email: Valid email address",
                 "",
                 "OPTIONAL FIELDS:",
-                "- Business: Company/business name",
+                "- Company name: Business/company name",
                 "- Phone: Contact phone number",
-                "- Address: Street address",
+                "- Street Address: Street address",
                 "- City: City name",
                 "- Province: Province/State",
                 "- Country: Country name",
@@ -1646,7 +1645,8 @@ async def generate_customers_template():
                 "NOTES:",
                 "- Empty rows will be skipped",
                 "- Invalid emails will cause upload to fail",
-                "- Fill at least the required fields for each customer"
+                "- Name will be automatically split into first/last name",
+                "- Fill at least Name and Email for each customer"
             ]
         })
         instructions.to_excel(writer, sheet_name='Instructions', index=False)
