@@ -1434,13 +1434,13 @@ async def get_dashboard_stats():
     converted_estimates = await db.estimates.find({"status": "converted"}).to_list(1000)
     converted_estimates_count = len(converted_estimates)
     
-    # Check for expired estimates
-    today = datetime.utcnow().date().isoformat()
-    expired_estimates = await db.estimates.find({
-        "status": {"$in": ["sent", "draft"]},
-        "expiry_date": {"$lt": today}
-    }).to_list(1000)
+    # Get estimates with explicit expired status
+    expired_estimates = await db.estimates.find({"status": "expired"}).to_list(1000)
     expired_estimates_count = len(expired_estimates)
+    
+    # Get declined estimates
+    declined_estimates = await db.estimates.find({"status": "declined"}).to_list(1000)
+    declined_estimates_count = len(declined_estimates)
     
     return {
         "total_invoices": total_invoices,
