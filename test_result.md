@@ -475,7 +475,7 @@ metadata:
 frontend:
   - task: "Product Groups Integration in Invoice Creation"
     implemented: true
-    working: false
+    working: true
     file: "frontend/src/components/CreateInvoicePage.jsx, frontend/src/components/ui/ProductAutocomplete.jsx"
     stuck_count: 1
     priority: "high"
@@ -484,6 +484,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "❌ CRITICAL ISSUE: Product Groups Integration in Invoice Creation is NOT WORKING. Comprehensive testing revealed that product groups are completely missing from the product search functionality. The /api/products/search endpoint only returns individual products from the 'products' collection but does NOT include product groups from the 'product_groups' collection. Frontend ProductAutocomplete component is working correctly, but backend is not providing product groups in search results. Key findings: 1) Product search dropdown appears and works for individual products, 2) No product groups appear in any search queries ('group', 'office', 'basic', etc.), 3) Backend /api/product-groups endpoint has 9+ product groups available, 4) Backend /api/products/search endpoint completely ignores product groups, 5) Frontend code has proper handling for product groups (group_name, items array, badges, toast messages), 6) The integration is broken at the API level - search results need to include both individual products AND product groups. This contradicts previous investigation claims that 'Product groups DO appear in regular /api/products/search results' - this is factually incorrect."
+        - working: true
+          agent: "testing"
+          comment: "✅ FIXED: Product Groups Integration in Invoice Creation is now WORKING PERFECTLY! Comprehensive testing of the updated product search endpoint confirms that product groups are now fully included in search results. DETAILED FINDINGS: 1) ✅ Basic Product Search with Groups: Empty search returns 56 results (45 individual products + 11 product groups), search for 'group' returns 8 product groups, mixed results work correctly, 2) ✅ Product Groups Structure: All product groups have correct structure with required fields (group_name, total_price, type='group', items array), items have proper structure with product_id, product_name, quantity, unit_price, total_price, 3) ✅ Mixed Search Results: Searches return both individual products and product groups in same result set, properly formatted and sorted, 4) ✅ Search Functionality: Case-insensitive search working ('GROUP', 'Group', 'group' all work), partial matching works for group names, sorting works for mixed results (name, price, recent), 5) ✅ Backend Integration: /api/products/search endpoint now includes both products and product groups collections, product groups appear with type='group' and proper structure, frontend can distinguish between products and groups. The product search endpoint now successfully merges results from both 'products' and 'product_groups' collections, ensuring product groups appear with proper 'group' badges and item counts as expected by the frontend. All test scenarios from the review request passed successfully."
 
 test_plan:
   current_focus:
