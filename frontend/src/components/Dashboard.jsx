@@ -18,7 +18,17 @@ const Dashboard = () => {
     overdue_amount: 0,
     paid_invoices_count: 0,
     pending_invoices_count: 0,
-    overdue_invoices_count: 0
+    overdue_invoices_count: 0,
+    // Estimate statistics
+    total_estimates: 0,
+    draft_estimates_count: 0,
+    draft_estimates_amount: 0,
+    sent_estimates_count: 0,
+    sent_estimates_amount: 0,
+    accepted_estimates_count: 0,
+    accepted_estimates_amount: 0,
+    converted_estimates_count: 0,
+    expired_estimates_count: 0
   });
   const [loading, setLoading] = useState(true);
 
