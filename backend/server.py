@@ -1514,13 +1514,14 @@ async def generate_products_template():
     import pandas as pd
     from fastapi.responses import StreamingResponse
     
-    # Create template with proper headers based on your uploaded template
+    # Create template matching the upload validation structure
     template_data = {
-        "Product Name": ["Example Product"],
-        "Description": ["Product description here"],
-        "Cost": [25.00],
-        "Type": ["product"],  # product or service
-        "Unit": ["pcs"]
+        "Part Name": ["Widget A", "Service B"],
+        "Description": ["High-quality widget", "Professional consulting"],
+        "Cost": [25.00, 75.00],
+        "Tax Code": ["GST", "GST"],
+        "Type": ["product", "service"],
+        "Unit": ["pcs", "hour"]
     }
     
     df = pd.DataFrame(template_data)
@@ -1531,6 +1532,28 @@ async def generate_products_template():
     # Write to Excel
     with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
         df.to_excel(writer, sheet_name='Products', index=False)
+        
+        # Add instructions sheet
+        instructions = pd.DataFrame({
+            "Instructions": [
+                "REQUIRED FIELDS (must be filled for each row):",
+                "- Part Name: Product or service name",
+                "- Cost: Price (numeric value, e.g., 25.00)",
+                "- Tax Code: Tax code (e.g., GST, PST, EXEMPT)",
+                "",
+                "OPTIONAL FIELDS:",
+                "- Description: Product/service description",
+                "- Type: 'product' or 'service' (default: product)",
+                "- Unit: Unit of measure (e.g., pcs, hour, kg)",
+                "",
+                "NOTES:",
+                "- Cost must be a valid number",
+                "- Type must be either 'product' or 'service'",
+                "- Empty rows will be skipped",
+                "- Fill at least the required fields for each item"
+            ]
+        })
+        instructions.to_excel(writer, sheet_name='Instructions', index=False)
     
     excel_buffer.seek(0)
     
