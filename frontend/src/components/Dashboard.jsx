@@ -199,6 +199,107 @@ const Dashboard = () => {
         </Card>
       </div>
 
+      {/* Estimates Overview */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-semibold text-gray-900">Estimates</h2>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/estimates">View All Estimates</Link>
+          </Button>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <Card className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium opacity-90">Total Estimates</CardTitle>
+              <Calculator className="h-4 w-4 opacity-90" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.total_estimates}</div>
+              <p className="text-xs opacity-90">
+                {stats.accepted_estimates_count} accepted, {stats.sent_estimates_count} sent
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-blue-600">Pending Estimates</CardTitle>
+              <Clock className="h-4 w-4 text-blue-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-blue-600">{formatCurrency(stats.sent_estimates_amount)}</div>
+              <p className="text-xs text-gray-600">
+                {stats.sent_estimates_count} sent estimates awaiting response
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-green-600">Accepted Estimates</CardTitle>
+              <CheckCircle className="h-4 w-4 text-green-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-600">{formatCurrency(stats.accepted_estimates_amount)}</div>
+              <p className="text-xs text-gray-600">
+                {stats.accepted_estimates_count} estimates ready for invoicing
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-orange-600">Conversion Rate</CardTitle>
+              <TrendingUp className="h-4 w-4 text-orange-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-orange-600">
+                {stats.total_estimates > 0 ? Math.round((stats.converted_estimates_count / stats.total_estimates) * 100) : 0}%
+              </div>
+              <p className="text-xs text-gray-600">
+                {stats.converted_estimates_count} estimates converted to invoices
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Estimates Status Cards */}
+        {(stats.draft_estimates_count > 0 || stats.expired_estimates_count > 0) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {stats.draft_estimates_count > 0 && (
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-gray-600">Draft Estimates</CardTitle>
+                  <FileText className="h-4 w-4 text-gray-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-gray-600">{formatCurrency(stats.draft_estimates_amount)}</div>
+                  <p className="text-xs text-gray-600">
+                    {stats.draft_estimates_count} draft estimates worth completing
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
+            {stats.expired_estimates_count > 0 && (
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-red-600">Expired Estimates</CardTitle>
+                  <AlertTriangle className="h-4 w-4 text-red-600" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-red-600">{stats.expired_estimates_count}</div>
+                  <p className="text-xs text-gray-600">
+                    Estimates that need attention or renewal
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+      </div>
+
       {/* Quick Actions */}
       <Card>
         <CardHeader>
