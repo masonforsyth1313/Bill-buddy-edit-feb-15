@@ -453,7 +453,7 @@ async def upload_clients_excel(file: UploadFile = File(...)):
             # No clients created, all had errors
             raise HTTPException(
                 status_code=400, 
-                detail=f"No clients could be imported due to validation errors:\n" + "\n".join(validation_errors)
+                detail="No clients could be imported due to validation errors:\n" + "\n".join(validation_errors)
             )
         elif validation_errors:
             # Some clients created, some had errors
@@ -763,7 +763,7 @@ async def upload_products_excel(file: UploadFile = File(...)):
             # No products created, all had errors
             raise HTTPException(
                 status_code=400, 
-                detail=f"No products could be imported due to validation errors:\n" + "\n".join(validation_errors)
+                detail="No products could be imported due to validation errors:\n" + "\n".join(validation_errors)
             )
         elif validation_errors:
             # Some products created, some had errors
@@ -855,7 +855,7 @@ async def update_legacy_product_groups():
             
             group_obj = ProductGroup(
                 group_name=group_name,
-                description=f"Auto-created from legacy products",
+                description="Auto-created from legacy products",
                 items=items,
                 total_price=calculate_group_total(items)
             )
