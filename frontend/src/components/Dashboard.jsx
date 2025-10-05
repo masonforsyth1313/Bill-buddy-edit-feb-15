@@ -308,6 +308,9 @@ const Dashboard = () => {
         <CardContent>
           <div className="flex flex-wrap gap-3">
             <Button asChild>
+              <Link to="/estimates/create">Create New Estimate</Link>
+            </Button>
+            <Button asChild>
               <Link to="/invoices/create">Create New Invoice</Link>
             </Button>
             <Button asChild variant="outline">
@@ -315,6 +318,9 @@ const Dashboard = () => {
             </Button>
             <Button asChild variant="outline">
               <Link to="/products">Add Product/Service</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/estimates">View All Estimates</Link>
             </Button>
             <Button asChild variant="outline">
               <Link to="/invoices">View All Invoices</Link>
