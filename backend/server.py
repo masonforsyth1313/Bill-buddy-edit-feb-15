@@ -265,9 +265,9 @@ async def search_clients(q: str = "", sort_by: str = "name"):
             ]
         }
     
-    # Sort options
+    # Sort options - updated to prioritize first name
     sort_options = {
-        "name": [("last_name", 1), ("first_name", 1)],  # Alphabetical by last name
+        "name": [("first_name", 1), ("last_name", 1)],  # Alphabetical by first name first
         "business": [("business_name", 1)],  # By business name
         "recent": [("created_at", -1)]  # Most recent first
     }
