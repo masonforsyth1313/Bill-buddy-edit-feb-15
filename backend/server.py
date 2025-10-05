@@ -1607,17 +1607,17 @@ async def generate_customers_template():
     import pandas as pd
     from fastapi.responses import StreamingResponse
     
-    # Create template matching the user's preferred column structure
+    # Create template showing only Name is required, others optional
     template_data = {
-        "Name": ["John Doe", "Jane Smith"],
-        "Company name": ["Doe Enterprises", "Smith & Co"],
-        "Street Address": ["123 Main Street", "456 Oak Avenue"],
-        "City": ["New York", "Los Angeles"],
-        "Province": ["NY", "CA"],
-        "Country": ["USA", "USA"],
-        "Zip": ["10001", "90210"],
-        "Phone": ["(555) 123-4567", "(555) 123-4568"],
-        "Email": ["john.doe@example.com", "jane.smith@example.com"]
+        "Name": ["John Doe", "Jane Smith", "Bob Wilson"],
+        "Company name": ["Doe Enterprises", "", "Wilson Corp"],
+        "Street Address": ["123 Main Street", "", "789 Pine St"],
+        "City": ["New York", "", "Chicago"],
+        "Province": ["NY", "", "IL"],
+        "Country": ["USA", "", "USA"],
+        "Zip": ["10001", "", "60601"],
+        "Phone": ["(555) 123-4567", "", "(555) 123-4569"],
+        "Email": ["john.doe@example.com", "", "bob@wilson.com"]
     }
     
     df = pd.DataFrame(template_data)
