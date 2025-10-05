@@ -280,13 +280,13 @@ const ClientsPage = () => {
 
   const downloadTemplate = async () => {
     try {
-      const response = await fetch(`${API}/clients/template`);
+      const response = await fetch(`${API}/templates/customers`);
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'clients_template.xlsx';
+        a.download = 'customers_template.xlsx';
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);
