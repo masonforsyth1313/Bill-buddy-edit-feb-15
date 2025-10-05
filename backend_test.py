@@ -2606,6 +2606,13 @@ def main():
     test_results.append(("Estimates Filtering", test_estimates_filtering()))
     test_results.append(("Dashboard Estimates Integration", test_dashboard_estimates_integration()))
     
+    # NEW EXCEL TEMPLATE DOWNLOAD FUNCTIONALITY TESTS
+    print("\n" + "📊" * 70)
+    print("TESTING NEW EXCEL TEMPLATE DOWNLOAD FUNCTIONALITY")
+    print("📊" * 70)
+    
+    test_results.append(("Excel Template Downloads", test_excel_template_downloads()))
+    
     # Summary
     print("\n" + "=" * 70)
     print("📊 TEST SUMMARY")
