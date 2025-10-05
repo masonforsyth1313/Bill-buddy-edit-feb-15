@@ -244,22 +244,19 @@ const ProductAutocomplete = ({
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center space-x-2 flex-1">
-                        <Badge variant={product.type === 'product' ? 'default' : 'secondary'} className="text-xs">
-                          {product.type === 'product' ? 
-                            <Package className="h-3 w-3 mr-1" /> : 
-                            <Wrench className="h-3 w-3 mr-1" />
-                          }
-                          {product.type}
+                        <Badge variant={getProductBadgeVariant(product)} className="text-xs">
+                          {getProductIcon(product)}
+                          {getProductTypeLabel(product)}
                         </Badge>
-                        <span className="flex-1">{product.name}</span>
-                        {product.description && (
+                        <span className="flex-1">{getProductDisplayName(product)}</span>
+                        {(product.description || (product.group_name && product.items)) && (
                           <span className="text-xs text-muted-foreground truncate max-w-32">
-                            {product.description}
+                            {product.description || (product.group_name ? `${product.items?.length || 0} items` : '')}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="text-sm font-medium">${product.price.toFixed(2)}</span>
+                        <span className="text-sm font-medium">${getProductPrice(product).toFixed(2)}</span>
                         <Check
                           className={cn(
                             "ml-auto h-4 w-4",
