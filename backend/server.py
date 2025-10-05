@@ -36,6 +36,14 @@ class PaymentStatus(str, Enum):
     OVERDUE = "overdue"
     CANCELLED = "cancelled"
 
+class EstimateStatus(str, Enum):
+    DRAFT = "draft"
+    SENT = "sent"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    EXPIRED = "expired"
+    CONVERTED = "converted"
+
 class ProductType(str, Enum):
     PRODUCT = "product"
     SERVICE = "service"
