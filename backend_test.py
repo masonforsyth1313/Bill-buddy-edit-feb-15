@@ -2380,7 +2380,7 @@ def test_product_groups_investigation():
 
 def main():
     """Run all backend tests"""
-    print("🚀 Starting Swift Invoice Backend Tests - PRODUCT GROUPS INVESTIGATION")
+    print("🚀 Starting Swift Invoice Backend Tests - PRODUCT SEARCH WITH GROUPS")
     print("=" * 80)
     
     test_results = []
@@ -2395,8 +2395,15 @@ def main():
     clients_created, clients_success = create_test_clients()
     test_results.append(("Client Creation", clients_success))
     
-    # Test 3: Product Search
-    test_results.append(("Product Search", test_product_search()))
+    # PRIORITY TEST: Product Search with Groups (NEW)
+    print("\n" + "🎯" * 70)
+    print("PRIORITY TEST: PRODUCT SEARCH WITH GROUPS")
+    print("🎯" * 70)
+    
+    test_results.append(("Product Search with Groups", test_product_search_with_groups()))
+    
+    # Test 3: Basic Product Search (Legacy)
+    test_results.append(("Basic Product Search", test_product_search()))
     
     # Test 4: Client Search  
     test_results.append(("Client Search", test_client_search()))
