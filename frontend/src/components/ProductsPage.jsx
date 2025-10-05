@@ -267,6 +267,14 @@ const ProductsPage = () => {
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold text-gray-900">Products & Services</h1>
         <div className="flex space-x-2">
+          <Button 
+            variant="outline" 
+            onClick={() => window.open(`${API}/templates/products`, '_blank')}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download Template
+          </Button>
+          
           <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" data-testid="upload-excel-btn">
