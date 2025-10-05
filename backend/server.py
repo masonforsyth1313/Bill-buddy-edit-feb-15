@@ -386,11 +386,12 @@ async def upload_clients_excel(file: UploadFile = File(...)):
                 validation_errors.extend(row_errors)
                 continue
             
-            # Check if client already exists
-            existing_client = await db.clients.find_one({"email": email})
-            if existing_client:
-                validation_errors.append(f"Row {row_num}: Client with email '{email}' already exists")
-                continue
+            # Check if client already exists (only if email provided)
+            if email:
+                existing_client = await db.clients.find_one({"email": email})
+                if existing_client:
+                    validation_errors.append(f"Row {row_num}: Client with email '{email}' already exists")
+                    continue
             
             # Parse name into first and last name
             name_parts = name.split()
