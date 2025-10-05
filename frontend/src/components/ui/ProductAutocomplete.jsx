@@ -139,14 +139,11 @@ const ProductAutocomplete = ({
                         className="flex items-center justify-between cursor-pointer"
                       >
                         <div className="flex items-center space-x-2 flex-1">
-                          <Badge variant={product.type === 'product' ? 'default' : 'secondary'} className="text-xs">
-                            {product.type === 'product' ? 
-                              <Package className="h-3 w-3 mr-1" /> : 
-                              <Wrench className="h-3 w-3 mr-1" />
-                            }
-                            {product.type}
+                          <Badge variant={getProductBadgeVariant(product)} className="text-xs">
+                            {getProductIcon(product)}
+                            {getProductTypeLabel(product)}
                           </Badge>
-                          <span className="flex-1 truncate">{product.name}</span>
+                          <span className="flex-1 truncate">{getProductDisplayName(product)}</span>
                         </div>
                         <div className="text-right text-xs text-muted-foreground">
                           ${product.price.toFixed(2)}
