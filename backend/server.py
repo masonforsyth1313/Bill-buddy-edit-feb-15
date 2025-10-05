@@ -963,6 +963,13 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
         update_data["tax_exempt"] = invoice_data.tax_exempt
     if invoice_data.issue_date is not None:
         update_data["issue_date"] = invoice_data.issue_date
+        # Auto-update due_date to Net 30 when issue_date changes (unless due_date is explicitly provided)
+        if invoice_data.due_date is None:
+            issue_date_obj = invoice_data.issue_date
+            if isinstance(issue_date_obj, str):
+                issue_date_obj = datetime.fromisoformat(issue_date_obj).date()
+            update_data["due_date"] = issue_date_obj + timedelta(days=30)
+    
     if invoice_data.due_date is not None:
         update_data["due_date"] = invoice_data.due_date
     if invoice_data.notes is not None:
