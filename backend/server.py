@@ -1452,17 +1452,18 @@ async def generate_customers_template():
     import pandas as pd
     from fastapi.responses import StreamingResponse
     
-    # Create template with proper headers based on your uploaded template
+    # Create template matching the upload validation structure
     template_data = {
-        "Name": ["Example Customer"],
-        "Company name": ["Example Company Inc."],
-        "Street Address": ["123 Main Street"],
-        "City": ["Your City"],
-        "Province": ["Your Province"],
-        "Country": ["Canada"],
-        "Zip": ["A1B 2C3"],
-        "Phone": ["(555) 123-4567"],
-        "Email": ["customer@example.com"]
+        "First Name": ["John", "Jane"],
+        "Last Name": ["Doe", "Smith"],
+        "Email": ["john.doe@example.com", "jane.smith@example.com"],
+        "Business": ["Doe Enterprises", "Smith & Co"],
+        "Phone": ["(555) 123-4567", "(555) 123-4568"],
+        "Address": ["123 Main Street", "456 Oak Avenue"],
+        "City": ["New York", "Los Angeles"],
+        "Province": ["NY", "CA"],
+        "Country": ["USA", "USA"],
+        "Zip": ["10001", "90210"]
     }
     
     df = pd.DataFrame(template_data)
@@ -1473,6 +1474,31 @@ async def generate_customers_template():
     # Write to Excel
     with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
         df.to_excel(writer, sheet_name='Customers', index=False)
+        
+        # Add instructions sheet
+        instructions = pd.DataFrame({
+            "Instructions": [
+                "REQUIRED FIELDS (must be filled for each row):",
+                "- First Name: Customer's first name",
+                "- Last Name: Customer's last name", 
+                "- Email: Valid email address",
+                "",
+                "OPTIONAL FIELDS:",
+                "- Business: Company/business name",
+                "- Phone: Contact phone number",
+                "- Address: Street address",
+                "- City: City name",
+                "- Province: Province/State",
+                "- Country: Country name",
+                "- Zip: Postal/ZIP code",
+                "",
+                "NOTES:",
+                "- Empty rows will be skipped",
+                "- Invalid emails will cause upload to fail",
+                "- Fill at least the required fields for each customer"
+            ]
+        })
+        instructions.to_excel(writer, sheet_name='Instructions', index=False)
     
     excel_buffer.seek(0)
     
