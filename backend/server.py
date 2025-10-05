@@ -469,12 +469,24 @@ async def get_products():
 # Products search for invoice creation (must come before specific product endpoint)
 @api_router.get("/products/search")
 async def search_products(q: str = "", sort_by: str = "name"):
-    # Search products by name or description
-    query = {}
+    results = []
+    
+    # Search individual products by name or description
+    product_query = {}
     if q:
-        query = {
+        product_query = {
             "$or": [
                 {"name": {"$regex": q, "$options": "i"}},
+                {"description": {"$regex": q, "$options": "i"}}
+            ]
+        }
+    
+    # Search product groups by group name or description
+    group_query = {}
+    if q:
+        group_query = {
+            "$or": [
+                {"group_name": {"$regex": q, "$options": "i"}},
                 {"description": {"$regex": q, "$options": "i"}}
             ]
         }
@@ -488,8 +500,40 @@ async def search_products(q: str = "", sort_by: str = "name"):
     
     sort_criteria = sort_options.get(sort_by, [("name", 1)])
     
-    products = await db.products.find(query).sort(sort_criteria).to_list(100)
-    return [Product(**product) for product in products]
+    # Fetch individual products
+    products = await db.products.find(product_query).sort(sort_criteria).to_list(100)
+    for product in products:
+        results.append(Product(**product).dict())
+    
+    # Fetch product groups and format them for the frontend
+    groups = await db.product_groups.find(group_query).sort([("group_name", 1)]).to_list(100)
+    for group in groups:
+        # Format product group to be compatible with product search results
+        group_result = {
+            "id": group["id"],
+            "name": group["group_name"],  # Use group_name as the display name
+            "group_name": group["group_name"],  # Keep original field for frontend logic
+            "description": group.get("description", ""),
+            "price": group["total_price"],  # Use total_price as the price
+            "total_price": group["total_price"],  # Keep original field for frontend logic
+            "type": "group",  # Mark as group type
+            "unit": "group",
+            "created_at": group.get("created_at"),
+            "updated_at": group.get("updated_at"),
+            "items": group.get("items", [])  # Include items for frontend processing
+        }
+        results.append(group_result)
+    
+    # Sort all results by name if requested
+    if sort_by == "name":
+        results.sort(key=lambda x: x.get("name", "").lower())
+    elif sort_by == "price":
+        results.sort(key=lambda x: x.get("price", 0), reverse=True)
+    elif sort_by == "recent":
+        results.sort(key=lambda x: x.get("created_at", ""), reverse=True)
+    
+    # Limit total results
+    return results[:100]
 
 @api_router.get("/products/{product_id}", response_model=Product)
 async def get_product(product_id: str):
