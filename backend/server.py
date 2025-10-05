@@ -272,7 +272,7 @@ async def search_clients(q: str = "", sort_by: str = "name"):
         "recent": [("created_at", -1)]  # Most recent first
     }
     
-    sort_criteria = sort_options.get(sort_by, [("last_name", 1), ("first_name", 1)])
+    sort_criteria = sort_options.get(sort_by, [("first_name", 1), ("last_name", 1)])
     
     clients_raw = await db.clients.find(query).sort(sort_criteria).to_list(1000)
     
