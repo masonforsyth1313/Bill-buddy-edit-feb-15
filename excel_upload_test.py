@@ -130,11 +130,13 @@ def test_customers_upload_validation():
     # Test 1: Valid data upload
     print("  📝 Test 1: Valid customers data upload...")
     try:
+        # Generate unique emails to avoid conflicts
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         valid_data = [
             {
                 "First Name": "John",
                 "Last Name": "Smith", 
-                "Email": "john.smith@example.com",
+                "Email": f"john.smith.{timestamp}@example.com",
                 "Business": "Smith Corp",
                 "Phone": "555-0101",
                 "Address": "123 Main St",
@@ -146,7 +148,7 @@ def test_customers_upload_validation():
             {
                 "First Name": "Jane",
                 "Last Name": "Doe",
-                "Email": "jane.doe@example.com", 
+                "Email": f"jane.doe.{timestamp}@example.com", 
                 "Business": "Doe Industries",
                 "Phone": "555-0102",
                 "Address": "456 Oak Ave",
