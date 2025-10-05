@@ -2536,7 +2536,7 @@ def test_excel_template_downloads():
             print(f"    ✅ Existing product template download still works")
         else:
             print(f"    ⚠️ Existing product template download has routing conflict: HTTP {product_template_response.status_code}")
-            print(f"       Note: This is a minor routing issue - '/products/template' conflicts with '/products/{product_id}'")
+            print(f"       Note: This is a minor routing issue - '/products/template' conflicts with '/products/{{product_id}}'")
             
     except Exception as e:
         print(f"    ❌ Error testing integration: {e}")
