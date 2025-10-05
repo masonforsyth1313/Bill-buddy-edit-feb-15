@@ -272,12 +272,17 @@ const ClientsPage = () => {
         
         // Show detailed error message for validation failures
         if (errorMessage.includes('validation errors:')) {
-          toast.error('Upload failed due to validation errors. Please check your Excel file and try again.', { 
-            duration: 10000 
+          // Extract and show specific validation errors
+          const errors = errorMessage.split('\n').slice(1); // Remove first line
+          const displayErrors = errors.slice(0, 10).join('\n'); // Show first 10 errors
+          
+          toast.error(`Upload failed due to validation errors:\n${displayErrors}${errors.length > 10 ? '\n...and more' : ''}`, { 
+            duration: 15000,
+            style: { whiteSpace: 'pre-line', maxWidth: '500px' }
           });
           
-          // Show specific errors in console for debugging
-          console.error('Validation errors:', errorMessage);
+          // Show all errors in console for debugging
+          console.error('All validation errors:', errorMessage);
         } else {
           toast.error(errorMessage);
         }
