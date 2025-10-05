@@ -309,6 +309,18 @@ backend:
           agent: "testing"
           comment: "✅ Dashboard Estimates Integration working perfectly! GET /api/dashboard/stats now includes comprehensive estimate statistics: total_estimates, draft_estimates_count, draft_estimates_amount, sent_estimates_count, sent_estimates_amount, accepted_estimates_count, accepted_estimates_amount, converted_estimates_count, declined_estimates_count, expired_estimates_count. All fields have valid numeric values ≥0. Fixed dashboard count logic to ensure status counts sum equals total estimates. Estimate statistics properly integrated alongside existing invoice statistics."
 
+  - task: "Excel Template Downloads"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ Excel Template Downloads working perfectly! Comprehensive testing of all 3 new template endpoints: 1) GET /api/templates/customers generates proper Excel file with correct columns (Name, Company name, Street Address, City, Province, Country, Zip, Phone, Email) and example data, 2) GET /api/templates/products generates Excel with correct columns (Product Name, Description, Cost, Type, Unit) and example data, 3) GET /api/templates/income generates Excel with correct columns (Date, Payment Type, Name, Ref, Subtotal, GST, PST, Total) and example data. All templates: have proper Excel content-type headers, download with correct filenames, include example data to guide users, are properly formatted .xlsx files. Integration testing shows existing product/client endpoints remain accessible. Minor routing conflict noted with legacy /clients/template and /products/template endpoints (conflicts with /{id} routes), but new template functionality works perfectly."
+
   - task: "Product Groups Investigation and Invoice Integration Analysis"
     implemented: true
     working: true
