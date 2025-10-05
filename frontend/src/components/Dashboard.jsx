@@ -91,6 +91,9 @@ const Dashboard = () => {
           <Button asChild variant="outline">
             <Link to="/products">Manage Products</Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link to="/estimates/create">Create Estimate</Link>
+          </Button>
           <Button asChild>
             <Link to="/invoices/create">Create Invoice</Link>
           </Button>
