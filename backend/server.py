@@ -401,9 +401,12 @@ async def upload_clients_excel(file: UploadFile = File(...)):
             client_data = {
                 "first_name": first_name,
                 "last_name": last_name,
-                "display_name": name,  # Store full name as display name
-                "email": email
+                "display_name": name  # Store full name as display name
             }
+            
+            # Add email only if provided
+            if email:
+                client_data["email"] = email
             
             # Handle optional columns with validation using new column names
             if 'Company name' in df.columns and pd.notna(row['Company name']):
