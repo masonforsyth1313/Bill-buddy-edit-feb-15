@@ -24,13 +24,13 @@ def test_template_downloads():
         {
             "endpoint": "/templates/customers",
             "filename": "customers_template.xlsx",
-            "expected_columns": ["Name", "Company name", "Street Address", "City", "Province", "Country", "Zip", "Phone", "Email"],
+            "expected_columns": ["First Name", "Last Name", "Email", "Business", "Phone", "Address", "City", "Province", "Country", "Zip"],
             "description": "Customers template"
         },
         {
             "endpoint": "/templates/products", 
             "filename": "products_template.xlsx",
-            "expected_columns": ["Product Name", "Description", "Cost", "Type", "Unit"],
+            "expected_columns": ["Part Name", "Description", "Cost", "Tax Code", "Type", "Unit"],
             "description": "Products template"
         },
         {
