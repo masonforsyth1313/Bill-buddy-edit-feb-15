@@ -853,6 +853,14 @@ async def create_invoice(invoice_data: InvoiceCreate):
     
     # Create invoice
     invoice_dict = invoice_data.dict()
+    
+    # Auto-calculate due_date as Net 30 (issue_date + 30 days) if not provided
+    if not invoice_dict.get("due_date"):
+        issue_date_obj = invoice_dict["issue_date"]
+        if isinstance(issue_date_obj, str):
+            issue_date_obj = datetime.fromisoformat(issue_date_obj).date()
+        invoice_dict["due_date"] = issue_date_obj + timedelta(days=30)
+    
     invoice_dict.update({
         "invoice_number": invoice_number,
         "client_name": client_name,
