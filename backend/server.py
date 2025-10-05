@@ -1602,18 +1602,17 @@ async def generate_customers_template():
     import pandas as pd
     from fastapi.responses import StreamingResponse
     
-    # Create template matching the upload validation structure
+    # Create template matching the user's preferred column structure
     template_data = {
-        "First Name": ["John", "Jane"],
-        "Last Name": ["Doe", "Smith"],
-        "Email": ["john.doe@example.com", "jane.smith@example.com"],
-        "Business": ["Doe Enterprises", "Smith & Co"],
-        "Phone": ["(555) 123-4567", "(555) 123-4568"],
-        "Address": ["123 Main Street", "456 Oak Avenue"],
+        "Name": ["John Doe", "Jane Smith"],
+        "Company name": ["Doe Enterprises", "Smith & Co"],
+        "Street Address": ["123 Main Street", "456 Oak Avenue"],
         "City": ["New York", "Los Angeles"],
         "Province": ["NY", "CA"],
         "Country": ["USA", "USA"],
-        "Zip": ["10001", "90210"]
+        "Zip": ["10001", "90210"],
+        "Phone": ["(555) 123-4567", "(555) 123-4568"],
+        "Email": ["john.doe@example.com", "jane.smith@example.com"]
     }
     
     df = pd.DataFrame(template_data)
