@@ -155,7 +155,11 @@ const InvoicesPage = () => {
         <div className="flex space-x-2">
           <Button 
             variant="outline" 
-            onClick={() => window.open(`${API}/templates/income`, '_blank')}
+            onClick={() => {
+              console.log('Income template download button clicked, API:', API);
+              console.log('Full URL:', `${API}/templates/income`);
+              window.open(`${API}/templates/income`, '_blank');
+            }}
           >
             <Download className="h-4 w-4 mr-2" />
             Download Income Template
