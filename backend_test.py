@@ -2528,7 +2528,7 @@ def test_excel_template_downloads():
             print(f"    ✅ Existing client template download still works")
         else:
             print(f"    ⚠️ Existing client template download has routing conflict: HTTP {client_template_response.status_code}")
-            print(f"       Note: This is a minor routing issue - '/clients/template' conflicts with '/clients/{client_id}'")
+            print(f"       Note: This is a minor routing issue - '/clients/template' conflicts with '/clients/{{client_id}}'")
             
         # Test that existing product template download still works  
         product_template_response = requests.get(f"{API_BASE}/products/template", timeout=10)
