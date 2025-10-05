@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { DollarSign, FileText, Users, Package, TrendingUp, Clock, AlertTriangle } from 'lucide-react';
+import { DollarSign, FileText, Users, Package, TrendingUp, Clock, AlertTriangle, Calculator, CheckCircle, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
