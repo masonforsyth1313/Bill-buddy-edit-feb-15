@@ -349,47 +349,133 @@ async def upload_clients_excel(file: UploadFile = File(...)):
         contents = await file.read()
         df = pd.read_excel(io.BytesIO(contents))
         
+        # Remove completely empty rows
+        df = df.dropna(how='all')
+        
+        if df.empty:
+            raise HTTPException(status_code=400, detail="Excel file contains no data rows")
+        
         # Validate required columns
         required_columns = ['First Name', 'Last Name', 'Email']
         missing_columns = [col for col in required_columns if col not in df.columns]
         if missing_columns:
-            raise HTTPException(status_code=400, detail=f"Missing required columns: {missing_columns}")
+            raise HTTPException(status_code=400, detail=f"Missing required columns: {missing_columns}. Please download the template to see the correct format.")
         
-        # Process clients
+        # Validation errors tracking
+        validation_errors = []
         created_clients = []
-        for _, row in df.iterrows():
+        
+        # Process clients with validation
+        for index, row in df.iterrows():
+            row_num = index + 2  # +2 because pandas index starts at 0 and Excel rows start at 1, plus header
+            row_errors = []
+            
+            # Validate required fields are not empty
+            first_name = str(row['First Name']).strip() if pd.notna(row['First Name']) else ""
+            last_name = str(row['Last Name']).strip() if pd.notna(row['Last Name']) else ""
+            email = str(row['Email']).strip() if pd.notna(row['Email']) else ""
+            
+            if not first_name:
+                row_errors.append(f"Row {row_num}: First Name is required")
+            
+            if not last_name:
+                row_errors.append(f"Row {row_num}: Last Name is required")
+            
+            if not email:
+                row_errors.append(f"Row {row_num}: Email is required")
+            elif '@' not in email or '.' not in email:
+                row_errors.append(f"Row {row_num}: Email '{email}' is not a valid email address")
+            
+            # Skip this row if there are validation errors
+            if row_errors:
+                validation_errors.extend(row_errors)
+                continue
+            
+            # Check if client already exists
+            existing_client = await db.clients.find_one({"email": email})
+            if existing_client:
+                validation_errors.append(f"Row {row_num}: Client with email '{email}' already exists")
+                continue
+            
+            # Build client data
             client_data = {
-                "first_name": str(row['First Name']).strip(),
-                "last_name": str(row['Last Name']).strip(),
-                "email": str(row['Email']).strip()
+                "first_name": first_name,
+                "last_name": last_name,
+                "email": email
             }
             
-            # Handle optional columns
+            # Handle optional columns with validation
             if 'Business' in df.columns and pd.notna(row['Business']):
-                client_data["business_name"] = str(row['Business']).strip()
+                business = str(row['Business']).strip()
+                if business:
+                    client_data["business_name"] = business
             
             if 'Phone' in df.columns and pd.notna(row['Phone']):
-                client_data["phone"] = str(row['Phone']).strip()
+                phone = str(row['Phone']).strip()
+                if phone:
+                    client_data["phone"] = phone
             
             if 'Address' in df.columns and pd.notna(row['Address']):
-                client_data["address"] = str(row['Address']).strip()
+                address = str(row['Address']).strip()
+                if address:
+                    client_data["address"] = address
                 
             if 'City' in df.columns and pd.notna(row['City']):
-                client_data["city"] = str(row['City']).strip()
+                city = str(row['City']).strip()
+                if city:
+                    client_data["city"] = city
+            
+            if 'Province' in df.columns and pd.notna(row['Province']):
+                province = str(row['Province']).strip()
+                if province:
+                    client_data["province"] = province
                 
             if 'Country' in df.columns and pd.notna(row['Country']):
-                client_data["country"] = str(row['Country']).strip()
+                country = str(row['Country']).strip()
+                if country:
+                    client_data["country"] = country
             
-            # Create client
-            client_obj = Client(**client_data)
-            await db.clients.insert_one(client_obj.dict())
-            created_clients.append(client_obj)
+            if 'Zip' in df.columns and pd.notna(row['Zip']):
+                zip_code = str(row['Zip']).strip()
+                if zip_code:
+                    client_data["postal_code"] = zip_code
+            
+            try:
+                # Create client
+                client_obj = Client(**client_data)
+                await db.clients.insert_one(client_obj.dict())
+                created_clients.append(client_obj)
+            except Exception as e:
+                validation_errors.append(f"Row {row_num}: Error creating client - {str(e)}")
         
-        return {
-            "message": f"Successfully imported {len(created_clients)} clients",
-            "clients": created_clients
-        }
+        # Return results with validation feedback
+        if validation_errors and not created_clients:
+            # No clients created, all had errors
+            raise HTTPException(
+                status_code=400, 
+                detail=f"No clients could be imported due to validation errors:\n" + "\n".join(validation_errors)
+            )
+        elif validation_errors:
+            # Some clients created, some had errors
+            return {
+                "message": f"Successfully imported {len(created_clients)} clients",
+                "clients": created_clients,
+                "warnings": validation_errors,
+                "partial_success": True
+            }
+        else:
+            # All clients created successfully
+            return {
+                "message": f"Successfully imported {len(created_clients)} clients",
+                "clients": created_clients
+            }
     
+    except pd.errors.EmptyDataError:
+        raise HTTPException(status_code=400, detail="Excel file is empty or corrupted")
+    except pd.errors.ParserError:
+        raise HTTPException(status_code=400, detail="Could not parse Excel file. Please ensure it's a valid Excel format")
+    except HTTPException:
+        raise  # Re-raise HTTP exceptions
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error processing Excel file: {str(e)}")
 
