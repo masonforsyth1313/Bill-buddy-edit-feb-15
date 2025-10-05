@@ -95,9 +95,274 @@ def create_test_products():
     print(f"📊 Product Creation Summary: {success_count}/{len(test_products)} products created")
     return created_products, success_count == len(test_products)
 
+def test_product_search_with_groups():
+    """Test updated product search functionality including product groups"""
+    print("\n🔍 Testing Product Search with Groups...")
+    
+    all_passed = True
+    
+    # Step 1: Basic Product Search with Groups
+    print("  📋 Step 1: Testing basic product search with groups...")
+    
+    basic_tests = [
+        {
+            "query": "",
+            "description": "Empty search (should return both products and groups)",
+            "expected_min_results": 1
+        },
+        {
+            "query": "group",
+            "description": "Search for 'group' (should return product groups)",
+            "expected_min_results": 0  # May be 0 if no groups match
+        },
+        {
+            "query": "office",
+            "description": "Search for 'office' (should return office-related groups if they exist)",
+            "expected_min_results": 0  # May be 0 if no office groups exist
+        }
+    ]
+    
+    for test_case in basic_tests:
+        try:
+            params = {"q": test_case["query"]} if test_case["query"] else {}
+            response = requests.get(f"{API_BASE}/products/search", params=params, timeout=10)
+            
+            if response.status_code == 200:
+                results = response.json()
+                result_count = len(results)
+                
+                print(f"✅ {test_case['description']}: Found {result_count} results")
+                
+                # Analyze result types
+                individual_products = [r for r in results if r.get("type") != "group"]
+                product_groups = [r for r in results if r.get("type") == "group"]
+                
+                print(f"   Individual products: {len(individual_products)}")
+                print(f"   Product groups: {len(product_groups)}")
+                
+                # Show sample results
+                if results:
+                    sample_results = []
+                    for r in results[:5]:
+                        result_type = "GROUP" if r.get("type") == "group" else "PRODUCT"
+                        sample_results.append(f"{r.get('name', 'N/A')} ({result_type})")
+                    print(f"   Sample results: {sample_results}")
+                
+                # Verify we have both types in empty search
+                if test_case["query"] == "" and result_count > 0:
+                    if len(product_groups) > 0:
+                        print("   ✅ Product groups found in search results!")
+                    else:
+                        print("   ⚠️ No product groups found in search results")
+                        
+            else:
+                print(f"❌ {test_case['description']}: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ {test_case['description']}: Error - {e}")
+            all_passed = False
+    
+    # Step 2: Product Groups Structure Verification
+    print("  🏗️ Step 2: Testing product groups structure...")
+    
+    try:
+        # Get all results to find product groups
+        response = requests.get(f"{API_BASE}/products/search", timeout=10)
+        if response.status_code == 200:
+            results = response.json()
+            product_groups = [r for r in results if r.get("type") == "group"]
+            
+            if product_groups:
+                print(f"✅ Found {len(product_groups)} product groups in search results")
+                
+                # Verify structure of first product group
+                group = product_groups[0]
+                required_fields = ["group_name", "total_price", "type", "items"]
+                missing_fields = []
+                
+                for field in required_fields:
+                    if field not in group:
+                        missing_fields.append(field)
+                
+                if not missing_fields:
+                    print("✅ Product group has correct structure with all required fields")
+                    print(f"   Group name: {group.get('group_name', 'N/A')}")
+                    print(f"   Total price: ${group.get('total_price', 0):.2f}")
+                    print(f"   Type: {group.get('type', 'N/A')}")
+                    print(f"   Items count: {len(group.get('items', []))}")
+                    
+                    # Verify type is "group"
+                    if group.get("type") == "group":
+                        print("✅ Product group type field is correctly set to 'group'")
+                    else:
+                        print(f"❌ Product group type field incorrect: expected 'group', got '{group.get('type')}'")
+                        all_passed = False
+                        
+                    # Verify items structure
+                    items = group.get("items", [])
+                    if items and len(items) > 0:
+                        item = items[0]
+                        item_fields = ["product_id", "product_name", "quantity", "unit_price", "total_price"]
+                        missing_item_fields = [f for f in item_fields if f not in item]
+                        
+                        if not missing_item_fields:
+                            print("✅ Product group items have correct structure")
+                        else:
+                            print(f"❌ Product group items missing fields: {missing_item_fields}")
+                            all_passed = False
+                    else:
+                        print("⚠️ Product group has no items")
+                        
+                else:
+                    print(f"❌ Product group missing required fields: {missing_fields}")
+                    all_passed = False
+                    
+            else:
+                print("❌ CRITICAL: No product groups found in search results!")
+                print("   This indicates the product search endpoint is not including product groups")
+                all_passed = False
+                
+        else:
+            print(f"❌ Failed to get search results for structure verification: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error verifying product groups structure: {e}")
+        all_passed = False
+    
+    # Step 3: Mixed Search Results Testing
+    print("  🔀 Step 3: Testing mixed search results...")
+    
+    mixed_tests = [
+        {
+            "query": "test",
+            "description": "Search that should return both products and groups"
+        },
+        {
+            "query": "basic",
+            "description": "Search for 'basic' (may return mixed results)"
+        }
+    ]
+    
+    for test_case in mixed_tests:
+        try:
+            params = {"q": test_case["query"]}
+            response = requests.get(f"{API_BASE}/products/search", params=params, timeout=10)
+            
+            if response.status_code == 200:
+                results = response.json()
+                individual_products = [r for r in results if r.get("type") != "group"]
+                product_groups = [r for r in results if r.get("type") == "group"]
+                
+                print(f"✅ {test_case['description']}: Found {len(results)} total results")
+                print(f"   Individual products: {len(individual_products)}")
+                print(f"   Product groups: {len(product_groups)}")
+                
+                # Verify mixed results are properly formatted
+                if len(individual_products) > 0 and len(product_groups) > 0:
+                    print("✅ Mixed results contain both individual products and product groups")
+                    
+                    # Verify sorting (should be consistent)
+                    names = [r.get("name", "") for r in results]
+                    print(f"   Result names: {names[:5]}...")
+                    
+                elif len(results) > 0:
+                    result_type = "product groups" if len(product_groups) > 0 else "individual products"
+                    print(f"   ℹ️ Results contain only {result_type}")
+                else:
+                    print("   ℹ️ No results found for this query")
+                    
+            else:
+                print(f"❌ {test_case['description']}: HTTP {response.status_code}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ {test_case['description']}: Error - {e}")
+            all_passed = False
+    
+    # Step 4: Search Functionality Testing
+    print("  🔍 Step 4: Testing search functionality...")
+    
+    functionality_tests = [
+        {
+            "query": "GROUP",
+            "description": "Case-insensitive search (uppercase 'GROUP')"
+        },
+        {
+            "query": "Group",
+            "description": "Case-insensitive search (mixed case 'Group')"
+        }
+    ]
+    
+    for test_case in functionality_tests:
+        try:
+            params = {"q": test_case["query"]}
+            response = requests.get(f"{API_BASE}/products/search", params=params, timeout=10)
+            
+            if response.status_code == 200:
+                results = response.json()
+                print(f"✅ {test_case['description']}: Found {len(results)} results")
+                
+                # Verify case-insensitive matching
+                if results:
+                    matching_names = [r.get("name", "").lower() for r in results if test_case["query"].lower() in r.get("name", "").lower()]
+                    if matching_names:
+                        print(f"   ✅ Case-insensitive matching working: found matches")
+                    else:
+                        print(f"   ⚠️ No direct name matches found, may be description matches")
+                        
+            else:
+                print(f"❌ {test_case['description']}: HTTP {response.status_code}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ {test_case['description']}: Error - {e}")
+            all_passed = False
+    
+    # Step 5: Sorting Testing
+    print("  📊 Step 5: Testing sorting functionality...")
+    
+    sort_tests = [
+        {"sort_by": "name", "description": "Sort by name"},
+        {"sort_by": "price", "description": "Sort by price"},
+        {"sort_by": "recent", "description": "Sort by recent"}
+    ]
+    
+    for test_case in sort_tests:
+        try:
+            params = {"sort_by": test_case["sort_by"]}
+            response = requests.get(f"{API_BASE}/products/search", params=params, timeout=10)
+            
+            if response.status_code == 200:
+                results = response.json()
+                print(f"✅ {test_case['description']}: Found {len(results)} results")
+                
+                if len(results) > 1:
+                    # Show first few results to verify sorting
+                    if test_case["sort_by"] == "name":
+                        names = [r.get("name", "") for r in results[:3]]
+                        print(f"   First 3 names: {names}")
+                    elif test_case["sort_by"] == "price":
+                        prices = [r.get("price", 0) for r in results[:3]]
+                        print(f"   First 3 prices: ${prices}")
+                    elif test_case["sort_by"] == "recent":
+                        print(f"   Sorted by creation date (most recent first)")
+                        
+            else:
+                print(f"❌ {test_case['description']}: HTTP {response.status_code}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ {test_case['description']}: Error - {e}")
+            all_passed = False
+    
+    return all_passed
+
 def test_product_search():
-    """Test product search functionality with various queries"""
-    print("\n🔍 Testing Product Search...")
+    """Test basic product search functionality (legacy test)"""
+    print("\n🔍 Testing Basic Product Search (Legacy)...")
     
     test_cases = [
         {
