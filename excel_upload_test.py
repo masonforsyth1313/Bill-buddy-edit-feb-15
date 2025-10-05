@@ -644,16 +644,18 @@ def test_response_format_verification():
     # Test 2: Partial success response format
     print("  📝 Test 2: Partial success response format...")
     try:
+        # Generate unique email to avoid conflicts
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         mixed_data = [
             {
                 "First Name": "Valid",
                 "Last Name": "User",
-                "Email": "valid@example.com"
+                "Email": f"valid.{timestamp}@example.com"
             },
             {
                 "First Name": "",  # Invalid - empty required field
                 "Last Name": "Invalid",
-                "Email": "invalid@example.com"
+                "Email": f"invalid.{timestamp}@example.com"
             }
         ]
         
