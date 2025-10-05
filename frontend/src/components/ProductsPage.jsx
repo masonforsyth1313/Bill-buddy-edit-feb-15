@@ -27,6 +27,7 @@ const ProductsPage = () => {
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [uploadingFile, setUploadingFile] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     description: '',
