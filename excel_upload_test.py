@@ -589,11 +589,13 @@ def test_response_format_verification():
     # Test 1: Successful upload response format
     print("  📝 Test 1: Successful upload response format...")
     try:
+        # Generate unique email to avoid conflicts
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         valid_data = [
             {
                 "First Name": "Response",
                 "Last Name": "Test",
-                "Email": "response.test@example.com"
+                "Email": f"response.test.{timestamp}@example.com"
             }
         ]
         
