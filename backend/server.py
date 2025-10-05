@@ -669,59 +669,123 @@ async def upload_products_excel(file: UploadFile = File(...)):
         contents = await file.read()
         df = pd.read_excel(io.BytesIO(contents))
         
+        # Remove completely empty rows
+        df = df.dropna(how='all')
+        
+        if df.empty:
+            raise HTTPException(status_code=400, detail="Excel file contains no data rows")
+        
         # Validate required columns
         required_columns = ['Part Name', 'Cost', 'Tax Code']
         missing_columns = [col for col in required_columns if col not in df.columns]
         if missing_columns:
-            raise HTTPException(status_code=400, detail=f"Missing required columns: {missing_columns}")
+            raise HTTPException(status_code=400, detail=f"Missing required columns: {missing_columns}. Please download the template to see the correct format.")
         
-        # Process products
+        # Validation errors tracking
+        validation_errors = []
         created_products = []
-        for _, row in df.iterrows():
+        
+        # Process products with validation
+        for index, row in df.iterrows():
+            row_num = index + 2  # +2 because pandas index starts at 0 and Excel rows start at 1, plus header
+            row_errors = []
+            
+            # Validate required fields
+            part_name = str(row['Part Name']).strip() if pd.notna(row['Part Name']) else ""
+            cost = row['Cost'] if pd.notna(row['Cost']) else None
+            tax_code = str(row['Tax Code']).strip() if pd.notna(row['Tax Code']) else ""
+            
+            if not part_name:
+                row_errors.append(f"Row {row_num}: Part Name is required")
+            
+            if cost is None:
+                row_errors.append(f"Row {row_num}: Cost is required")
+            else:
+                try:
+                    cost = float(cost)
+                    if cost < 0:
+                        row_errors.append(f"Row {row_num}: Cost cannot be negative")
+                except (ValueError, TypeError):
+                    row_errors.append(f"Row {row_num}: Cost must be a valid number (e.g., 25.00)")
+            
+            if not tax_code:
+                row_errors.append(f"Row {row_num}: Tax Code is required")
+            
+            # Skip this row if there are validation errors
+            if row_errors:
+                validation_errors.extend(row_errors)
+                continue
+            
+            # Check if product already exists
+            existing_product = await db.products.find_one({"name": part_name})
+            if existing_product:
+                validation_errors.append(f"Row {row_num}: Product '{part_name}' already exists")
+                continue
+            
+            # Build product data
             product_data = {
-                "name": str(row['Part Name']),
-                "price": float(row['Cost']),
-                "tax_code": str(row['Tax Code']) if pd.notna(row['Tax Code']) else None,
+                "name": part_name,
+                "price": cost,
+                "tax_code": tax_code,
                 "type": "product",  # Default to product
-                "unit": "pcs"
+                "unit": "pcs"  # Default unit
             }
             
-            # Handle optional columns
+            # Handle optional columns with validation
             if 'Description' in df.columns and pd.notna(row['Description']):
-                product_data["description"] = str(row['Description'])
-            
-            if 'Group Name' in df.columns and pd.notna(row['Group Name']):
-                product_data["group_name"] = str(row['Group Name'])
-            
-            if 'Unit' in df.columns and pd.notna(row['Unit']):
-                product_data["unit"] = str(row['Unit'])
+                description = str(row['Description']).strip()
+                if description:
+                    product_data["description"] = description
             
             if 'Type' in df.columns and pd.notna(row['Type']):
-                product_type = str(row['Type']).lower()
+                product_type = str(row['Type']).lower().strip()
                 if product_type in ['product', 'service']:
                     product_data["type"] = product_type
+                elif product_type:
+                    validation_errors.append(f"Row {row_num}: Type must be 'product' or 'service', got '{product_type}'")
+                    continue
             
-            # Create product
-            product_obj = Product(**product_data)
-            await db.products.insert_one(product_obj.dict())
+            if 'Unit' in df.columns and pd.notna(row['Unit']):
+                unit = str(row['Unit']).strip()
+                if unit:
+                    product_data["unit"] = unit
             
-            # Update product groups if this product has a group
-            if product_data.get('group_name'):
-                await update_product_groups()
-            
-            created_products.append(product_obj)
+            try:
+                # Create product
+                product_obj = Product(**product_data)
+                await db.products.insert_one(product_obj.dict())
+                created_products.append(product_obj)
+            except Exception as e:
+                validation_errors.append(f"Row {row_num}: Error creating product - {str(e)}")
         
-        # Update product groups
-        await update_legacy_product_groups()
-        
-        # Update product groups
-        await update_legacy_product_groups()
-        
-        return {
-            "message": f"Successfully imported {len(created_products)} products",
-            "products": created_products
-        }
+        # Return results with validation feedback
+        if validation_errors and not created_products:
+            # No products created, all had errors
+            raise HTTPException(
+                status_code=400, 
+                detail=f"No products could be imported due to validation errors:\n" + "\n".join(validation_errors)
+            )
+        elif validation_errors:
+            # Some products created, some had errors
+            return {
+                "message": f"Successfully imported {len(created_products)} products",
+                "products": created_products,
+                "warnings": validation_errors,
+                "partial_success": True
+            }
+        else:
+            # All products created successfully
+            return {
+                "message": f"Successfully imported {len(created_products)} products",
+                "products": created_products
+            }
     
+    except pd.errors.EmptyDataError:
+        raise HTTPException(status_code=400, detail="Excel file is empty or corrupted")
+    except pd.errors.ParserError:
+        raise HTTPException(status_code=400, detail="Could not parse Excel file. Please ensure it's a valid Excel format")
+    except HTTPException:
+        raise  # Re-raise HTTP exceptions
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Error processing Excel file: {str(e)}")
 
