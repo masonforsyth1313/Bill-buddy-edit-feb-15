@@ -508,7 +508,21 @@ const ProductsPage = () => {
         <TabsContent value="products" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>All Products & Services ({products.length})</CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle>All Products & Services ({filteredProducts.length})</CardTitle>
+              </div>
+              <div className="mt-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Input
+                    placeholder="Search products by name, description, type, or price..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                    data-testid="search-products-input"
+                  />
+                </div>
+              </div>
             </CardHeader>
             <CardContent>
               {products.length === 0 ? (
