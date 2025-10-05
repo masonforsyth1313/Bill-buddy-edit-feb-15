@@ -550,13 +550,14 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Customer Deletion Functionality Testing - COMPLETED ✅"
+    - "Product and Service Deletion Functionality Testing - COMPLETED ✅"
     - "All 5 test areas from user review request completed successfully"
-    - "Delete buttons visible with proper red styling and trash icons"
-    - "Confirmation dialog working with Cancel/OK options"
-    - "Successful deletion removes customers from database and UI"
-    - "Network requests properly sent to DELETE /api/clients/{id} endpoint"
-    - "Customer deletion functionality is production-ready and fully operational"
+    - "Individual product deletion with red trash buttons working correctly"
+    - "Product group deletion functionality verified and working"
+    - "Confirmation dialogs working with proper messages"
+    - "Delete buttons have proper red styling and positioning"
+    - "Network requests properly sent to DELETE endpoints"
+    - "Product and service deletion functionality is production-ready"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
