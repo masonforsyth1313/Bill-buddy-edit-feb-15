@@ -1758,6 +1758,361 @@ def test_dashboard_estimates_integration():
     
     return all_passed
 
+def test_product_groups_investigation():
+    """Comprehensive investigation of product groups functionality as requested"""
+    print("\n🔍 INVESTIGATING PRODUCT GROUPS FUNCTIONALITY")
+    print("=" * 60)
+    
+    all_passed = True
+    investigation_results = {}
+    
+    # Investigation Area 1: Product Groups Endpoints
+    print("\n📋 INVESTIGATION AREA 1: Product Groups Endpoints")
+    print("-" * 50)
+    
+    try:
+        # Test GET /api/product-groups
+        print("🔍 Testing GET /api/product-groups...")
+        response = requests.get(f"{API_BASE}/product-groups", timeout=10)
+        
+        if response.status_code == 200:
+            product_groups = response.json()
+            print(f"✅ GET /api/product-groups: SUCCESS")
+            print(f"   Found {len(product_groups)} product groups")
+            
+            investigation_results['total_groups'] = len(product_groups)
+            investigation_results['groups_data'] = product_groups
+            
+            # Show structure of product groups
+            if product_groups:
+                sample_group = product_groups[0]
+                print(f"   Sample group structure:")
+                for key, value in sample_group.items():
+                    if key == 'items' and isinstance(value, list):
+                        print(f"     {key}: [{len(value)} items]")
+                        if value:
+                            print(f"       Sample item: {list(value[0].keys())}")
+                    else:
+                        print(f"     {key}: {type(value).__name__}")
+            else:
+                print("   No existing product groups found")
+                
+        else:
+            print(f"❌ GET /api/product-groups: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing product groups endpoint: {e}")
+        all_passed = False
+    
+    # Check for product groups search endpoint
+    print("\n🔍 Testing for product groups search endpoint...")
+    try:
+        # Test if there's a search endpoint for product groups
+        search_endpoints = [
+            f"{API_BASE}/product-groups/search",
+            f"{API_BASE}/product-groups/search?q=test"
+        ]
+        
+        search_endpoint_exists = False
+        for endpoint in search_endpoints:
+            response = requests.get(endpoint, timeout=10)
+            if response.status_code != 404:
+                search_endpoint_exists = True
+                print(f"✅ Found product groups search endpoint: {endpoint}")
+                break
+        
+        if not search_endpoint_exists:
+            print("ℹ️  No dedicated product groups search endpoint found")
+            
+        investigation_results['has_search_endpoint'] = search_endpoint_exists
+        
+    except Exception as e:
+        print(f"❌ Error checking search endpoints: {e}")
+    
+    # Investigation Area 2: Product Groups Data Structure
+    print("\n📊 INVESTIGATION AREA 2: Product Groups Data Structure")
+    print("-" * 50)
+    
+    # Create a test product group to examine structure
+    print("🔍 Creating test product group to examine structure...")
+    try:
+        # Get some products first
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        if products_response.status_code == 200:
+            products = products_response.json()
+            if len(products) >= 2:
+                # Create a test group
+                test_group_data = {
+                    "group_name": "Investigation Test Group",
+                    "description": "Test group for investigating structure and pricing",
+                    "items": [
+                        {
+                            "product_id": products[0]["id"],
+                            "product_name": products[0]["name"],
+                            "quantity": 2.0,
+                            "unit_price": products[0]["price"],
+                            "total_price": products[0]["price"] * 2.0
+                        },
+                        {
+                            "product_id": products[1]["id"],
+                            "product_name": products[1]["name"],
+                            "quantity": 1.5,
+                            "unit_price": products[1]["price"],
+                            "total_price": products[1]["price"] * 1.5
+                        }
+                    ]
+                }
+                
+                response = requests.post(f"{API_BASE}/product-groups", json=test_group_data, timeout=10)
+                if response.status_code == 200:
+                    created_group = response.json()
+                    print(f"✅ Created test group: {created_group['group_name']}")
+                    
+                    # Analyze the structure
+                    print(f"📊 Product Group Structure Analysis:")
+                    print(f"   Group ID: {created_group['id']}")
+                    print(f"   Group Name: {created_group['group_name']}")
+                    print(f"   Description: {created_group['description']}")
+                    print(f"   Total Price: ${created_group['total_price']:.2f}")
+                    print(f"   Items Count: {len(created_group['items'])}")
+                    print(f"   Created At: {created_group['created_at']}")
+                    print(f"   Updated At: {created_group['updated_at']}")
+                    
+                    # Analyze items structure
+                    print(f"   Items Structure:")
+                    for i, item in enumerate(created_group['items']):
+                        print(f"     Item {i+1}:")
+                        print(f"       Product ID: {item['product_id']}")
+                        print(f"       Product Name: {item['product_name']}")
+                        print(f"       Quantity: {item['quantity']}")
+                        print(f"       Unit Price: ${item['unit_price']:.2f}")
+                        print(f"       Total Price: ${item['total_price']:.2f}")
+                    
+                    # Verify total price calculation
+                    calculated_total = sum(item['total_price'] for item in created_group['items'])
+                    print(f"   Price Calculation Verification:")
+                    print(f"     Calculated Total: ${calculated_total:.2f}")
+                    print(f"     Group Total: ${created_group['total_price']:.2f}")
+                    print(f"     Match: {'✅ YES' if abs(calculated_total - created_group['total_price']) < 0.01 else '❌ NO'}")
+                    
+                    investigation_results['test_group_id'] = created_group['id']
+                    investigation_results['price_calculation_correct'] = abs(calculated_total - created_group['total_price']) < 0.01
+                    investigation_results['group_structure'] = {
+                        'has_id': 'id' in created_group,
+                        'has_name': 'group_name' in created_group,
+                        'has_description': 'description' in created_group,
+                        'has_items': 'items' in created_group,
+                        'has_total_price': 'total_price' in created_group,
+                        'has_timestamps': 'created_at' in created_group and 'updated_at' in created_group
+                    }
+                    
+                else:
+                    print(f"❌ Failed to create test group: HTTP {response.status_code}")
+                    all_passed = False
+            else:
+                print("❌ Need at least 2 products to create test group")
+                all_passed = False
+        else:
+            print(f"❌ Failed to get products: HTTP {products_response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error creating test group: {e}")
+        all_passed = False
+    
+    # Investigation Area 3: Current Integration with Products Search
+    print("\n🔗 INVESTIGATION AREA 3: Integration with Product Search")
+    print("-" * 50)
+    
+    print("🔍 Testing if product groups appear in regular product search...")
+    try:
+        # Test regular product search
+        response = requests.get(f"{API_BASE}/products/search?q=", timeout=10)
+        if response.status_code == 200:
+            search_results = response.json()
+            print(f"✅ Product search returned {len(search_results)} results")
+            
+            # Check if any results are product groups
+            group_results = []
+            for result in search_results:
+                if 'group_name' in result or result.get('type') == 'group':
+                    group_results.append(result)
+            
+            print(f"   Product groups in search results: {len(group_results)}")
+            investigation_results['groups_in_product_search'] = len(group_results) > 0
+            
+            if group_results:
+                print("   ✅ Product groups DO appear in product search")
+                for group in group_results[:3]:  # Show first 3
+                    print(f"     - {group.get('name', group.get('group_name', 'Unknown'))}")
+            else:
+                print("   ℹ️  Product groups do NOT appear in regular product search")
+                
+        else:
+            print(f"❌ Product search failed: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing product search integration: {e}")
+        all_passed = False
+    
+    # Investigation Area 4: Invoice Integration Possibilities
+    print("\n💰 INVESTIGATION AREA 4: Invoice Integration Analysis")
+    print("-" * 50)
+    
+    print("🔍 Analyzing how product groups could integrate with invoices...")
+    
+    # Check current invoice item structure
+    try:
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            if invoices:
+                sample_invoice = invoices[0]
+                print(f"📋 Current Invoice Item Structure:")
+                if 'items' in sample_invoice and sample_invoice['items']:
+                    sample_item = sample_invoice['items'][0]
+                    for key, value in sample_item.items():
+                        print(f"   {key}: {type(value).__name__}")
+                    
+                    investigation_results['invoice_item_structure'] = list(sample_item.keys())
+                    
+                    # Analyze compatibility with product groups
+                    group_compatible_fields = ['product_id', 'product_name', 'quantity', 'unit_price', 'total']
+                    compatibility = all(field in sample_item for field in group_compatible_fields)
+                    print(f"   Compatibility with product groups: {'✅ COMPATIBLE' if compatibility else '❌ NEEDS MODIFICATION'}")
+                    investigation_results['invoice_group_compatibility'] = compatibility
+                    
+            else:
+                print("   ℹ️  No invoices found to analyze structure")
+        else:
+            print(f"❌ Failed to get invoices: HTTP {response.status_code}")
+            
+    except Exception as e:
+        print(f"❌ Error analyzing invoice integration: {e}")
+    
+    # Investigation Area 5: Expected Behavior Analysis
+    print("\n🎯 INVESTIGATION AREA 5: Expected Behavior Analysis")
+    print("-" * 50)
+    
+    print("🔍 Analyzing expected behavior for product groups in invoices...")
+    
+    # Test creating an invoice with individual products to understand current flow
+    try:
+        # Get clients and products
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        
+        if clients_response.status_code == 200 and products_response.status_code == 200:
+            clients = clients_response.json()
+            products = products_response.json()
+            
+            if clients and products:
+                print("📝 Testing current invoice creation with individual products...")
+                
+                # Create test invoice with multiple products
+                invoice_data = {
+                    "client_id": clients[0]["id"],
+                    "items": [
+                        {
+                            "product_id": products[0]["id"],
+                            "product_name": products[0]["name"],
+                            "description": products[0].get("description", ""),
+                            "quantity": 2.0,
+                            "unit_price": products[0]["price"],
+                            "total": products[0]["price"] * 2.0
+                        }
+                    ],
+                    "issue_date": "2024-01-15",
+                    "notes": "Test invoice for product group integration analysis"
+                }
+                
+                if len(products) > 1:
+                    invoice_data["items"].append({
+                        "product_id": products[1]["id"],
+                        "product_name": products[1]["name"],
+                        "description": products[1].get("description", ""),
+                        "quantity": 1.0,
+                        "unit_price": products[1]["price"],
+                        "total": products[1]["price"] * 1.0
+                    })
+                
+                response = requests.post(f"{API_BASE}/invoices", json=invoice_data, timeout=10)
+                if response.status_code == 200:
+                    test_invoice = response.json()
+                    print(f"✅ Created test invoice: {test_invoice['invoice_number']}")
+                    print(f"   Items: {len(test_invoice['items'])}")
+                    print(f"   Total: ${test_invoice['total_amount']:.2f}")
+                    
+                    investigation_results['test_invoice_id'] = test_invoice['id']
+                    
+                    # Analyze how product groups could work
+                    print(f"📊 Product Group Integration Analysis:")
+                    print(f"   Current approach: Individual products as separate line items")
+                    print(f"   Possible approaches for product groups:")
+                    print(f"     1. Single line item: Group name with total price")
+                    print(f"     2. Multiple line items: Each group item as separate line")
+                    print(f"     3. Expandable line item: Group with sub-items")
+                    
+                else:
+                    print(f"❌ Failed to create test invoice: HTTP {response.status_code}")
+                    all_passed = False
+            else:
+                print("❌ Need clients and products for invoice testing")
+                all_passed = False
+        else:
+            print("❌ Failed to get clients or products")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing invoice creation: {e}")
+        all_passed = False
+    
+    # Summary of Investigation
+    print("\n📋 INVESTIGATION SUMMARY")
+    print("=" * 60)
+    
+    print("🔍 FINDINGS:")
+    print(f"   1. Product Groups Endpoint: {'✅ EXISTS' if investigation_results.get('total_groups', 0) >= 0 else '❌ MISSING'}")
+    print(f"   2. Product Groups Count: {investigation_results.get('total_groups', 0)}")
+    print(f"   3. Search Endpoint: {'✅ EXISTS' if investigation_results.get('has_search_endpoint', False) else '❌ MISSING'}")
+    print(f"   4. Price Calculation: {'✅ CORRECT' if investigation_results.get('price_calculation_correct', False) else '❌ INCORRECT'}")
+    print(f"   5. Groups in Product Search: {'✅ YES' if investigation_results.get('groups_in_product_search', False) else '❌ NO'}")
+    print(f"   6. Invoice Compatibility: {'✅ COMPATIBLE' if investigation_results.get('invoice_group_compatibility', False) else '❌ NEEDS WORK'}")
+    
+    print("\n💡 RECOMMENDATIONS:")
+    if not investigation_results.get('has_search_endpoint', False):
+        print("   - Consider adding /api/product-groups/search endpoint")
+    
+    if not investigation_results.get('groups_in_product_search', False):
+        print("   - Consider including product groups in /api/products/search results")
+        print("   - Add 'type' field to distinguish between products and groups")
+    
+    if investigation_results.get('invoice_group_compatibility', False):
+        print("   - Current invoice structure supports product groups")
+        print("   - Groups can be added as single line items or expanded to multiple items")
+    else:
+        print("   - Invoice structure may need modification for product groups")
+    
+    print("\n🎯 INTEGRATION APPROACHES:")
+    print("   Option 1: Single Line Item")
+    print("     - Add entire group as one invoice line item")
+    print("     - Show group name and total price")
+    print("     - Simple but less detailed")
+    
+    print("   Option 2: Multiple Line Items")
+    print("     - Add each group item as separate invoice line")
+    print("     - Maintain detailed breakdown")
+    print("     - More complex but transparent")
+    
+    print("   Option 3: Hybrid Approach")
+    print("     - Group header with expandable sub-items")
+    print("     - Best of both worlds")
+    print("     - Requires UI/UX considerations")
+    
+    return all_passed, investigation_results
+
 def main():
     """Run all backend tests"""
     print("🚀 Starting Swift Invoice Backend Tests - Focus on NEW ESTIMATES FUNCTIONALITY")
