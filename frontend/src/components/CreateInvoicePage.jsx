@@ -366,7 +366,14 @@ const CreateInvoicePage = () => {
                   data-testid="issue-date-input"
                   type="date"
                   value={formData.issue_date}
-                  onChange={(e) => setFormData({ ...formData, issue_date: e.target.value })}
+                  onChange={(e) => {
+                    const newIssueDate = e.target.value;
+                    setFormData({ 
+                      ...formData, 
+                      issue_date: newIssueDate,
+                      due_date: calculateDueDate(newIssueDate)
+                    });
+                  }}
                   required
                 />
               </div>
