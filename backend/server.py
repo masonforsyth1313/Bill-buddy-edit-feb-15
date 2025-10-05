@@ -196,6 +196,54 @@ class InvoiceUpdate(BaseModel):
 class StatusUpdate(BaseModel):
     status: PaymentStatus
 
+# Estimate Models
+class Estimate(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    estimate_number: str
+    client_id: str
+    client_name: str
+    client_email: str
+    client_address: Optional[str] = None
+    items: List[InvoiceItem]  # Reusing InvoiceItem structure
+    subtotal: float
+    tax_breakdown: TaxBreakdown = Field(default_factory=TaxBreakdown)
+    total_amount: float
+    status: EstimateStatus = EstimateStatus.DRAFT
+    issue_date: date
+    expiry_date: date  # Estimates expire after certain period
+    notes: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    converted_invoice_id: Optional[str] = None  # Track if converted to invoice
+
+class EstimateSettings(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    next_estimate_number: int = 1000  # Starting estimate number
+    estimate_prefix: str = "EST"
+    default_expiry_days: int = 30  # Estimates expire in 30 days by default
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class EstimateCreate(BaseModel):
+    client_id: str
+    items: List[InvoiceItem]
+    tax_breakdown: TaxBreakdown = Field(default_factory=TaxBreakdown)
+    issue_date: date
+    expiry_date: Optional[date] = None  # Optional - will auto-calculate based on settings
+    notes: Optional[str] = None
+
+class EstimateUpdate(BaseModel):
+    client_id: Optional[str] = None
+    items: Optional[List[InvoiceItem]] = None
+    tax_breakdown: Optional[TaxBreakdown] = None
+    issue_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    notes: Optional[str] = None
+    status: Optional[EstimateStatus] = None
+
+class EstimateStatusUpdate(BaseModel):
+    status: EstimateStatus
+
 # Root endpoint
 @api_router.get("/")
 async def root():
