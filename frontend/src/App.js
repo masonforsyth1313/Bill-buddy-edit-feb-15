@@ -30,6 +30,10 @@ function App() {
             <Route path="/invoices/create" element={<CreateInvoicePage />} />
             <Route path="/invoices/:id" element={<InvoiceViewPage />} />
             <Route path="/invoices/:id/edit" element={<CreateInvoicePage />} />
+            <Route path="/estimates" element={<EstimatesPage />} />
+            <Route path="/estimates/create" element={<CreateEstimatePage />} />
+            <Route path="/estimates/:id" element={<InvoiceViewPage />} />
+            <Route path="/estimates/edit/:id" element={<CreateEstimatePage />} />
           </Routes>
         </main>
         <Toaster />
