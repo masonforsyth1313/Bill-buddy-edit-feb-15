@@ -371,7 +371,11 @@ const ClientsPage = () => {
           
           <Button 
             variant="outline" 
-            onClick={() => window.open(`${API}/templates/customers`, '_blank')}
+            onClick={() => {
+              console.log('Download button clicked, API:', API);
+              console.log('Full URL:', `${API}/templates/customers`);
+              window.open(`${API}/templates/customers`, '_blank');
+            }}
           >
             <Download className="h-4 w-4 mr-2" />
             Download Template
