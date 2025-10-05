@@ -276,11 +276,7 @@ const ProductsPage = () => {
         <div className="flex space-x-2">
           <Button 
             variant="outline" 
-            onClick={() => {
-              console.log('Download button clicked, API:', API);
-              console.log('Full URL:', `${API}/templates/products`);
-              window.open(`${API}/templates/products`, '_blank');
-            }}
+            onClick={downloadTemplate}
           >
             <Download className="h-4 w-4 mr-2" />
             Download Template
