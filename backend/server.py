@@ -1462,6 +1462,7 @@ async def get_dashboard_stats():
         "accepted_estimates_count": len(accepted_estimates),
         "accepted_estimates_amount": accepted_estimates_amount,
         "converted_estimates_count": converted_estimates_count,
+        "declined_estimates_count": declined_estimates_count,
         "expired_estimates_count": expired_estimates_count
     }
 
