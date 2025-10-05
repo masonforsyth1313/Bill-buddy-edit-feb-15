@@ -1404,6 +1404,7 @@ async def delete_estimate(estimate_id: str):
 # Dashboard stats
 @api_router.get("/dashboard/stats")
 async def get_dashboard_stats():
+    # Invoice statistics
     total_invoices = await db.invoices.count_documents({})
     total_clients = await db.clients.count_documents({})
     total_products = await db.products.count_documents({})
@@ -1418,6 +1419,29 @@ async def get_dashboard_stats():
     overdue_invoices = await db.invoices.find({"status": "overdue"}).to_list(1000)
     overdue_amount = sum(invoice.get("total_amount", 0) for invoice in overdue_invoices)
     
+    # Estimate statistics
+    total_estimates = await db.estimates.count_documents({})
+    
+    draft_estimates = await db.estimates.find({"status": "draft"}).to_list(1000)
+    draft_estimates_amount = sum(estimate.get("total_amount", 0) for estimate in draft_estimates)
+    
+    sent_estimates = await db.estimates.find({"status": "sent"}).to_list(1000)
+    sent_estimates_amount = sum(estimate.get("total_amount", 0) for estimate in sent_estimates)
+    
+    accepted_estimates = await db.estimates.find({"status": "accepted"}).to_list(1000)
+    accepted_estimates_amount = sum(estimate.get("total_amount", 0) for estimate in accepted_estimates)
+    
+    converted_estimates = await db.estimates.find({"status": "converted"}).to_list(1000)
+    converted_estimates_count = len(converted_estimates)
+    
+    # Check for expired estimates
+    today = datetime.utcnow().date().isoformat()
+    expired_estimates = await db.estimates.find({
+        "status": {"$in": ["sent", "draft"]},
+        "expiry_date": {"$lt": today}
+    }).to_list(1000)
+    expired_estimates_count = len(expired_estimates)
+    
     return {
         "total_invoices": total_invoices,
         "total_clients": total_clients,
@@ -1427,7 +1451,18 @@ async def get_dashboard_stats():
         "overdue_amount": overdue_amount,
         "paid_invoices_count": len(paid_invoices),
         "pending_invoices_count": len(pending_invoices),
-        "overdue_invoices_count": len(overdue_invoices)
+        "overdue_invoices_count": len(overdue_invoices),
+        
+        # Estimate statistics
+        "total_estimates": total_estimates,
+        "draft_estimates_count": len(draft_estimates),
+        "draft_estimates_amount": draft_estimates_amount,
+        "sent_estimates_count": len(sent_estimates),
+        "sent_estimates_amount": sent_estimates_amount,
+        "accepted_estimates_count": len(accepted_estimates),
+        "accepted_estimates_amount": accepted_estimates_amount,
+        "converted_estimates_count": converted_estimates_count,
+        "expired_estimates_count": expired_estimates_count
     }
 
 # Include the router in the main app
