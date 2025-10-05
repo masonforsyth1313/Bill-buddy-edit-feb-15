@@ -529,12 +529,13 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Excel Template Downloads Fix Verification - COMPLETED ✅"
-    - "All 5 test areas from review request passed successfully"
-    - "API endpoints updated to correct paths and working properly"
-    - "Both download methods (header buttons and dialog buttons) functional"
-    - "Template download functionality ready for production"
-  stuck_tasks: []
+    - "Excel Template Downloads Frontend Integration - CRITICAL ISSUE FOUND ❌"
+    - "Download Template button onClick handlers are not working"
+    - "Backend APIs working perfectly, issue is frontend JavaScript event handling"
+    - "Users can see buttons but clicking them does nothing"
+    - "Main agent needs to fix onClick handlers for all Download Template buttons"
+  stuck_tasks:
+    - "Excel Template Downloads Frontend Integration"
   test_all: false
   test_priority: "high_first"
 
