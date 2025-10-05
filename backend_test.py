@@ -2378,6 +2378,172 @@ def test_product_groups_investigation():
     
     return all_passed, investigation_results
 
+def test_excel_template_downloads():
+    """Test Excel Template Download Functionality"""
+    print("\n🔍 Testing Excel Template Download Functionality...")
+    
+    all_passed = True
+    
+    # Template endpoints to test
+    template_endpoints = [
+        {
+            "endpoint": "/templates/customers",
+            "filename": "customers_template.xlsx",
+            "description": "Customers template",
+            "expected_columns": ["Name", "Company name", "Street Address", "City", "Province", "Country", "Zip", "Phone", "Email"]
+        },
+        {
+            "endpoint": "/templates/products", 
+            "filename": "products_template.xlsx",
+            "description": "Products template",
+            "expected_columns": ["Product Name", "Description", "Cost", "Type", "Unit"]
+        },
+        {
+            "endpoint": "/templates/income",
+            "filename": "income_template.xlsx", 
+            "description": "Income template",
+            "expected_columns": ["Date", "Payment Type", "Name", "Ref", "Subtotal", "GST", "PST", "Total"]
+        }
+    ]
+    
+    for template in template_endpoints:
+        print(f"  📋 Testing {template['description']}...")
+        
+        try:
+            # Test the template download endpoint
+            response = requests.get(f"{API_BASE}{template['endpoint']}", timeout=30)
+            
+            if response.status_code == 200:
+                print(f"    ✅ {template['description']} endpoint accessible")
+                
+                # Check content type
+                content_type = response.headers.get('content-type', '')
+                expected_content_type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                
+                if expected_content_type in content_type:
+                    print(f"    ✅ Correct content type: {content_type}")
+                else:
+                    print(f"    ❌ Incorrect content type: expected Excel format, got {content_type}")
+                    all_passed = False
+                
+                # Check content disposition header for filename
+                content_disposition = response.headers.get('content-disposition', '')
+                if template['filename'] in content_disposition:
+                    print(f"    ✅ Correct filename in headers: {template['filename']}")
+                else:
+                    print(f"    ❌ Incorrect or missing filename in headers: {content_disposition}")
+                    all_passed = False
+                
+                # Check if we got actual Excel content (basic check)
+                content_length = len(response.content)
+                if content_length > 1000:  # Excel files should be at least 1KB
+                    print(f"    ✅ Template file has reasonable size: {content_length} bytes")
+                else:
+                    print(f"    ❌ Template file too small: {content_length} bytes")
+                    all_passed = False
+                
+                # Try to parse the Excel file to verify structure
+                try:
+                    import pandas as pd
+                    import io
+                    
+                    # Read Excel content
+                    excel_data = io.BytesIO(response.content)
+                    df = pd.read_excel(excel_data)
+                    
+                    print(f"    ✅ Excel file parsed successfully")
+                    print(f"    📊 Template has {len(df.columns)} columns and {len(df)} rows")
+                    
+                    # Check if expected columns are present
+                    actual_columns = list(df.columns)
+                    missing_columns = []
+                    extra_columns = []
+                    
+                    for expected_col in template['expected_columns']:
+                        if expected_col not in actual_columns:
+                            missing_columns.append(expected_col)
+                    
+                    for actual_col in actual_columns:
+                        if actual_col not in template['expected_columns']:
+                            extra_columns.append(actual_col)
+                    
+                    if not missing_columns:
+                        print(f"    ✅ All expected columns present: {template['expected_columns']}")
+                    else:
+                        print(f"    ❌ Missing columns: {missing_columns}")
+                        all_passed = False
+                    
+                    if extra_columns:
+                        print(f"    ℹ️ Extra columns found: {extra_columns}")
+                    
+                    # Check if template has example data
+                    if len(df) > 0:
+                        print(f"    ✅ Template includes {len(df)} example row(s)")
+                        
+                        # Show sample data for verification
+                        if len(df) > 0:
+                            sample_row = df.iloc[0].to_dict()
+                            print(f"    📝 Sample data: {dict(list(sample_row.items())[:3])}...")
+                    else:
+                        print(f"    ⚠️ Template has no example data")
+                    
+                except ImportError:
+                    print(f"    ⚠️ Cannot verify Excel structure (pandas not available)")
+                except Exception as e:
+                    print(f"    ❌ Error parsing Excel file: {e}")
+                    all_passed = False
+                
+            else:
+                print(f"    ❌ {template['description']} endpoint failed: HTTP {response.status_code}")
+                print(f"       Response: {response.text[:200]}...")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"    ❌ Error testing {template['description']}: {e}")
+            all_passed = False
+    
+    # Test integration with existing upload functionality
+    print(f"  🔗 Testing integration with existing upload functionality...")
+    
+    try:
+        # Test that existing product upload still works
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        if products_response.status_code == 200:
+            print(f"    ✅ Existing product endpoints still accessible")
+        else:
+            print(f"    ❌ Existing product endpoints not accessible: HTTP {products_response.status_code}")
+            all_passed = False
+        
+        # Test that existing client endpoints still work
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        if clients_response.status_code == 200:
+            print(f"    ✅ Existing client endpoints still accessible")
+        else:
+            print(f"    ❌ Existing client endpoints not accessible: HTTP {clients_response.status_code}")
+            all_passed = False
+            
+        # Test that existing client template download still works
+        client_template_response = requests.get(f"{API_BASE}/clients/template", timeout=10)
+        if client_template_response.status_code == 200:
+            print(f"    ✅ Existing client template download still works")
+        else:
+            print(f"    ❌ Existing client template download broken: HTTP {client_template_response.status_code}")
+            all_passed = False
+            
+        # Test that existing product template download still works  
+        product_template_response = requests.get(f"{API_BASE}/products/template", timeout=10)
+        if product_template_response.status_code == 200:
+            print(f"    ✅ Existing product template download still works")
+        else:
+            print(f"    ❌ Existing product template download broken: HTTP {product_template_response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"    ❌ Error testing integration: {e}")
+        all_passed = False
+    
+    return all_passed
+
 def main():
     """Run all backend tests"""
     print("🚀 Starting Swift Invoice Backend Tests - PRODUCT SEARCH WITH GROUPS")
