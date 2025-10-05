@@ -2115,7 +2115,7 @@ def test_product_groups_investigation():
 
 def main():
     """Run all backend tests"""
-    print("🚀 Starting Swift Invoice Backend Tests - Focus on NEW ESTIMATES FUNCTIONALITY")
+    print("🚀 Starting Swift Invoice Backend Tests - PRODUCT GROUPS INVESTIGATION")
     print("=" * 80)
     
     test_results = []
@@ -2138,6 +2138,14 @@ def main():
     
     # Test 5: Additional endpoints
     test_results.append(("Additional Endpoints", test_additional_endpoints()))
+    
+    # SPECIAL INVESTIGATION: Product Groups Functionality
+    print("\n" + "🔬" * 70)
+    print("SPECIAL INVESTIGATION: PRODUCT GROUPS FUNCTIONALITY")
+    print("🔬" * 70)
+    
+    investigation_passed, investigation_results = test_product_groups_investigation()
+    test_results.append(("Product Groups Investigation", investigation_passed))
     
     # PREVIOUS TESTS FOR REPORTED ISSUES
     print("\n" + "🔥" * 70)
