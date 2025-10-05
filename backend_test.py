@@ -1733,9 +1733,10 @@ def test_dashboard_estimates_integration():
             sent_count = stats.get("sent_estimates_count", 0)
             accepted_count = stats.get("accepted_estimates_count", 0)
             converted_count = stats.get("converted_estimates_count", 0)
+            declined_count = stats.get("declined_estimates_count", 0)
             expired_count = stats.get("expired_estimates_count", 0)
             
-            calculated_total = draft_count + sent_count + accepted_count + converted_count + expired_count
+            calculated_total = draft_count + sent_count + accepted_count + converted_count + declined_count + expired_count
             
             print(f"   Total estimates: {total_estimates}")
             print(f"   Sum of status counts: {calculated_total}")
