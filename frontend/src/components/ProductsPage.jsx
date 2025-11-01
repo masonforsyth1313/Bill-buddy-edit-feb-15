@@ -119,7 +119,9 @@ const ProductsPage = () => {
       price: product.price.toString(),
       unit: product.unit || 'pcs',
       tax_code: product.tax_code || '',
-      group_name: product.group_name || ''
+      group_name: product.group_name || '',
+      gst_exempt: product.gst_exempt || false,
+      pst_exempt: product.pst_exempt || false
     });
     setIsDialogOpen(true);
   };
