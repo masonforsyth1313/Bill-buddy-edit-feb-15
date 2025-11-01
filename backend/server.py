@@ -138,6 +138,8 @@ class InvoiceItem(BaseModel):
     quantity: float
     unit_price: float
     total: float
+    gst_exempt: bool = False
+    pst_exempt: bool = False
 
 class TaxSettings(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
