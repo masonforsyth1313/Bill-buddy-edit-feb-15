@@ -283,7 +283,7 @@ const ProductsPage = () => {
     product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (product.description && product.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
     product.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.price.toString().includes(searchTerm)
+    (product.price && product.price.toString().includes(searchTerm))
   );
 
   if (loading) {
