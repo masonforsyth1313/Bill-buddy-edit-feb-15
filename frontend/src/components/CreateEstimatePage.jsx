@@ -160,6 +160,19 @@ const CreateEstimatePage = () => {
     setEstimateItems(estimateItems.filter(item => item.id !== itemId));
   };
 
+  const toggleTaxExemption = (itemId, taxType) => {
+    setEstimateItems(estimateItems.map(item => {
+      if (item.id === itemId) {
+        if (taxType === 'gst') {
+          return { ...item, gst_exempt: !item.gst_exempt };
+        } else if (taxType === 'pst') {
+          return { ...item, pst_exempt: !item.pst_exempt };
+        }
+      }
+      return item;
+    }));
+  };
+
   const calculateSubtotal = () => {
     return estimateItems.reduce((sum, item) => sum + item.total, 0);
   };
