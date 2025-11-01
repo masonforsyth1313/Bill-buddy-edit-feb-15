@@ -492,6 +492,32 @@ const ProductsPage = () => {
                   />
                 </div>
                 
+                <div className="space-y-3">
+                  <Label>Tax Exemptions</Label>
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="gst_exempt"
+                        checked={formData.gst_exempt}
+                        onCheckedChange={(checked) => setFormData({ ...formData, gst_exempt: checked })}
+                      />
+                      <Label htmlFor="gst_exempt" className="text-sm font-normal cursor-pointer">
+                        GST Exempt
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="pst_exempt"
+                        checked={formData.pst_exempt}
+                        onCheckedChange={(checked) => setFormData({ ...formData, pst_exempt: checked })}
+                      />
+                      <Label htmlFor="pst_exempt" className="text-sm font-normal cursor-pointer">
+                        PST Exempt
+                      </Label>
+                    </div>
+                  </div>
+                </div>
+                
                 <div className="flex justify-end space-x-2">
                   <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                     Cancel
