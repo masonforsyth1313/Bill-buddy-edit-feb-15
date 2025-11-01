@@ -2053,6 +2053,9 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     doc.save(output)
     output.seek(0)
     
+    # Delete previous documents for this invoice (keep only the latest)
+    await db.generated_documents.delete_many({"invoice_id": invoice_id})
+    
     # Save to database
     generated_doc = GeneratedDocument(
         invoice_id=invoice_id,
