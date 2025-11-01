@@ -214,6 +214,16 @@ const CreateInvoicePage = () => {
     setInvoiceItems(invoiceItems.filter((_, i) => i !== index));
   };
 
+  const toggleTaxExemption = (index, taxType) => {
+    const updatedItems = [...invoiceItems];
+    if (taxType === 'gst') {
+      updatedItems[index].gst_exempt = !updatedItems[index].gst_exempt;
+    } else if (taxType === 'pst') {
+      updatedItems[index].pst_exempt = !updatedItems[index].pst_exempt;
+    }
+    setInvoiceItems(updatedItems);
+  };
+
   const calculateSubtotal = () => {
     return invoiceItems.reduce((sum, item) => sum + item.total, 0);
   };
