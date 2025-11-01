@@ -12,6 +12,7 @@ import CreateInvoicePage from './components/CreateInvoicePage';
 import InvoiceViewPage from './components/InvoiceViewPage';
 import EstimatesPage from './components/EstimatesPage';
 import CreateEstimatePage from './components/CreateEstimatePage';
+import SettingsPage from './components/SettingsPage';
 import './App.css';
 
 function App() {
