@@ -55,31 +55,35 @@ const InvoiceViewPage = () => {
   const generateDocument = async () => {
     setGenerating(true);
     try {
+      // Create a temporary link and trigger download
+      const link = document.createElement('a');
+      link.href = `${API}/invoices/${id}/generate`;
+      link.download = `Invoice_${invoice.invoice_number}.docx`;
+      link.style.display = 'none';
+      
+      // Use fetch with blob as fallback for showing toast
       const response = await fetch(`${API}/invoices/${id}/generate`, {
         method: 'POST',
       });
 
       if (response.ok) {
         const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
         
         // Create download link
-        const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.style.display = 'none';
         a.href = url;
         a.download = `Invoice_${invoice.invoice_number}.docx`;
-        
-        // Append to body, click, and cleanup
         document.body.appendChild(a);
         a.click();
         
-        // Cleanup after a brief delay to ensure download starts
+        // Cleanup
         setTimeout(() => {
           document.body.removeChild(a);
           window.URL.revokeObjectURL(url);
         }, 100);
         
-        toast.success('Invoice document generated and downloaded');
+        toast.success('Invoice document downloaded! Check your Downloads folder.');
         fetchDocuments(); // Refresh document list
       } else {
         const error = await response.json();
@@ -87,7 +91,7 @@ const InvoiceViewPage = () => {
       }
     } catch (error) {
       console.error('Error generating document:', error);
-      toast.error('Error generating document');
+      toast.error('Error generating document: ' + error.message);
     } finally {
       setGenerating(false);
     }
