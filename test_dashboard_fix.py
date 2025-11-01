@@ -7,7 +7,7 @@ import requests
 import json
 
 # Backend URL from environment
-BACKEND_URL = "https://invoice-tracker-87.preview.emergentagent.com"
+BACKEND_URL = "https://estimate-suite.preview.emergentagent.com"
 API_BASE = f"{BACKEND_URL}/api"
 
 def test_dashboard_estimates_integration():
