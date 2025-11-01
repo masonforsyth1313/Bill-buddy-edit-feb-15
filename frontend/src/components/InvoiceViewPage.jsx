@@ -548,10 +548,12 @@ const InvoiceViewPage = () => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => downloadDocument(doc.id, doc.filename)}
+                    asChild
                   >
-                    <Download className="h-4 w-4 mr-1" />
-                    Download
+                    <a href={`${API}/documents/${doc.id}/download`} target="_blank" rel="noopener noreferrer">
+                      <Download className="h-4 w-4 mr-1" />
+                      Download
+                    </a>
                   </Button>
                 </div>
               ))}
