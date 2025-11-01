@@ -317,14 +317,27 @@ const InvoiceViewPage = () => {
           </Button>
           
           {lastGeneratedUrl && (
-            <a
-              href={lastGeneratedUrl.url}
-              download={lastGeneratedUrl.filename}
-              className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Click here to download
-            </a>
+            <div className="flex items-center space-x-2">
+              <a
+                href={lastGeneratedUrl.url}
+                download={lastGeneratedUrl.filename}
+                className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+                onClick={(e) => {
+                  // Force download
+                  e.preventDefault();
+                  const link = document.createElement('a');
+                  link.href = lastGeneratedUrl.url;
+                  link.download = lastGeneratedUrl.filename;
+                  link.click();
+                }}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Click here to download
+              </a>
+              <span className="text-sm text-gray-600">
+                (Or right-click → Save As)
+              </span>
+            </div>
           )}
           
           <Button variant="outline" asChild>
