@@ -1867,6 +1867,294 @@ async def get_dashboard_stats():
         "expired_estimates_count": expired_estimates_count
     }
 
+# User Settings endpoints
+@api_router.get("/settings", response_model=UserSettings)
+async def get_settings(user_id: str = "default"):
+    """Get user settings"""
+    settings = await db.user_settings.find_one({"user_id": user_id})
+    if not settings:
+        # Create default settings
+        default_settings = UserSettings(user_id=user_id)
+        await db.user_settings.insert_one(default_settings.dict())
+        return default_settings
+    return UserSettings(**settings)
+
+@api_router.post("/settings", response_model=UserSettings)
+async def create_or_update_settings(settings: UserSettingsUpdate, user_id: str = "default"):
+    """Create or update user settings"""
+    existing = await db.user_settings.find_one({"user_id": user_id})
+    
+    if existing:
+        # Update existing
+        update_data = settings.dict(exclude_unset=True)
+        update_data["updated_at"] = datetime.utcnow()
+        await db.user_settings.update_one(
+            {"user_id": user_id},
+            {"$set": update_data}
+        )
+        updated = await db.user_settings.find_one({"user_id": user_id})
+        return UserSettings(**updated)
+    else:
+        # Create new
+        new_settings = UserSettings(user_id=user_id, **settings.dict(exclude_unset=True))
+        await db.user_settings.insert_one(new_settings.dict())
+        return new_settings
+
+# Invoice Template endpoints
+@api_router.post("/templates/upload")
+async def upload_template(file: UploadFile = File(...), user_id: str = "default"):
+    """Upload invoice template"""
+    if not file.filename.endswith('.docx'):
+        raise HTTPException(status_code=400, detail="Only .docx files are supported")
+    
+    # Read file content
+    content = await file.read()
+    file_data_base64 = base64.b64encode(content).decode('utf-8')
+    
+    # Delete existing template for this user
+    await db.invoice_templates.delete_many({"user_id": user_id})
+    
+    # Save new template
+    template = InvoiceTemplate(
+        user_id=user_id,
+        filename=file.filename,
+        file_data=file_data_base64
+    )
+    await db.invoice_templates.insert_one(template.dict())
+    
+    return {"message": "Template uploaded successfully", "filename": file.filename}
+
+@api_router.get("/templates/download")
+async def download_current_template(user_id: str = "default"):
+    """Download current user's template"""
+    template = await db.invoice_templates.find_one({"user_id": user_id})
+    if not template:
+        raise HTTPException(status_code=404, detail="No template found. Please upload a template first.")
+    
+    # Decode base64
+    file_data = base64.b64decode(template['file_data'])
+    
+    return StreamingResponse(
+        io.BytesIO(file_data),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f"attachment; filename={template['filename']}"}
+    )
+
+@api_router.get("/templates/default")
+async def download_default_template():
+    """Download blank default template"""
+    # Create a default template document
+    doc = Document()
+    
+    # Add header content
+    header = doc.add_paragraph()
+    header.add_run("Mason Forsyth").bold = True
+    header.add_run(" (306)774-6406\n")
+    header.add_run("Box 712 Herbert SK, S0H 2A0\n")
+    header.add_run("mason_forsyth@yahoo.com")
+    
+    # Add invoice header
+    invoice_header = doc.add_paragraph()
+    invoice_header.add_run("INVOICE (#)\n").bold = True
+    invoice_header.add_run("DATE: (Date Sent)\n")
+    invoice_header.add_run("DUE UPON RECEIPT").bold = True
+    
+    # Add customer info
+    doc.add_paragraph()
+    customer = doc.add_paragraph()
+    customer.add_run("INVOICE TO\n").bold = True
+    customer.add_run("(Customer Name / Business)\n")
+    customer.add_run("GST Registration No.: (GST Number)\n")
+    customer.add_run("(optional message for what type of job was done)")
+    
+    # Add line items table header
+    doc.add_paragraph()
+    table_header = doc.add_paragraph()
+    table_header.add_run("ACTIVITY").bold = True
+    table_header.add_run("\tQTY\tTAX\tAMOUNT")
+    
+    # Add summary section
+    doc.add_paragraph()
+    doc.add_paragraph("Labour (Hours of Journeyman)")
+    doc.add_paragraph("GST + PST (Total Dollar amount)")
+    doc.add_paragraph("Material GST+PST (All other amount from the invoice)")
+    doc.add_paragraph()
+    doc.add_paragraph("SUBTOTAL (Subtotal)")
+    doc.add_paragraph("GST @ 5% (GST If applied)")
+    doc.add_paragraph("PST @ 6% (PST if Applied)")
+    doc.add_paragraph("Payment (Credit or prepayment if applied)")
+    doc.add_paragraph("Total Due (Total owing on invoice)").bold = True
+    
+    # Save to bytes
+    file_stream = io.BytesIO()
+    doc.save(file_stream)
+    file_stream.seek(0)
+    
+    return StreamingResponse(
+        file_stream,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": "attachment; filename=invoice_template_blank.docx"}
+    )
+
+# Document Generation endpoint
+@api_router.post("/invoices/{invoice_id}/generate")
+async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
+    """Generate invoice document from template"""
+    # Get invoice
+    invoice = await db.invoices.find_one({"id": invoice_id})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    # Get user settings
+    settings = await db.user_settings.find_one({"user_id": user_id})
+    if not settings:
+        settings = UserSettings(user_id=user_id).dict()
+    
+    # Get template
+    template = await db.invoice_templates.find_one({"user_id": user_id})
+    if not template:
+        raise HTTPException(status_code=404, detail="No template found. Please upload a template first.")
+    
+    # Decode template
+    template_data = base64.b64decode(template['file_data'])
+    doc = Document(io.BytesIO(template_data))
+    
+    # Replace placeholders in paragraphs
+    for paragraph in doc.paragraphs:
+        text = paragraph.text
+        
+        # Replace sender info
+        text = text.replace("Mason Forsyth", settings.get('business_name', '') or settings.get('contact_person', '') or "")
+        text = text.replace("(306)774-6406", settings.get('phone', ''))
+        text = text.replace("Box 712 Herbert SK, S0H 2A0", settings.get('address', ''))
+        text = text.replace("mason_forsyth@yahoo.com", settings.get('email', ''))
+        text = text.replace("77528 8095", settings.get('gst_registration', ''))
+        
+        # Replace invoice info
+        text = text.replace("(#)", invoice['invoice_number'])
+        text = text.replace("(Date Sent)", invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'))
+        
+        # Replace customer info
+        text = text.replace("(Customer Name / Business)", invoice['client_name'])
+        if invoice.get('client_address'):
+            text = text.replace("(optional message for what type of job was done)", invoice.get('notes', ''))
+        
+        # Replace financial values
+        text = text.replace("(Subtotal)", f"${invoice['subtotal']:.2f}")
+        text = text.replace("(GST If applied)", f"${invoice['tax_breakdown']['gst_amount']:.2f}")
+        text = text.replace("(PST if Applied)", f"${invoice['tax_breakdown']['pst_amount']:.2f}")
+        text = text.replace("(Total owing on invoice)", f"${invoice['total_amount']:.2f}")
+        
+        # Update paragraph text
+        paragraph.text = text
+    
+    # Save generated document
+    output = io.BytesIO()
+    doc.save(output)
+    output.seek(0)
+    
+    # Save to database
+    generated_doc = GeneratedDocument(
+        invoice_id=invoice_id,
+        invoice_number=invoice['invoice_number'],
+        filename=f"Invoice_{invoice['invoice_number']}.docx",
+        file_data=base64.b64encode(output.getvalue()).decode('utf-8')
+    )
+    await db.generated_documents.insert_one(generated_doc.dict())
+    
+    output.seek(0)
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f"attachment; filename=Invoice_{invoice['invoice_number']}.docx"}
+    )
+
+@api_router.get("/invoices/{invoice_id}/documents")
+async def get_invoice_documents(invoice_id: str):
+    """Get all generated documents for an invoice"""
+    documents = await db.generated_documents.find({"invoice_id": invoice_id}).to_list(100)
+    return [{
+        "id": doc['id'],
+        "filename": doc['filename'],
+        "generated_at": doc['generated_at']
+    } for doc in documents]
+
+@api_router.get("/documents/{doc_id}/download")
+async def download_generated_document(doc_id: str):
+    """Download a generated document"""
+    document = await db.generated_documents.find_one({"id": doc_id})
+    if not document:
+        raise HTTPException(status_code=404, detail="Document not found")
+    
+    file_data = base64.b64decode(document['file_data'])
+    
+    return StreamingResponse(
+        io.BytesIO(file_data),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f"attachment; filename={document['filename']}"}
+    )
+
+@api_router.post("/invoices/generate-bulk")
+async def generate_bulk_invoices(invoice_ids: List[str], user_id: str = "default"):
+    """Generate documents for multiple invoices"""
+    results = []
+    errors = []
+    
+    for invoice_id in invoice_ids:
+        try:
+            # Generate document for each invoice
+            invoice = await db.invoices.find_one({"id": invoice_id})
+            if not invoice:
+                errors.append({"invoice_id": invoice_id, "error": "Invoice not found"})
+                continue
+            
+            # Call the generate function logic here (simplified)
+            settings = await db.user_settings.find_one({"user_id": user_id})
+            template = await db.invoice_templates.find_one({"user_id": user_id})
+            
+            if not template:
+                errors.append({"invoice_id": invoice_id, "error": "No template found"})
+                continue
+            
+            # Generate (reusing logic from single generate)
+            template_data = base64.b64decode(template['file_data'])
+            doc = Document(io.BytesIO(template_data))
+            
+            # Replace placeholders (same as above)
+            for paragraph in doc.paragraphs:
+                text = paragraph.text
+                text = text.replace("Mason Forsyth", settings.get('business_name', '') if settings else "")
+                text = text.replace("(#)", invoice['invoice_number'])
+                text = text.replace("(Date Sent)", invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'))
+                text = text.replace("(Customer Name / Business)", invoice['client_name'])
+                text = text.replace("(Subtotal)", f"${invoice['subtotal']:.2f}")
+                text = text.replace("(GST If applied)", f"${invoice['tax_breakdown']['gst_amount']:.2f}")
+                text = text.replace("(PST if Applied)", f"${invoice['tax_breakdown']['pst_amount']:.2f}")
+                text = text.replace("(Total owing on invoice)", f"${invoice['total_amount']:.2f}")
+                paragraph.text = text
+            
+            output = io.BytesIO()
+            doc.save(output)
+            
+            generated_doc = GeneratedDocument(
+                invoice_id=invoice_id,
+                invoice_number=invoice['invoice_number'],
+                filename=f"Invoice_{invoice['invoice_number']}.docx",
+                file_data=base64.b64encode(output.getvalue()).decode('utf-8')
+            )
+            await db.generated_documents.insert_one(generated_doc.dict())
+            
+            results.append({"invoice_id": invoice_id, "invoice_number": invoice['invoice_number'], "status": "success"})
+        except Exception as e:
+            errors.append({"invoice_id": invoice_id, "error": str(e)})
+    
+    return {
+        "generated": len(results),
+        "failed": len(errors),
+        "results": results,
+        "errors": errors
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
