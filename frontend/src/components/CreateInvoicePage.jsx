@@ -545,6 +545,24 @@ const CreateInvoicePage = () => {
                         />
                       </TableCell>
                       <TableCell>
+                        <div className="flex flex-col space-y-1">
+                          <div className="flex items-center space-x-1">
+                            <Checkbox
+                              checked={item.gst_exempt || false}
+                              onCheckedChange={() => toggleTaxExemption(index, 'gst')}
+                            />
+                            <span className="text-xs">GST</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <Checkbox
+                              checked={item.pst_exempt || false}
+                              onCheckedChange={() => toggleTaxExemption(index, 'pst')}
+                            />
+                            <span className="text-xs">PST</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
                         <span className="font-medium" data-testid={`item-total-${index}`}>
                           {formatCurrency(item.total)}
                         </span>
