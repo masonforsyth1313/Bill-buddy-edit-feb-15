@@ -2072,6 +2072,22 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         headers={"Content-Disposition": f"attachment; filename=Invoice_{invoice['invoice_number']}.docx"}
     )
 
+@api_router.get("/invoices/{invoice_id}/download-latest")
+async def download_latest_invoice_document(invoice_id: str):
+    """Download the latest generated document for an invoice"""
+    # Get the latest document for this invoice
+    document = await db.generated_documents.find_one({"invoice_id": invoice_id})
+    if not document:
+        raise HTTPException(status_code=404, detail="No generated document found. Please generate a document first.")
+    
+    file_data = base64.b64decode(document['file_data'])
+    
+    return StreamingResponse(
+        io.BytesIO(file_data),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f"attachment; filename={document['filename']}"}
+    )
+
 @api_router.get("/invoices/{invoice_id}/documents")
 async def get_invoice_documents(invoice_id: str):
     """Get all generated documents for an invoice"""
