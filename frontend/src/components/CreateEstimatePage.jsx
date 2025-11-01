@@ -401,6 +401,7 @@ const CreateEstimatePage = () => {
                     <TableHead>Product/Service</TableHead>
                     <TableHead className="w-24">Qty</TableHead>
                     <TableHead className="w-32">Unit Price</TableHead>
+                    <TableHead className="w-40">Tax Exemptions</TableHead>
                     <TableHead className="w-32">Total</TableHead>
                     <TableHead className="w-12"></TableHead>
                   </TableRow>
