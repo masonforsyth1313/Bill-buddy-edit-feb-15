@@ -34,7 +34,7 @@ const InvoiceViewPage = () => {
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [generatedDocs, setGeneratedDocs] = useState([]);
   const [generating, setGenerating] = useState(false);
-  const [lastGeneratedUrl, setLastGeneratedUrl] = useState(null);
+  const [lastGeneratedUrl, setLastGeneratedUrl] = useState(null); // Direct URL string
 
   useEffect(() => {
     fetchInvoice();
