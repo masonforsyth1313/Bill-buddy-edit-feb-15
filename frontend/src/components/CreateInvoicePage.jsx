@@ -484,6 +484,7 @@ const CreateInvoicePage = () => {
                     <TableHead>Product/Service</TableHead>
                     <TableHead className="w-[120px]">Quantity</TableHead>
                     <TableHead className="w-[120px]">Unit Price</TableHead>
+                    <TableHead className="w-[150px]">Tax Exemptions</TableHead>
                     <TableHead className="w-[120px]">Total</TableHead>
                     <TableHead className="w-[100px]">Actions</TableHead>
                   </TableRow>
