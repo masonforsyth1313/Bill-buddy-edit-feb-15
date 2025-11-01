@@ -144,7 +144,9 @@ const CreateInvoicePage = () => {
             description: groupItem.description || `From group: ${product.group_name}`,
             quantity: groupItem.quantity || 1,
             unit_price: groupItem.unit_price,
-            total: (groupItem.quantity || 1) * groupItem.unit_price
+            total: (groupItem.quantity || 1) * groupItem.unit_price,
+            gst_exempt: groupItem.gst_exempt || false,
+            pst_exempt: groupItem.pst_exempt || false
           };
           newItems.push(newItem);
           addedCount++;
