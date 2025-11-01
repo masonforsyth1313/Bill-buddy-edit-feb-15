@@ -254,6 +254,44 @@ class EstimateUpdate(BaseModel):
 class EstimateStatusUpdate(BaseModel):
     status: EstimateStatus
 
+# User Settings Models
+class UserSettings(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str = "default"  # For future multi-user support
+    business_name: Optional[str] = None
+    contact_person: Optional[str] = None
+    phone: Optional[str] = None
+    address: Optional[str] = None
+    email: Optional[str] = None
+    gst_registration: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+class UserSettingsUpdate(BaseModel):
+    business_name: Optional[str] = None
+    contact_person: Optional[str] = None
+    phone: Optional[str] = None
+    address: Optional[str] = None
+    email: Optional[str] = None
+    gst_registration: Optional[str] = None
+
+# Invoice Template Models
+class InvoiceTemplate(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str = "default"
+    filename: str
+    file_data: str  # Base64 encoded docx file
+    uploaded_at: datetime = Field(default_factory=datetime.utcnow)
+
+# Generated Document Models
+class GeneratedDocument(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    invoice_id: str
+    invoice_number: str
+    filename: str
+    file_data: str  # Base64 encoded docx file
+    generated_at: datetime = Field(default_factory=datetime.utcnow)
+
 # Root endpoint
 @api_router.get("/")
 async def root():
