@@ -453,6 +453,24 @@ const CreateEstimatePage = () => {
                           />
                         </div>
                       </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col space-y-1">
+                          <div className="flex items-center space-x-1">
+                            <Checkbox
+                              checked={item.gst_exempt || false}
+                              onCheckedChange={() => toggleTaxExemption(item.id, 'gst')}
+                            />
+                            <span className="text-xs">GST</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <Checkbox
+                              checked={item.pst_exempt || false}
+                              onCheckedChange={() => toggleTaxExemption(item.id, 'pst')}
+                            />
+                            <span className="text-xs">PST</span>
+                          </div>
+                        </div>
+                      </TableCell>
                       <TableCell className="font-medium">
                         {formatCurrency(item.total)}
                       </TableCell>
