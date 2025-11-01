@@ -154,7 +154,9 @@ const ProductsPage = () => {
       price: '',
       unit: 'pcs',
       tax_code: '',
-      group_name: ''
+      group_name: '',
+      gst_exempt: false,
+      pst_exempt: false
     });
     setEditingProduct(null);
   };
