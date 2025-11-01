@@ -32,10 +32,79 @@ const InvoiceViewPage = () => {
   const [invoice, setInvoice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
+  const [generatedDocs, setGeneratedDocs] = useState([]);
+  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     fetchInvoice();
+    fetchDocuments();
   }, [id]);
+
+  const fetchDocuments = async () => {
+    try {
+      const response = await fetch(`${API}/invoices/${id}/documents`);
+      if (response.ok) {
+        const docs = await response.json();
+        setGeneratedDocs(docs);
+      }
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+    }
+  };
+
+  const generateDocument = async () => {
+    setGenerating(true);
+    try {
+      const response = await fetch(`${API}/invoices/${id}/generate`, {
+        method: 'POST',
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Invoice_${invoice.invoice_number}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        toast.success('Invoice document generated and downloaded');
+        fetchDocuments(); // Refresh document list
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to generate document');
+      }
+    } catch (error) {
+      console.error('Error generating document:', error);
+      toast.error('Error generating document');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const downloadDocument = async (docId, filename) => {
+    try {
+      const response = await fetch(`${API}/documents/${docId}/download`);
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        toast.success('Document downloaded');
+      } else {
+        toast.error('Failed to download document');
+      }
+    } catch (error) {
+      console.error('Error downloading document:', error);
+      toast.error('Error downloading document');
+    }
+  };
 
   const fetchInvoice = async () => {
     try {
