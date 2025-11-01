@@ -302,23 +302,16 @@ const InvoiceViewPage = () => {
           {lastGeneratedUrl && (
             <div className="flex items-center space-x-2">
               <a
-                href={lastGeneratedUrl.url}
-                download={lastGeneratedUrl.filename}
-                className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
-                onClick={(e) => {
-                  // Force download
-                  e.preventDefault();
-                  const link = document.createElement('a');
-                  link.href = lastGeneratedUrl.url;
-                  link.download = lastGeneratedUrl.filename;
-                  link.click();
-                }}
+                href={lastGeneratedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
               >
                 <Download className="h-4 w-4 mr-2" />
-                Click here to download
+                Download Invoice Document
               </a>
               <span className="text-sm text-gray-600">
-                (Or right-click → Save As)
+                (Opens in new tab)
               </span>
             </div>
           )}
