@@ -55,14 +55,9 @@ const InvoiceViewPage = () => {
 
   const generateDocument = async () => {
     setGenerating(true);
+    setLastGeneratedUrl(null); // Clear previous URL
+    
     try {
-      // Create a temporary link and trigger download
-      const link = document.createElement('a');
-      link.href = `${API}/invoices/${id}/generate`;
-      link.download = `Invoice_${invoice.invoice_number}.docx`;
-      link.style.display = 'none';
-      
-      // Use fetch with blob as fallback for showing toast
       const response = await fetch(`${API}/invoices/${id}/generate`, {
         method: 'POST',
       });
@@ -71,20 +66,22 @@ const InvoiceViewPage = () => {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
         
-        // Create download link
+        // Save URL for backup download link
+        setLastGeneratedUrl({
+          url: url,
+          filename: `Invoice_${invoice.invoice_number}.docx`
+        });
+        
+        // Try automatic download
         const a = document.createElement('a');
         a.href = url;
         a.download = `Invoice_${invoice.invoice_number}.docx`;
+        a.target = '_blank'; // Try opening in new tab as backup
         document.body.appendChild(a);
         a.click();
+        document.body.removeChild(a);
         
-        // Cleanup
-        setTimeout(() => {
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
-        }, 100);
-        
-        toast.success('Invoice document downloaded! Check your Downloads folder.');
+        toast.success('Document generated! If download didn\'t start, use the "Click here to download" link below.');
         fetchDocuments(); // Refresh document list
       } else {
         const error = await response.json();
