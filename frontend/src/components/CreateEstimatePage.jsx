@@ -134,7 +134,9 @@ const CreateEstimatePage = () => {
       description: product.description || '',
       quantity: 1,
       unit_price: product.price,
-      total: product.price
+      total: product.price,
+      gst_exempt: product.gst_exempt || false,
+      pst_exempt: product.pst_exempt || false
     };
 
     setEstimateItems([...estimateItems, newItem]);
