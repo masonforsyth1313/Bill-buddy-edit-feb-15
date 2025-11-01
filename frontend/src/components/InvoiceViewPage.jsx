@@ -16,7 +16,9 @@ import {
   Clock, 
   AlertTriangle,
   ArrowLeft,
-  CreditCard
+  CreditCard,
+  Download,
+  File
 } from 'lucide-react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
