@@ -179,12 +179,20 @@ const CreateEstimatePage = () => {
 
   const calculateGST = () => {
     if (formData.tax_breakdown.gst_exempt) return 0;
-    return calculateSubtotal() * (formData.tax_breakdown.gst_rate / 100);
+    // Calculate GST per item, respecting item-level exemptions
+    return estimateItems.reduce((sum, item) => {
+      if (item.gst_exempt) return sum;
+      return sum + (item.total * (formData.tax_breakdown.gst_rate / 100));
+    }, 0);
   };
 
   const calculatePST = () => {
     if (formData.tax_breakdown.pst_exempt) return 0;
-    return calculateSubtotal() * (formData.tax_breakdown.pst_rate / 100);
+    // Calculate PST per item, respecting item-level exemptions
+    return estimateItems.reduce((sum, item) => {
+      if (item.pst_exempt) return sum;
+      return sum + (item.total * (formData.tax_breakdown.pst_rate / 100));
+    }, 0);
   };
 
   const calculateTotal = () => {
