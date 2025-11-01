@@ -98,14 +98,24 @@ const InvoiceViewPage = () => {
       const response = await fetch(`${API}/documents/${docId}/download`);
       if (response.ok) {
         const blob = await response.blob();
+        
+        // Create download link
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
+        a.style.display = 'none';
         a.href = url;
         a.download = filename;
+        
+        // Append to body, click, and cleanup
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
+        
+        // Cleanup after a brief delay
+        setTimeout(() => {
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+        }, 100);
+        
         toast.success('Document downloaded');
       } else {
         toast.error('Failed to download document');
