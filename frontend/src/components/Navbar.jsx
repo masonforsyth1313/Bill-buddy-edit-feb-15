@@ -99,6 +99,24 @@ const Navbar = () => {
           </div>
           
           <div className="flex items-center space-x-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="flex items-center space-x-1">
+                  <Settings className="h-4 w-4" />
+                  <span>Menu</span>
+                  <ChevronDown className="h-3 w-3" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link to="/settings" className="flex items-center space-x-2 cursor-pointer">
+                    <Settings className="h-4 w-4" />
+                    <span>Settings</span>
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            
             <Button asChild className="bg-blue-600 hover:bg-blue-700">
               <Link to="/invoices/create" className="flex items-center space-x-2">
                 <Plus className="h-4 w-4" />
