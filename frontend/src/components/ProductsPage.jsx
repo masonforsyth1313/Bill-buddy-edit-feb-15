@@ -128,19 +128,28 @@ const ProductsPage = () => {
   };
 
   const handleDelete = async (productId) => {
+    console.log('Delete clicked for product:', productId);
+    
     if (!window.confirm('Are you sure you want to delete this product?')) {
+      console.log('Delete cancelled by user');
       return;
     }
 
     try {
+      console.log(`Sending DELETE request to: ${API}/products/${productId}`);
       const response = await fetch(`${API}/products/${productId}`, {
         method: 'DELETE',
       });
 
+      console.log('Delete response status:', response.status);
+      
       if (response.ok) {
         toast.success('Product deleted successfully');
-        fetchData();
+        console.log('Fetching updated products list');
+        await fetchData();
       } else {
+        const errorText = await response.text();
+        console.error('Delete failed:', response.status, errorText);
         toast.error('Failed to delete product');
       }
     } catch (error) {
