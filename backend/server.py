@@ -102,6 +102,8 @@ class ProductCreate(BaseModel):
     unit: Optional[str] = "pcs"
     tax_code: Optional[str] = None
     group_name: Optional[str] = None
+    gst_exempt: bool = False
+    pst_exempt: bool = False
 
 class GroupItem(BaseModel):
     product_id: str
