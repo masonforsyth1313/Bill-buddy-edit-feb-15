@@ -285,6 +285,15 @@ const InvoiceViewPage = () => {
             </Dialog>
           )}
           
+          <Button 
+            variant="default" 
+            onClick={generateDocument}
+            disabled={generating}
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            {generating ? 'Generating...' : 'Generate Document'}
+          </Button>
+          
           <Button variant="outline" asChild>
             <Link to={`/invoices/${invoice.id}/edit`}>
               <Edit className="h-4 w-4 mr-2" />
