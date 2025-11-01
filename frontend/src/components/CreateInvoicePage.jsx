@@ -179,7 +179,9 @@ const CreateInvoicePage = () => {
         description: product.description || '',
         quantity: 1,
         unit_price: product.price || product.total_price || 0,
-        total: product.price || product.total_price || 0
+        total: product.price || product.total_price || 0,
+        gst_exempt: product.gst_exempt || false,
+        pst_exempt: product.pst_exempt || false
       };
       setInvoiceItems([...invoiceItems, newItem]);
       toast.success(`Added ${product.name || product.group_name} to invoice`);
