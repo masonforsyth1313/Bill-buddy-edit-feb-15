@@ -90,6 +90,8 @@ class Product(BaseModel):
     unit: Optional[str] = "pcs"
     tax_code: Optional[str] = None
     group_name: Optional[str] = None
+    gst_exempt: bool = False
+    pst_exempt: bool = False
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 class ProductCreate(BaseModel):
