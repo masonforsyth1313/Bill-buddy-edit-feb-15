@@ -61,14 +61,24 @@ const InvoiceViewPage = () => {
 
       if (response.ok) {
         const blob = await response.blob();
+        
+        // Create download link
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
+        a.style.display = 'none';
         a.href = url;
         a.download = `Invoice_${invoice.invoice_number}.docx`;
+        
+        // Append to body, click, and cleanup
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
+        
+        // Cleanup after a brief delay to ensure download starts
+        setTimeout(() => {
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+        }, 100);
+        
         toast.success('Invoice document generated and downloaded');
         fetchDocuments(); // Refresh document list
       } else {
