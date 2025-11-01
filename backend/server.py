@@ -1,4 +1,5 @@
 from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -12,6 +13,9 @@ from datetime import datetime, date, timedelta
 from enum import Enum
 import pandas as pd
 import io
+from docx import Document
+from docx.shared import Pt, Inches
+import base64
 
 
 ROOT_DIR = Path(__file__).parent
