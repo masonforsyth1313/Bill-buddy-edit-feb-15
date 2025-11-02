@@ -2126,7 +2126,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         headers={"Content-Disposition": f"attachment; filename=Invoice_{invoice['invoice_number']}.docx"}
     )
 
-@api_router.get("/invoices/{invoice_id}/download-latest")
+@api_router.api_route("/invoices/{invoice_id}/download-latest", methods=["GET", "HEAD"])
 async def download_latest_invoice_document(invoice_id: str):
     """Download the latest generated document for an invoice"""
     # Get the latest document for this invoice
