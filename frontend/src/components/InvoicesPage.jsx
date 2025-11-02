@@ -505,6 +505,67 @@ const InvoicesPage = () => {
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Payment Dialog */}
+      {paymentDialog && (
+        <Dialog open={true} onOpenChange={() => setPaymentDialog(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Record Payment - {paymentDialog.invoice_number}</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="bg-blue-50 p-4 rounded-lg space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-blue-900">Total Amount:</span>
+                  <span className="font-medium text-blue-900">
+                    {formatCurrency(paymentDialog.total_amount)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-blue-900">Amount Paid:</span>
+                  <span className="font-medium text-blue-900">
+                    {formatCurrency(paymentDialog.amount_paid || 0)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm pt-2 border-t border-blue-200">
+                  <span className="text-blue-900 font-semibold">Remaining Balance:</span>
+                  <span className="font-semibold text-blue-900">
+                    {formatCurrency(paymentDialog.remaining_balance || paymentDialog.total_amount)}
+                  </span>
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Payment Amount</label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={paymentAmount}
+                    onChange={(e) => setPaymentAmount(e.target.value)}
+                    placeholder="Enter payment amount"
+                    className="pl-10"
+                  />
+                </div>
+                <p className="text-xs text-gray-500">
+                  You can enter any amount (partial or full payment)
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setPaymentDialog(null)}>
+                Cancel
+              </Button>
+              <Button onClick={recordPayment}>
+                <CheckCircle className="h-4 w-4 mr-2" />
+                Record Payment
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
