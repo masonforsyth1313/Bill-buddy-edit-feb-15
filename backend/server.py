@@ -2294,44 +2294,98 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     template_data = base64.b64decode(template['file_data'])
     doc = Document(io.BytesIO(template_data))
     
-    # Add logo and invoice info at the top right if logo is available
+    # Add logo and invoice info in a header table if logo is available
     if settings.get('logo'):
         try:
             from docx.shared import Inches, Pt
             from docx.enum.text import WD_ALIGN_PARAGRAPH
+            from docx.oxml.ns import qn
+            from docx.oxml import OxmlElement
             
             logo_data = base64.b64decode(settings['logo'])
             logo_stream = io.BytesIO(logo_data)
             
-            # Insert logo at the beginning with right alignment
-            logo_paragraph = doc.paragraphs[0].insert_paragraph_before()
-            logo_run = logo_paragraph.add_run()
-            logo_run.add_picture(logo_stream, width=Inches(1.5))
-            logo_paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT  # Right align
+            # Create a 2-column table for header (company info left, logo right)
+            header_table = doc.add_table(rows=1, cols=2)
+            header_table.autofit = False
+            header_table.allow_autofit = False
             
-            # Add invoice info below logo (also right-aligned)
-            invoice_info_para = doc.paragraphs[0].insert_paragraph_before()
-            invoice_info_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            # Remove table borders
+            tbl = header_table._element
+            tblPr = tbl.tblPr
+            if tblPr is None:
+                tblPr = OxmlElement('w:tblPr')
+                tbl.insert(0, tblPr)
+            tblBorders = OxmlElement('w:tblBorders')
+            for border_name in ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']:
+                border = OxmlElement(f'w:{border_name}')
+                border.set(qn('w:val'), 'none')
+                border.set(qn('w:sz'), '0')
+                border.set(qn('w:space'), '0')
+                border.set(qn('w:color'), 'auto')
+                tblBorders.append(border)
+            tblPr.append(tblBorders)
+            
+            # Left cell: Company info
+            left_cell = header_table.rows[0].cells[0]
+            left_cell.width = Inches(3.5)
+            company_para = left_cell.paragraphs[0]
+            
+            # Add company name (bold)
+            name_run = company_para.add_run(settings.get('business_name', 'Company Name') + '\n')
+            name_run.bold = True
+            name_run.font.size = Pt(14)
+            
+            # Add contact info
+            if settings.get('phone'):
+                company_para.add_run(settings.get('phone') + '\n')
+            if settings.get('address'):
+                company_para.add_run(settings.get('address') + '\n')
+            if settings.get('email'):
+                company_para.add_run(settings.get('email') + '\n')
+            if settings.get('gst_registration'):
+                gst_run = company_para.add_run(f"GST #: {settings.get('gst_registration')}")
+                gst_run.font.size = Pt(9)
+            
+            # Right cell: Logo and invoice info
+            right_cell = header_table.rows[0].cells[1]
+            right_cell.width = Inches(3)
+            
+            # Logo paragraph (right-aligned)
+            logo_para = right_cell.paragraphs[0]
+            logo_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            logo_run = logo_para.add_run()
+            logo_run.add_picture(logo_stream, width=Inches(1.5))
+            
+            # Invoice info paragraph (right-aligned)
+            invoice_para = right_cell.add_paragraph()
+            invoice_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             
             # Invoice number
-            invoice_run = invoice_info_para.add_run(f"INVOICE #{invoice['invoice_number']}\n")
+            invoice_run = invoice_para.add_run(f"INVOICE #{invoice['invoice_number']}\n")
             invoice_run.bold = True
             invoice_run.font.size = Pt(11)
             
             # Date
-            date_run = invoice_info_para.add_run(f"DATE: {invoice['issue_date']}\n")
+            date_run = invoice_para.add_run(f"DATE: {invoice['issue_date']}\n")
             date_run.font.size = Pt(10)
             
             # Due upon receipt
-            due_run = invoice_info_para.add_run("DUE UPON RECEIPT")
+            due_run = invoice_para.add_run("DUE UPON RECEIPT")
             due_run.bold = True
             due_run.font.size = Pt(10)
             
-            # Add spacing after
-            spacing_para = doc.paragraphs[0].insert_paragraph_before()
+            # Move table to the beginning
+            doc._element.body.insert(0, header_table._element)
+            
+            # Add spacing after header
+            spacing_para = doc.add_paragraph()
+            doc._element.body.insert(1, spacing_para._element)
             
         except Exception as e:
             print(f"Error adding logo and invoice info: {e}")
+            import traceback
+            traceback.print_exc()
             # Continue without logo if there's an error
     
     # Calculate labour hours and parts
