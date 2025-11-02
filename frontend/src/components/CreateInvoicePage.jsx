@@ -529,7 +529,21 @@ const CreateInvoicePage = () => {
                           >
                             <Minus className="h-3 w-3" />
                           </Button>
-                          <span className="px-2 font-medium">{item.quantity}</span>
+                          <Input
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={item.quantity}
+                            onChange={(e) => {
+                              const newQuantity = parseFloat(e.target.value) || 1;
+                              const updatedItems = [...invoiceItems];
+                              updatedItems[index].quantity = newQuantity;
+                              updatedItems[index].total = newQuantity * updatedItems[index].unit_price;
+                              setInvoiceItems(updatedItems);
+                            }}
+                            className="w-16 text-center"
+                            data-testid={`quantity-input-${index}`}
+                          />
                           <Button
                             type="button"
                             size="sm"
