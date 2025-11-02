@@ -36,6 +36,7 @@ api_router = APIRouter(prefix="/api")
 class PaymentStatus(str, Enum):
     DRAFT = "draft"
     SENT = "sent"
+    PARTIALLY_PAID = "partially_paid"
     PAID = "paid"
     OVERDUE = "overdue"
     CANCELLED = "cancelled"
