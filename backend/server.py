@@ -2355,7 +2355,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         # Company name specific placeholders
         "(Company Name)": settings.get('business_name', '') or settings.get('contact_person', '') or "",
         "(company phone number)": settings.get('phone', ''),
-        "(mailing address)": settings.get('address', ''),
+        "(mailing address)": address_single_line,  # Single line format for compact display
         "(E-mail address)": settings.get('email', ''),
         
         # Invoice info
