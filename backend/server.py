@@ -2131,42 +2131,48 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         "($ total owing)": f"${invoice['total_amount']:.2f}",
     }
     
-    # Simple text replacement in all paragraphs (preserves formatting better)
+    # Helper function to replace text in paragraph (handles text split across runs)
+    def replace_text_in_paragraph(paragraph, replacements_dict):
+        """Replace text in paragraph, handling text split across runs"""
+        full_text = paragraph.text
+        
+        # Check if any replacement is needed
+        replaced_text = full_text
+        for old_text, new_text in replacements_dict.items():
+            if old_text in replaced_text:
+                replaced_text = replaced_text.replace(old_text, str(new_text))
+        
+        # If text changed, update the paragraph
+        if replaced_text != full_text:
+            # Clear all runs
+            for run in paragraph.runs:
+                run.text = ''
+            
+            # Add new text to first run (or create one if none exist)
+            if paragraph.runs:
+                paragraph.runs[0].text = replaced_text
+            else:
+                paragraph.add_run(replaced_text)
+    
+    # Replace text in all paragraphs
     for paragraph in doc.paragraphs:
-        for old_text, new_text in replacements.items():
-            if old_text in paragraph.text:
-                # Replace in each run
-                for run in paragraph.runs:
-                    if old_text in run.text:
-                        run.text = run.text.replace(old_text, new_text)
+        replace_text_in_paragraph(paragraph, replacements)
     
     # Replace in all tables
     for table in doc.tables:
         for row in table.rows:
             for cell in row.cells:
                 for paragraph in cell.paragraphs:
-                    for old_text, new_text in replacements.items():
-                        if old_text in paragraph.text:
-                            for run in paragraph.runs:
-                                if old_text in run.text:
-                                    run.text = run.text.replace(old_text, new_text)
+                    replace_text_in_paragraph(paragraph, replacements)
     
     # Replace in headers and footers
     for section in doc.sections:
         # Header
         for paragraph in section.header.paragraphs:
-            for old_text, new_text in replacements.items():
-                if old_text in paragraph.text:
-                    for run in paragraph.runs:
-                        if old_text in run.text:
-                            run.text = run.text.replace(old_text, new_text)
+            replace_text_in_paragraph(paragraph, replacements)
         # Footer
         for paragraph in section.footer.paragraphs:
-            for old_text, new_text in replacements.items():
-                if old_text in paragraph.text:
-                    for run in paragraph.runs:
-                        if old_text in run.text:
-                            run.text = run.text.replace(old_text, new_text)
+            replace_text_in_paragraph(paragraph, replacements)
     
     # Save generated document
     output = io.BytesIO()
