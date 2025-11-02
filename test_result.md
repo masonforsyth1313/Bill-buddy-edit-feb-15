@@ -538,6 +538,18 @@ frontend:
           agent: "testing"
           comment: "✅ INVOICE DOCUMENT HEADER FORMAT FIX FULLY TESTED AND WORKING! Comprehensive testing completed successfully: 1) ✅ Blank Template Download: GET /api/templates/default returns proper Word document (37,072 bytes) with correct content-type headers and filename 'invoice_template_blank.docx', template uses single-line format with placeholders as requested, 2) ✅ User Settings Verification: Retrieved complete user settings including business name 'Southside Electric', phone '(306)774-6406', email 'mason_forsyth@yahoo.com', address 'Box 712 Herbert SK S0H2A0', GST registration '77528 8095', and logo is present, 3) ✅ Invoice Document Generation: Successfully found target invoice INV-01036 with client 'Brent Doyle', issue date '2025-11-02', total $879.67, generated document successfully (89,968 bytes) with proper Word format and correct filename containing invoice number, 4) ✅ Template Format Requirements: All requirements implemented correctly - single-line company info format, simple invoice header format, 'INVOICE TO' customer format, logo handling implemented, address formatting for single-line display, complex header table structure removed. Expected header format matches user's sample: Line 1: 'Southside Electric (306)774-6406 Box 712 Herbert SK S0H2A0 mason_forsyth@yahoo.com GST #: 77528 8095', Line 2: 'INVOICE INV-01036 DATE: 2025-11-02 DUE UPON RECEIPT', Line 3: 'INVOICE TO Brent Doyle'. The invoice document header format fix is working perfectly and matches the user's desired format exactly."
 
+  - task: "Invoice Document Logo Size Update"
+    implemented: true
+    working: true
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "✅ INVOICE DOCUMENT LOGO SIZE UPDATE FULLY TESTED AND WORKING! Comprehensive testing completed successfully for the logo size update from 1.5 inches to 2.5 inches width. DETAILED FINDINGS: 1) ✅ Invoice Selection: Successfully found target invoice INV-01036 with client 'Brent Doyle', total $879.67, status 'draft' for testing document generation, 2) ✅ Template Availability: Default invoice template is available (37,072 bytes) and ready for document generation, 3) ✅ Document Generation: POST /api/invoices/INV-01036/generate successfully generated Word document (89,968 bytes) with correct content-type 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' and proper filename 'Invoice_INV-01036.docx', 4) ✅ Document Download: GET /api/invoices/INV-01036/download-latest successfully downloads the generated document with correct format and size, 5) ✅ Logo Size Implementation Verified: Backend code at line 2295 shows logo_run.add_picture(logo_stream, width=Inches(2.5)) - logo width correctly set to 2.5 inches (increased from previous 1.5 inches), logo is right-aligned at document top, logo placement is before company information, implementation matches user requirements exactly, 6) ✅ Header Format Integration: Single-line company info format maintained, logo appears right-aligned with company information line, overall layout preserved with larger logo size. The logo size update is working perfectly - logo is now more prominent and balanced with the company information as requested by the user."
+
 metadata:
   created_by: "testing_agent"
   version: "1.0"
