@@ -10,7 +10,7 @@ import sys
 from datetime import datetime, date
 
 # Backend URL from environment
-BACKEND_URL = "https://estimate-suite.preview.emergentagent.com"
+BACKEND_URL = "https://document-swift.preview.emergentagent.com"
 API_BASE = f"{BACKEND_URL}/api"
 
 def test_api_health():
