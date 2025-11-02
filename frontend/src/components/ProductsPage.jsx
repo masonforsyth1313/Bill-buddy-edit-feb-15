@@ -656,11 +656,19 @@ const ProductsPage = () => {
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => handleDelete(product.id)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDelete(product.id);
+                              }}
+                              disabled={deletingId === product.id}
                               data-testid={`delete-product-${product.id}`}
-                              className="text-red-600 hover:text-red-700"
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              {deletingId === product.id ? (
+                                <span className="h-4 w-4">⏳</span>
+                              ) : (
+                                <Trash2 className="h-4 w-4" />
+                              )}
                             </Button>
                           </div>
                         </TableCell>
