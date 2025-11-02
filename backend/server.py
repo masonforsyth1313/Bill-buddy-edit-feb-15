@@ -2023,27 +2023,27 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     for paragraph in doc.paragraphs:
         text = paragraph.text
         
-        # Replace sender info
-        text = text.replace("Mason Forsyth", settings.get('business_name', '') or settings.get('contact_person', '') or "")
-        text = text.replace("(306)774-6406", settings.get('phone', ''))
-        text = text.replace("Box 712 Herbert SK, S0H 2A0", settings.get('address', ''))
-        text = text.replace("mason_forsyth@yahoo.com", settings.get('email', ''))
-        text = text.replace("77528 8095", settings.get('gst_registration', ''))
+        # Replace company/sender info
+        text = text.replace("(Company Name)", settings.get('business_name', '') or settings.get('contact_person', '') or "")
+        text = text.replace("(company phone number)", settings.get('phone', ''))
+        text = text.replace("(mailing address)", settings.get('address', ''))
+        text = text.replace("(E-mail address)", settings.get('email', ''))
         
         # Replace invoice info
         text = text.replace("(#)", invoice['invoice_number'])
-        text = text.replace("(Date Sent)", invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'))
+        text = text.replace("(date sent)", invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'))
         
         # Replace customer info
-        text = text.replace("(Customer Name / Business)", invoice['client_name'])
-        if invoice.get('client_address'):
-            text = text.replace("(optional message for what type of job was done)", invoice.get('notes', ''))
+        text = text.replace("(Customer Name)", invoice['client_name'])
+        text = text.replace("(Billing information)", invoice.get('client_address', '') or '')
+        text = text.replace("(Tax information)", settings.get('gst_registration', ''))
+        text = text.replace("(Note from invoice applied to here)", invoice.get('notes', ''))
         
         # Replace financial values
-        text = text.replace("(Subtotal)", f"${invoice['subtotal']:.2f}")
-        text = text.replace("(GST If applied)", f"${invoice['tax_breakdown']['gst_amount']:.2f}")
-        text = text.replace("(PST if Applied)", f"${invoice['tax_breakdown']['pst_amount']:.2f}")
-        text = text.replace("(Total owing on invoice)", f"${invoice['total_amount']:.2f}")
+        text = text.replace("($ subtotal)", f"${invoice['subtotal']:.2f}")
+        text = text.replace("(GST if applied)", f"${invoice['tax_breakdown']['gst_amount']:.2f}")
+        text = text.replace("(PST if applied)", f"${invoice['tax_breakdown']['pst_amount']:.2f}")
+        text = text.replace("($ total owing)", f"${invoice['total_amount']:.2f}")
         
         # Update paragraph text
         paragraph.text = text
