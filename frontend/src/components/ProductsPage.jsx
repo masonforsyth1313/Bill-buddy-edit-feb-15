@@ -49,8 +49,20 @@ const ProductsPage = () => {
   const fetchData = async () => {
     try {
       const [productsRes, groupsRes] = await Promise.all([
-        fetch(`${API}/products`),
-        fetch(`${API}/product-groups`)
+        fetch(`${API}/products`, {
+          cache: 'no-cache',
+          headers: {
+            'Cache-Control': 'no-cache',
+            'Pragma': 'no-cache'
+          }
+        }),
+        fetch(`${API}/product-groups`, {
+          cache: 'no-cache',
+          headers: {
+            'Cache-Control': 'no-cache',
+            'Pragma': 'no-cache'
+          }
+        })
       ]);
       
       if (productsRes.ok) {
