@@ -315,32 +315,63 @@ const InvoiceViewPage = () => {
           {invoice.status !== 'paid' && (
             <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
               <DialogTrigger asChild>
-                <Button data-testid="mark-paid-btn">
+                <Button data-testid="record-payment-btn">
                   <CreditCard className="h-4 w-4 mr-2" />
-                  Mark as Paid
+                  Record Payment
                 </Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Mark Invoice as Paid</DialogTitle>
+                  <DialogTitle>Record Payment</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
-                  <p>Are you sure you want to mark this invoice as paid?</p>
-                  <div className="bg-green-50 p-4 rounded-lg">
-                    <div className="flex items-center space-x-2">
-                      <DollarSign className="h-5 w-5 text-green-600" />
-                      <span className="font-medium text-green-900">
-                        Total Amount: {formatCurrency(invoice.total_amount)}
+                  <div className="bg-blue-50 p-4 rounded-lg space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-blue-900">Total Amount:</span>
+                      <span className="font-medium text-blue-900">
+                        {formatCurrency(invoice.total_amount)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-blue-900">Amount Paid:</span>
+                      <span className="font-medium text-blue-900">
+                        {formatCurrency(invoice.amount_paid || 0)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm pt-2 border-t border-blue-200">
+                      <span className="text-blue-900 font-semibold">Remaining Balance:</span>
+                      <span className="font-semibold text-blue-900">
+                        {formatCurrency(invoice.remaining_balance || invoice.total_amount)}
                       </span>
                     </div>
                   </div>
+                  
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Payment Amount</label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={paymentAmount}
+                        onChange={(e) => setPaymentAmount(e.target.value)}
+                        placeholder="Enter payment amount"
+                        className="pl-10"
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      You can enter any amount (partial or full payment)
+                    </p>
+                  </div>
+                  
                   <div className="flex justify-end space-x-2">
                     <Button variant="outline" onClick={() => setIsPaymentDialogOpen(false)}>
                       Cancel
                     </Button>
-                    <Button onClick={markAsPaid} data-testid="confirm-payment-btn">
+                    <Button onClick={recordPayment} data-testid="confirm-payment-btn">
                       <CheckCircle className="h-4 w-4 mr-2" />
-                      Confirm Payment
+                      Record Payment
                     </Button>
                   </div>
                 </div>
