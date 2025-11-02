@@ -190,6 +190,10 @@ const ProductGroupsPage = () => {
     
     if (field === 'product_id') {
       const selectedProduct = products.find(p => p.id === value);
+      console.log('updateGroupItem - product_id:', value);
+      console.log('updateGroupItem - selectedProduct:', selectedProduct);
+      console.log('updateGroupItem - quantity:', newItems[index].quantity);
+      
       if (selectedProduct) {
         newItems[index] = {
           ...newItems[index],
@@ -198,6 +202,7 @@ const ProductGroupsPage = () => {
           unit_price: selectedProduct.price,
           total_price: newItems[index].quantity * selectedProduct.price
         };
+        console.log('updateGroupItem - newItem:', newItems[index]);
       }
     } else if (field === 'quantity') {
       newItems[index].quantity = parseFloat(value) || 0;
