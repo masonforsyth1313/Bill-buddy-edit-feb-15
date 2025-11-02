@@ -1343,6 +1343,93 @@ async def get_invoices(
     invoices = await db.invoices.find(query).sort("created_at", -1).to_list(1000)
     return [Invoice(**invoice) for invoice in invoices]
 
+# Export invoices as income report (must be before {invoice_id} route)
+@api_router.get("/invoices/export-income")
+async def export_income_report(
+    start_date: str = None,
+    end_date: str = None,
+    status: str = "paid"  # Default to only paid invoices
+):
+    """Export paid invoices as income report with optional date filtering"""
+    from io import BytesIO
+    import pandas as pd
+    from fastapi.responses import StreamingResponse
+    
+    # Build query
+    query = {}
+    
+    # Filter by status (default to paid only for income)
+    if status and status != 'all':
+        query["status"] = status
+    
+    # Filter by date range if provided
+    if start_date or end_date:
+        query["issue_date"] = {}
+        if start_date:
+            query["issue_date"]["$gte"] = start_date
+        if end_date:
+            query["issue_date"]["$lte"] = end_date
+    
+    # Get invoices
+    invoices = await db.invoices.find(query).sort("issue_date", 1).to_list(None)
+    
+    if not invoices:
+        raise HTTPException(status_code=404, detail="No invoices found for the specified criteria")
+    
+    # Prepare income data
+    income_data = []
+    for invoice in invoices:
+        income_data.append({
+            "Date": invoice.get('issue_date', ''),
+            "Payment Type": "Invoice Payment",
+            "Name": invoice.get('client_name', ''),
+            "Ref": invoice.get('invoice_number', ''),
+            "Subtotal": invoice.get('subtotal', 0),
+            "GST": invoice.get('tax_breakdown', {}).get('gst_amount', 0),
+            "PST": invoice.get('tax_breakdown', {}).get('pst_amount', 0),
+            "Total": invoice.get('total_amount', 0),
+            "Status": invoice.get('status', '').upper()
+        })
+    
+    df = pd.DataFrame(income_data)
+    
+    # Create BytesIO object
+    excel_buffer = BytesIO()
+    
+    # Write to Excel
+    with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+        df.to_excel(writer, sheet_name='Income', index=False)
+        
+        # Add a summary sheet
+        summary_data = {
+            "Metric": ["Total Invoices", "Total Revenue", "Total GST", "Total PST", "Grand Total"],
+            "Value": [
+                len(invoices),
+                df['Subtotal'].sum(),
+                df['GST'].sum(),
+                df['PST'].sum(),
+                df['Total'].sum()
+            ]
+        }
+        summary_df = pd.DataFrame(summary_data)
+        summary_df.to_excel(writer, sheet_name='Summary', index=False)
+    
+    excel_buffer.seek(0)
+    
+    # Generate filename with date range
+    filename = "income_report"
+    if start_date:
+        filename += f"_{start_date}"
+    if end_date:
+        filename += f"_to_{end_date}"
+    filename += ".xlsx"
+    
+    return StreamingResponse(
+        BytesIO(excel_buffer.read()),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
 @api_router.get("/invoices/{invoice_id}", response_model=Invoice)
 async def get_invoice(invoice_id: str):
     invoice = await db.invoices.find_one({"id": invoice_id})
