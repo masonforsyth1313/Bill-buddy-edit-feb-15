@@ -167,22 +167,35 @@ const InvoiceViewPage = () => {
     }
   };
 
-  const markAsPaid = async () => {
+  const recordPayment = async () => {
+    const amount = parseFloat(paymentAmount);
+    
+    if (isNaN(amount) || amount < 0) {
+      toast.error('Please enter a valid payment amount');
+      return;
+    }
+
     try {
-      const response = await fetch(`${API}/invoices/${id}/mark-paid`, {
+      const response = await fetch(`${API}/invoices/${id}/payment`, {
         method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ amount }),
       });
 
       if (response.ok) {
-        toast.success('Invoice marked as paid!');
+        const result = await response.json();
+        toast.success(result.message || 'Payment recorded successfully!');
         setIsPaymentDialogOpen(false);
         fetchInvoice(); // Refresh invoice data
       } else {
-        toast.error('Failed to mark invoice as paid');
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to record payment');
       }
     } catch (error) {
-      console.error('Error marking invoice as paid:', error);
-      toast.error('Error updating invoice');
+      console.error('Error recording payment:', error);
+      toast.error('Error recording payment');
     }
   };
 
