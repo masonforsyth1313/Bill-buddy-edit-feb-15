@@ -446,12 +446,12 @@ const ClientsPage = () => {
       </div>
       
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-            <DialogTrigger asChild>
-              <Button onClick={resetForm} data-testid="add-client-btn">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Customer
-              </Button>
-            </DialogTrigger>
+        <DialogTrigger asChild>
+          <Button onClick={resetForm} data-testid="add-client-btn">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Customer
+          </Button>
+        </DialogTrigger>
             <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
