@@ -149,19 +149,19 @@ const ProductsPage = () => {
   const handleDelete = async (productId) => {
     console.log('🔴 DELETE BUTTON CLICKED for product:', productId);
     
-    // Show alert to user that function was called
+    // Show custom confirmation dialog instead of window.confirm
     const productToDelete = products.find(p => p.id === productId);
     const productName = productToDelete?.name || 'Unknown';
     
-    const confirmed = window.confirm(`DELETE: ${productName}\n\nAre you sure you want to delete this product?\n\n(You will see this dialog every time to confirm the delete is working)`);
-    console.log('User confirmation:', confirmed);
+    // Set state to show custom confirmation modal
+    setDeleteConfirmation({ id: productId, name: productName });
+  };
+  
+  const confirmDelete = async () => {
+    if (!deleteConfirmation) return;
     
-    if (!confirmed) {
-      console.log('Delete cancelled by user');
-      toast.info('Delete cancelled');
-      return;
-    }
-
+    const { id: productId, name: productName } = deleteConfirmation;
+    setDeleteConfirmation(null); // Close modal
     setDeletingId(productId);
     toast.info(`Deleting ${productName}...`);
     
@@ -191,6 +191,12 @@ const ProductsPage = () => {
     } finally {
       setDeletingId(null);
     }
+  };
+  
+  const cancelDelete = () => {
+    console.log('Delete cancelled by user');
+    setDeleteConfirmation(null);
+    toast.info('Delete cancelled');
   };
 
   const resetForm = () => {
