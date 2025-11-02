@@ -33,6 +33,8 @@ const ProductGroupsPage = () => {
   const [loading, setLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null); // {id, name}
   
   const [formData, setFormData] = useState({
     group_name: '',
