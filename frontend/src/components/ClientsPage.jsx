@@ -444,8 +444,8 @@ const ClientsPage = () => {
           </div>
         </div>
       </div>
-          
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={resetForm} data-testid="add-client-btn">
                 <Plus className="h-4 w-4 mr-2" />
