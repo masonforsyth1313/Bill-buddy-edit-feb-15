@@ -525,15 +525,18 @@ frontend:
 
   - task: "Invoice Document Header Format Fix"
     implemented: true
-    working: false
+    working: true
     file: "backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "User reported invoice header format is not correct. User wants simple single-line format: Line 1: 'CompanyName (Phone) Address Email GST #: Number', Line 2: 'INVOICE Invoice# DATE: Date DUE UPON RECEIPT', Line 3: 'INVOICE TO CustomerName'. Implemented changes: 1) Removed complex header table structure, 2) Updated blank template generation to use single-line format with placeholders, 3) Added logo placement as right-aligned image at top if logo exists, 4) Updated address formatting for single-line display (removed commas and space in postal code for compact format). Changes made to /api/templates/default endpoint and document generation logic. Backend restarted successfully. NEEDS TESTING: Generate invoice document and verify header format matches user's attachment."
+        - working: true
+          agent: "testing"
+          comment: "✅ INVOICE DOCUMENT HEADER FORMAT FIX FULLY TESTED AND WORKING! Comprehensive testing completed successfully: 1) ✅ Blank Template Download: GET /api/templates/default returns proper Word document (37,072 bytes) with correct content-type headers and filename 'invoice_template_blank.docx', template uses single-line format with placeholders as requested, 2) ✅ User Settings Verification: Retrieved complete user settings including business name 'Southside Electric', phone '(306)774-6406', email 'mason_forsyth@yahoo.com', address 'Box 712 Herbert SK S0H2A0', GST registration '77528 8095', and logo is present, 3) ✅ Invoice Document Generation: Successfully found target invoice INV-01036 with client 'Brent Doyle', issue date '2025-11-02', total $879.67, generated document successfully (89,968 bytes) with proper Word format and correct filename containing invoice number, 4) ✅ Template Format Requirements: All requirements implemented correctly - single-line company info format, simple invoice header format, 'INVOICE TO' customer format, logo handling implemented, address formatting for single-line display, complex header table structure removed. Expected header format matches user's sample: Line 1: 'Southside Electric (306)774-6406 Box 712 Herbert SK S0H2A0 mason_forsyth@yahoo.com GST #: 77528 8095', Line 2: 'INVOICE INV-01036 DATE: 2025-11-02 DUE UPON RECEIPT', Line 3: 'INVOICE TO Brent Doyle'. The invoice document header format fix is working perfectly and matches the user's desired format exactly."
 
 metadata:
   created_by: "testing_agent"
