@@ -723,6 +723,48 @@ async def search_products(q: str = "", sort_by: str = "name"):
     # Limit total results
     return results[:100]
 
+# Export existing products (must be before {id} routes)
+@api_router.get("/products/export")
+async def export_products():
+    """Export all products to Excel format"""
+    from io import BytesIO
+    import pandas as pd
+    from fastapi.responses import StreamingResponse
+    
+    # Get all products
+    products = await db.products.find({}).to_list(None)
+    
+    if not products:
+        raise HTTPException(status_code=404, detail="No products found to export")
+    
+    # Prepare data in the same format as the template
+    export_data = []
+    for product in products:
+        export_data.append({
+            "Product Name": product.get('name', ''),
+            "Description": product.get('description', ''),
+            "Cost": product.get('price', 0),
+            "Type": product.get('type', 'product'),
+            "Unit": product.get('unit', 'each')
+        })
+    
+    df = pd.DataFrame(export_data)
+    
+    # Create BytesIO object
+    excel_buffer = BytesIO()
+    
+    # Write to Excel
+    with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+        df.to_excel(writer, sheet_name='Products', index=False)
+    
+    excel_buffer.seek(0)
+    
+    return StreamingResponse(
+        BytesIO(excel_buffer.read()),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=products_export.xlsx"}
+    )
+
 @api_router.get("/products/{product_id}", response_model=Product)
 async def get_product(product_id: str):
     product = await db.products.find_one({"id": product_id})
