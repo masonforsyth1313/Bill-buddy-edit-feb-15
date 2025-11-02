@@ -264,6 +264,7 @@ class UserSettings(BaseModel):
     address: Optional[str] = None
     email: Optional[str] = None
     gst_registration: Optional[str] = None
+    logo: Optional[str] = None  # Base64 encoded logo image
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -274,6 +275,7 @@ class UserSettingsUpdate(BaseModel):
     address: Optional[str] = None
     email: Optional[str] = None
     gst_registration: Optional[str] = None
+    logo: Optional[str] = None
 
 # Invoice Template Models
 class InvoiceTemplate(BaseModel):
