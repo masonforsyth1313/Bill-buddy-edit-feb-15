@@ -345,13 +345,6 @@ const InvoiceViewPage = () => {
               Click Here to Download (or Right-Click → Save As)
             </a>
           )}
-          
-          <Button variant="outline" asChild>
-            <Link to={`/invoices/${invoice.id}/edit`}>
-              <Edit className="h-4 w-4 mr-2" />
-              Edit
-            </Link>
-          </Button>
         </div>
       </div>
 
