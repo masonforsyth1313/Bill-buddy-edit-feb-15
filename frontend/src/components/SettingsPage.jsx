@@ -308,7 +308,7 @@ const SettingsPage = () => {
               {hasTemplate && (
                 <Button
                   variant="outline"
-                  onClick={() => handleDownload(`${API}/templates/download`, 'current_invoice_template.docx')}
+                  onClick={handleDownloadCurrentTemplate}
                   className="w-full"
                 >
                   <Download className="h-4 w-4 mr-2" />
