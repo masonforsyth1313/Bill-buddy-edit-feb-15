@@ -2294,20 +2294,44 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     template_data = base64.b64decode(template['file_data'])
     doc = Document(io.BytesIO(template_data))
     
-    # Add logo if available (at the top of the document)
+    # Add logo and invoice info at the top right if logo is available
     if settings.get('logo'):
         try:
-            from docx.shared import Inches
+            from docx.shared import Inches, Pt
+            from docx.enum.text import WD_ALIGN_PARAGRAPH
+            
             logo_data = base64.b64decode(settings['logo'])
             logo_stream = io.BytesIO(logo_data)
             
-            # Insert logo at the beginning - create a new paragraph at position 0
+            # Insert logo at the beginning with right alignment
             logo_paragraph = doc.paragraphs[0].insert_paragraph_before()
             logo_run = logo_paragraph.add_run()
-            logo_run.add_picture(logo_stream, width=Inches(1.5))  # 1.5 inch width
-            logo_paragraph.alignment = 0  # Left align (0=left, 1=center, 2=right)
+            logo_run.add_picture(logo_stream, width=Inches(1.5))
+            logo_paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT  # Right align
+            
+            # Add invoice info below logo (also right-aligned)
+            invoice_info_para = doc.paragraphs[0].insert_paragraph_before()
+            invoice_info_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            
+            # Invoice number
+            invoice_run = invoice_info_para.add_run(f"INVOICE #{invoice['invoice_number']}\n")
+            invoice_run.bold = True
+            invoice_run.font.size = Pt(11)
+            
+            # Date
+            date_run = invoice_info_para.add_run(f"DATE: {invoice['issue_date']}\n")
+            date_run.font.size = Pt(10)
+            
+            # Due upon receipt
+            due_run = invoice_info_para.add_run("DUE UPON RECEIPT")
+            due_run.bold = True
+            due_run.font.size = Pt(10)
+            
+            # Add spacing after
+            spacing_para = doc.paragraphs[0].insert_paragraph_before()
+            
         except Exception as e:
-            print(f"Error adding logo: {e}")
+            print(f"Error adding logo and invoice info: {e}")
             # Continue without logo if there's an error
     
     # Calculate labour hours and parts
