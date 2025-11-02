@@ -2105,6 +2105,33 @@ async def create_or_update_settings(settings: UserSettingsUpdate, user_id: str =
         await db.user_settings.insert_one(new_settings.dict())
         return new_settings
 
+@api_router.post("/settings/upload-logo")
+async def upload_logo(file: UploadFile = File(...), user_id: str = "default"):
+    """Upload company logo"""
+    # Check file type
+    allowed_types = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif']
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="Only PNG, JPEG, and GIF images are supported")
+    
+    # Read and encode file
+    content = await file.read()
+    logo_base64 = base64.b64encode(content).decode('utf-8')
+    
+    # Update settings with logo
+    existing = await db.user_settings.find_one({"user_id": user_id})
+    
+    if existing:
+        await db.user_settings.update_one(
+            {"user_id": user_id},
+            {"$set": {"logo": logo_base64, "updated_at": datetime.utcnow()}}
+        )
+    else:
+        # Create new settings with logo
+        new_settings = UserSettings(user_id=user_id, logo=logo_base64)
+        await db.user_settings.insert_one(new_settings.dict())
+    
+    return {"message": "Logo uploaded successfully", "filename": file.filename}
+
 # Invoice Template endpoints
 @api_router.post("/templates/upload")
 async def upload_template(file: UploadFile = File(...), user_id: str = "default"):
