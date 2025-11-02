@@ -146,40 +146,47 @@ const ProductsPage = () => {
   };
 
   const handleDelete = async (productId) => {
-    console.log('Delete clicked for product:', productId);
+    console.log('🔴 DELETE BUTTON CLICKED for product:', productId);
     
-    const confirmed = window.confirm('Are you sure you want to delete this product?');
+    // Show alert to user that function was called
+    const productToDelete = products.find(p => p.id === productId);
+    const productName = productToDelete?.name || 'Unknown';
+    
+    const confirmed = window.confirm(`DELETE: ${productName}\n\nAre you sure you want to delete this product?\n\n(You will see this dialog every time to confirm the delete is working)`);
     console.log('User confirmation:', confirmed);
     
     if (!confirmed) {
       console.log('Delete cancelled by user');
+      toast.info('Delete cancelled');
       return;
     }
 
     setDeletingId(productId);
+    toast.info(`Deleting ${productName}...`);
     
     try {
-      console.log(`Sending DELETE request to: ${API}/products/${productId}`);
+      console.log(`🌐 Sending DELETE request to: ${API}/products/${productId}`);
       const response = await fetch(`${API}/products/${productId}`, {
         method: 'DELETE',
       });
 
-      console.log('Delete response status:', response.status);
+      console.log('📡 Delete response status:', response.status);
       const responseText = await response.text();
-      console.log('Delete response body:', responseText);
+      console.log('📄 Delete response body:', responseText);
       
       if (response.ok) {
-        toast.success('Product deleted successfully');
-        console.log('Fetching updated products list');
+        toast.success(`✅ ${productName} deleted! Refreshing list...`);
+        console.log('✅ Delete successful, fetching updated products list');
         await fetchData();
-        console.log('Products list refreshed');
+        console.log('✅ Products list refreshed, count:', products.length);
+        toast.success(`Product list refreshed - should see ${products.length - 1} products now`);
       } else {
-        console.error('Delete failed:', response.status, responseText);
-        toast.error(`Failed to delete product: ${responseText}`);
+        console.error('❌ Delete failed:', response.status, responseText);
+        toast.error(`❌ Failed to delete: ${responseText}`);
       }
     } catch (error) {
-      console.error('Error deleting product:', error);
-      toast.error('Error deleting product: ' + error.message);
+      console.error('❌ Error deleting product:', error);
+      toast.error('❌ Network error: ' + error.message);
     } finally {
       setDeletingId(null);
     }
