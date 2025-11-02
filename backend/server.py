@@ -2383,35 +2383,32 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             doc._element.body.insert(1, spacing_para._element)
             
             # Remove duplicate company info and invoice header from template
-            # This removes paragraphs that would duplicate the header table content
+            # More aggressive removal - remove first 10 paragraphs after header to eliminate all duplicates
             paragraphs_to_remove = []
             for i, para in enumerate(doc.paragraphs):
+                # Skip the spacing paragraph and header table elements
+                if i < 2:
+                    continue
+                    
                 text = para.text.strip()
-                # Remove company name/contact paragraphs
-                if any(x in text for x in [
-                    settings.get('business_name', ''),
-                    settings.get('phone', ''),
-                    'Mason Forsyth',
-                    '(306)774-6406',
-                    'Box 712',
-                    'Herbert SK',
-                    'mason_forsyth@yahoo.com',
-                    'GST Registration No.',
-                    '77528 8095'
-                ]) and i > 2:  # Keep header table (first 2 elements)
+                
+                # Remove first several paragraphs that typically contain company/invoice info
+                # Stop when we hit "INVOICE TO" or customer section
+                if text and i < 15:  # Check first 15 paragraphs
+                    if 'INVOICE TO' in text.upper() or 'CUSTOMER' in text.upper():
+                        break  # Stop removing once we hit customer section
+                    # Remove any paragraph that looks like header info
                     paragraphs_to_remove.append(para)
-                # Remove duplicate invoice header info
-                elif any(x in text for x in [
-                    'INVOICE (#)',
-                    'DATE:',
-                    'DUE UPON RECEIPT'
-                ]) and i > 2:
-                    paragraphs_to_remove.append(para)
+                else:
+                    break  # Stop after finding first meaningful content
             
             # Remove the identified paragraphs
             for para in paragraphs_to_remove:
-                p = para._element
-                p.getparent().remove(p)
+                try:
+                    p = para._element
+                    p.getparent().remove(p)
+                except:
+                    pass  # Skip if already removed
             
         except Exception as e:
             print(f"Error adding logo and invoice info: {e}")
