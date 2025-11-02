@@ -298,7 +298,7 @@ const SettingsPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Button
                 variant="outline"
-                onClick={() => handleDownload(`${API}/templates/default`, 'invoice_template_blank.docx')}
+                onClick={handleDownloadBlankTemplate}
                 className="w-full"
               >
                 <Download className="h-4 w-4 mr-2" />
