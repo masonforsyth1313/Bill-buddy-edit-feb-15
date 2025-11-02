@@ -2075,16 +2075,24 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         else:
             parts_total += item['total']
     
+    # Get address lines
+    address_lines = settings.get('address', '').strip().split('\n') if settings.get('address', '') else []
+    address_line1 = address_lines[0] if len(address_lines) > 0 else ''
+    address_line2 = address_lines[1] if len(address_lines) > 1 else ''
+    address_line3 = address_lines[2] if len(address_lines) > 2 else ''
+    
     # Create replacement dictionary
     replacements = {
-        # Company/sender info - hardcoded values for backward compatibility
+        # Company/sender info - hardcoded values for backward compatibility with existing templates
         "Mason Forsyth": settings.get('business_name', '') or settings.get('contact_person', '') or "Southside Electric",
         "(306)774-6406": settings.get('phone', ''),
-        "Box 712": settings.get('address', '').split('\n')[0] if settings.get('address', '') else '',  # First line of address
-        "Herbert SK, S0H 2A0": '\n'.join(settings.get('address', '').split('\n')[1:]) if settings.get('address', '') and len(settings.get('address', '').split('\n')) > 1 else '',  # Rest of address
-        "Box 712 Herbert SK, S0H 2A0": settings.get('address', ''),  # Full address as one string
         "mason_forsyth@yahoo.com": settings.get('email', ''),
         "77528 8095": settings.get('gst_registration', ''),
+        
+        # Address handling - try to match common patterns
+        "Box 712": address_line1,  # First line of address
+        "Herbert SK, S0H 2A0": f"{address_line2}\n{address_line3}".strip() if address_line2 else '',  # Remaining lines
+        "Box 712 Herbert SK, S0H 2A0": settings.get('address', '').replace('\n', '\n'),  # Full address
         
         # Company name specific placeholders
         "(Company Name)": settings.get('business_name', '') or settings.get('contact_person', '') or "",
