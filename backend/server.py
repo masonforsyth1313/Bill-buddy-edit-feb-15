@@ -861,11 +861,8 @@ async def upload_products_excel(file: UploadFile = File(...)):
                 validation_errors.extend(row_errors)
                 continue
             
-            # Check if product already exists
+            # Check if product already exists - UPDATE instead of skip
             existing_product = await db.products.find_one({"name": part_name})
-            if existing_product:
-                validation_errors.append(f"Row {row_num}: Product '{part_name}' already exists")
-                continue
             
             # Build product data
             product_data = {
@@ -896,12 +893,22 @@ async def upload_products_excel(file: UploadFile = File(...)):
                     product_data["unit"] = unit
             
             try:
-                # Create product
-                product_obj = Product(**product_data)
-                await db.products.insert_one(product_obj.dict())
-                created_products.append(product_obj)
+                if existing_product:
+                    # UPDATE existing product
+                    product_data["id"] = existing_product["id"]  # Keep existing ID
+                    product_obj = Product(**product_data)
+                    await db.products.update_one(
+                        {"id": existing_product["id"]},
+                        {"$set": product_obj.dict()}
+                    )
+                    created_products.append(product_obj)
+                else:
+                    # CREATE new product
+                    product_obj = Product(**product_data)
+                    await db.products.insert_one(product_obj.dict())
+                    created_products.append(product_obj)
             except Exception as e:
-                validation_errors.append(f"Row {row_num}: Error creating product - {str(e)}")
+                validation_errors.append(f"Row {row_num}: Error saving product - {str(e)}")
         
         # Return results with validation feedback
         if validation_errors and not created_products:
