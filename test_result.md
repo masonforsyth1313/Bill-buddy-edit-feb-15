@@ -556,11 +556,14 @@ frontend:
     file: "backend/server.py, frontend/src/components/InvoiceViewPage.jsx, frontend/src/components/InvoicesPage.jsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
         - working: false
           agent: "main"
           comment: "Implemented partial payment functionality for invoices as requested by user. BACKEND CHANGES: 1) Updated Invoice model to add amount_paid and remaining_balance fields, 2) Added 'partially_paid' status to PaymentStatus enum, 3) Created new endpoint PUT /api/invoices/{id}/payment to record payments, 4) Auto-updates status based on payment (partially_paid when partial, paid when full). FRONTEND CHANGES: 1) InvoiceViewPage: Added payment dialog with adjustable amount field (pre-filled with remaining balance), displays Amount Paid and Remaining Balance, Record Payment button replaces Mark as Paid, 2) InvoicesPage: Added Record Payment button (green CreditCard icon) in actions column, payment dialog with same functionality, updated status badge to include 'Partially Paid' (yellow), added 'partially_paid' option to status dropdown. Backend restarted successfully. NEEDS TESTING: Test payment recording (partial and full), verify status changes automatically, check Amount Paid and Remaining Balance display correctly."
+        - working: false
+          agent: "testing"
+          comment: "🔍 COMPREHENSIVE PARTIAL PAYMENT TESTING COMPLETED - MIXED RESULTS. WORKING FEATURES: ✅ Invoice model has amount_paid and remaining_balance fields, ✅ New invoices have correct initial values (amount_paid=0.0, remaining_balance=total_amount), ✅ PUT /api/invoices/{id}/payment endpoint works, ✅ Partial payments correctly set status to 'partially_paid', ✅ Partial payment amounts calculated correctly ($50 payment on $36537.87 invoice = amount_paid:$50, remaining:$36487.87), ✅ Values persist correctly in database, ✅ Overpayment handling works (amount capped at total, status='paid', remaining=0), ✅ Multiple payments use REPLACEMENT behavior (not additive), ✅ $0 payments don't change status to partially_paid. CRITICAL ISSUES FOUND: ❌ Full payment logic broken - when paying remaining balance ($36487.87), status stayed 'partially_paid' instead of changing to 'paid', remaining balance was $50.0 instead of 0.0, ❌ Remaining balance calculations inconsistent in multiple payment scenarios (first $50 payment on $150 invoice showed remaining=$116.50 instead of $100.00), ❌ Negative payments accepted and create negative amount_paid values (should be rejected with 400/422 error). CORE FUNCTIONALITY: The basic partial payment feature works but has calculation and status update bugs that prevent full payments from being properly recognized."
 
 metadata:
   created_by: "testing_agent"
