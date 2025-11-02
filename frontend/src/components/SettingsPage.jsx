@@ -51,13 +51,15 @@ const SettingsPage = () => {
     }
   };
 
-  const checkTemplate = async () => {
-    try {
-      const response = await fetch(`${API}/templates/download`);
-      setHasTemplate(response.ok);
-    } catch (error) {
-      setHasTemplate(false);
-    }
+  const handleDownload = (url, filename) => {
+    // Create temporary link and trigger download
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', filename);
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const handleSave = async (e) => {
