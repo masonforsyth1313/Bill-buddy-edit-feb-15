@@ -324,20 +324,7 @@ const ProductGroupsPage = () => {
                               <ProductAutocomplete
                                 products={products}
                                 value={item.product_id}
-                                onSelect={(productId) => {
-                                  const selectedProduct = products.find(p => p.id === productId);
-                                  if (selectedProduct) {
-                                    const newItems = [...formData.items];
-                                    newItems[index] = {
-                                      ...newItems[index],
-                                      product_id: productId,
-                                      product_name: selectedProduct.name,
-                                      unit_price: selectedProduct.price,
-                                      total_price: newItems[index].quantity * selectedProduct.price
-                                    };
-                                    setFormData({ ...formData, items: newItems });
-                                  }
-                                }}
+                                onSelect={(productId) => updateGroupItem(index, 'product_id', productId)}
                                 placeholder="Search products..."
                               />
                             </div>
