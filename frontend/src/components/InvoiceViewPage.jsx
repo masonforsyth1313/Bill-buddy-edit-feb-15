@@ -284,7 +284,7 @@ const InvoiceViewPage = () => {
           {getStatusBadge(invoice.status)}
           
           <Button variant="outline" asChild>
-            <Link to={`/invoices/edit/${invoice.id}`}>
+            <Link to={isEstimate ? `/estimates/edit/${invoice.id}` : `/invoices/edit/${invoice.id}`}>
               <Edit className="h-4 w-4 mr-2" />
               Edit
             </Link>
