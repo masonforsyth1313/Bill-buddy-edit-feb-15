@@ -2019,32 +2019,12 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     template_data = base64.b64decode(template['file_data'])
     doc = Document(io.BytesIO(template_data))
     
-    # Function to replace text in a run while preserving formatting
-    def replace_text_in_runs(paragraph, replacements):
-        """Replace text in paragraph runs while preserving formatting"""
-        full_text = ''.join(run.text for run in paragraph.runs)
-        
-        # Check if any replacement is needed
-        for old_text, new_text in replacements.items():
-            if old_text in full_text:
-                # Replace in full text
-                full_text = full_text.replace(old_text, new_text)
-        
-        # Clear existing runs and add new text
-        if paragraph.runs:
-            # Keep formatting from first run
-            first_run = paragraph.runs[0]
-            for run in paragraph.runs[1:]:
-                run.text = ''
-            first_run.text = full_text
-    
-    # Calculate labour hours and parts total
+    # Calculate labour hours and parts
     labour_hours = 0
     labour_total = 0
     parts_total = 0
     
     for item in invoice['items']:
-        # Check if item name contains "journeyman", "labour", or "labor"
         item_name_lower = item['product_name'].lower()
         if any(word in item_name_lower for word in ['journeyman', 'labour', 'labor', 'hour']):
             labour_hours += item['quantity']
@@ -2055,6 +2035,13 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     # Create replacement dictionary
     replacements = {
         # Company/sender info
+        "Mason Forsyth": settings.get('business_name', '') or settings.get('contact_person', '') or "Mason Forsyth",
+        "(306)774-6406": settings.get('phone', ''),
+        "Box 712 Herbert SK, S0H 2A0": settings.get('address', ''),
+        "mason_forsyth@yahoo.com": settings.get('email', ''),
+        "77528 8095": settings.get('gst_registration', ''),
+        
+        # Company name specific placeholders
         "(Company Name)": settings.get('business_name', '') or settings.get('contact_person', '') or "",
         "(company phone number)": settings.get('phone', ''),
         "(mailing address)": settings.get('address', ''),
@@ -2082,25 +2069,42 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         "($ total owing)": f"${invoice['total_amount']:.2f}",
     }
     
-    # Replace in all paragraphs
+    # Simple text replacement in all paragraphs (preserves formatting better)
     for paragraph in doc.paragraphs:
-        replace_text_in_runs(paragraph, replacements)
+        for old_text, new_text in replacements.items():
+            if old_text in paragraph.text:
+                # Replace in each run
+                for run in paragraph.runs:
+                    if old_text in run.text:
+                        run.text = run.text.replace(old_text, new_text)
     
     # Replace in all tables
     for table in doc.tables:
         for row in table.rows:
             for cell in row.cells:
                 for paragraph in cell.paragraphs:
-                    replace_text_in_runs(paragraph, replacements)
+                    for old_text, new_text in replacements.items():
+                        if old_text in paragraph.text:
+                            for run in paragraph.runs:
+                                if old_text in run.text:
+                                    run.text = run.text.replace(old_text, new_text)
     
     # Replace in headers and footers
     for section in doc.sections:
         # Header
         for paragraph in section.header.paragraphs:
-            replace_text_in_runs(paragraph, replacements)
+            for old_text, new_text in replacements.items():
+                if old_text in paragraph.text:
+                    for run in paragraph.runs:
+                        if old_text in run.text:
+                            run.text = run.text.replace(old_text, new_text)
         # Footer
         for paragraph in section.footer.paragraphs:
-            replace_text_in_runs(paragraph, replacements)
+            for old_text, new_text in replacements.items():
+                if old_text in paragraph.text:
+                    for run in paragraph.runs:
+                        if old_text in run.text:
+                            run.text = run.text.replace(old_text, new_text)
     
     # Save generated document
     output = io.BytesIO()
