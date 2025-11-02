@@ -554,12 +554,18 @@ const InvoiceViewPage = () => {
                   <Button
                     variant="outline"
                     size="sm"
-                    asChild
+                    onClick={() => {
+                      const link = document.createElement('a');
+                      link.href = `${API}/documents/${doc.id}/download`;
+                      link.setAttribute('download', doc.filename);
+                      link.style.display = 'none';
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                    }}
                   >
-                    <a href={`${API}/documents/${doc.id}/download`} target="_blank" rel="noopener noreferrer">
-                      <Download className="h-4 w-4 mr-1" />
-                      Download
-                    </a>
+                    <Download className="h-4 w-4 mr-1" />
+                    Download
                   </Button>
                 </div>
               ))}
