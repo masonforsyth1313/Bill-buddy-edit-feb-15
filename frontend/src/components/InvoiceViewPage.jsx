@@ -326,6 +326,17 @@ const InvoiceViewPage = () => {
             {generating ? 'Generating...' : 'Generate & Download Invoice'}
           </Button>
           
+          {downloadUrl && (
+            <a
+              href={downloadUrl.url}
+              download={downloadUrl.filename}
+              className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Click Here to Download (or Right-Click → Save As)
+            </a>
+          )}
+          
           <Button variant="outline" asChild>
             <Link to={`/invoices/${invoice.id}/edit`}>
               <Edit className="h-4 w-4 mr-2" />
