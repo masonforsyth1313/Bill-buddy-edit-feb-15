@@ -226,6 +226,7 @@ const InvoiceViewPage = () => {
     const statusConfig = {
       draft: { icon: Clock, color: 'bg-gray-500', label: 'Draft' },
       sent: { icon: FileText, color: 'bg-blue-500', label: 'Sent' },
+      partially_paid: { icon: DollarSign, color: 'bg-yellow-500', label: 'Partially Paid' },
       paid: { icon: CheckCircle, color: 'bg-green-500', label: 'Paid' },
       overdue: { icon: AlertTriangle, color: 'bg-red-500', label: 'Overdue' },
       cancelled: { icon: AlertTriangle, color: 'bg-orange-500', label: 'Cancelled' },
