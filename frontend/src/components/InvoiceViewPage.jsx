@@ -301,17 +301,23 @@ const InvoiceViewPage = () => {
           
           {lastGeneratedUrl && (
             <div className="flex items-center space-x-2">
-              <a
-                href={lastGeneratedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors font-medium"
+              <Button
+                onClick={() => {
+                  const link = document.createElement('a');
+                  link.href = lastGeneratedUrl;
+                  link.setAttribute('download', `Invoice_${invoice.invoice_number}.docx`);
+                  link.style.display = 'none';
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                }}
+                className="bg-green-600 hover:bg-green-700 text-white font-medium"
               >
                 <Download className="h-4 w-4 mr-2" />
                 Download Invoice Document
-              </a>
+              </Button>
               <span className="text-sm text-gray-600">
-                (Opens in new tab)
+                (Click to download)
               </span>
             </div>
           )}
