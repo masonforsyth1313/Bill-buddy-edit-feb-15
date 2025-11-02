@@ -607,8 +607,8 @@ const ProductsPage = () => {
             </DialogContent>
           </Dialog>
           </div>
-          </div>
         </div>
+      </div>
 
       <Tabs defaultValue="products" className="space-y-4">
         <TabsList>
