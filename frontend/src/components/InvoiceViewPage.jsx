@@ -44,6 +44,13 @@ const InvoiceViewPage = () => {
     fetchDocuments();
   }, [id]);
 
+  // Set payment amount to remaining balance when invoice loads or dialog opens
+  useEffect(() => {
+    if (invoice && isPaymentDialogOpen) {
+      setPaymentAmount((invoice.remaining_balance || invoice.total_amount).toString());
+    }
+  }, [invoice, isPaymentDialogOpen]);
+
   const fetchDocuments = async () => {
     try {
       const response = await fetch(`${API}/invoices/${id}/documents`);
