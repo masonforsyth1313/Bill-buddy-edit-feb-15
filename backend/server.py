@@ -2081,8 +2081,14 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     address_line2 = address_lines[1].strip() if len(address_lines) > 1 else ''
     address_line3 = address_lines[2].strip() if len(address_lines) > 2 else ''
     
+    # Format Canadian postal code (add space if missing: S0H2A0 -> S0H 2A0)
+    if address_line3 and len(address_line3) == 6 and address_line3.isalnum():
+        address_line3_formatted = f"{address_line3[:3]} {address_line3[3:]}"
+    else:
+        address_line3_formatted = address_line3
+    
     # Format address line 2+3 to match common template format "City Province, Postal"
-    address_line2_3 = f"{address_line2}, {address_line3}" if address_line2 and address_line3 else (address_line2 or address_line3 or '')
+    address_line2_3 = f"{address_line2}, {address_line3_formatted}" if address_line2 and address_line3 else (address_line2 or address_line3 or '')
     
     # Create replacement dictionary
     replacements = {
@@ -2095,7 +2101,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         # Address handling - match common template patterns
         "Box 712": address_line1,  # First line of address
         "Herbert SK, S0H 2A0": address_line2_3,  # City/Province, Postal code format
-        "Box 712 Herbert SK, S0H 2A0": settings.get('address', '').replace('\n', ' '),  # Full address in one line
+        "Box 712 Herbert SK, S0H 2A0": f"{address_line1} {address_line2_3}" if address_line1 else address_line2_3,  # Full address in one line
         
         # Company name specific placeholders
         "(Company Name)": settings.get('business_name', '') or settings.get('contact_person', '') or "",
