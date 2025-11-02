@@ -347,6 +347,25 @@ const SettingsPage = () => {
             </div>
           </div>
 
+          <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+            <h4 className="font-medium text-yellow-900 mb-2">💡 Alternative Download Method</h4>
+            <p className="text-sm text-yellow-800 mb-2">
+              If the button doesn't work, try this direct link:
+            </p>
+            <a 
+              href={`${API}/templates/default`}
+              download="invoice_template_blank.docx"
+              className="text-sm text-blue-600 hover:text-blue-800 underline font-medium"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              → Click here to download blank template directly
+            </a>
+            <p className="text-xs text-yellow-700 mt-2">
+              Right-click and choose "Save link as..." if needed
+            </p>
+          </div>
+
           <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
             <h4 className="font-medium text-blue-900 mb-2">Template Placeholders</h4>
             <p className="text-sm text-blue-800 mb-2">
