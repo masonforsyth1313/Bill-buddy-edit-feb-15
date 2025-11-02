@@ -3108,6 +3108,15 @@ def main():
     if not result:
         all_tests_passed = False
     
+    # PRIORITY TEST: Invoice Document Header Format Fix (as requested in review)
+    print("\n" + "🎯" * 80)
+    print("PRIORITY TEST: INVOICE DOCUMENT HEADER FORMAT FIX")
+    print("🎯" * 80)
+    result = test_invoice_document_header_format_fix()
+    test_results.append(("Invoice Document Header Format Fix", result))
+    if not result:
+        all_tests_passed = False
+    
     # PRIORITY TEST: Customer Upload Validation System (as requested in review)
     print("\n" + "🎯" * 80)
     print("PRIORITY TEST: CUSTOMER UPLOAD VALIDATION SYSTEM")
