@@ -1553,28 +1553,43 @@ async def mark_invoice_paid(invoice_id: str):
 @api_router.put("/invoices/{invoice_id}/payment")
 async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
     """Record a payment for an invoice (partial or full)"""
+    # Validate payment amount
+    if payment.amount < 0:
+        raise HTTPException(status_code=400, detail="Payment amount cannot be negative")
+    
     # Get the invoice
     invoice = await db.invoices.find_one({"id": invoice_id})
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     
-    # Calculate new amount_paid
-    new_amount_paid = payment.amount
-    total_amount = invoice['total_amount']
+    # Get total amount
+    total_amount = float(invoice['total_amount'])
+    new_amount_paid = float(payment.amount)
+    
+    # Calculate remaining balance
     remaining_balance = total_amount - new_amount_paid
     
     # Determine new status based on payment
-    if new_amount_paid >= total_amount:
-        new_status = PaymentStatus.PAID
+    # Use small epsilon for floating point comparison
+    epsilon = 0.01  # 1 cent tolerance
+    
+    if new_amount_paid >= (total_amount - epsilon):
+        # Full payment or overpayment
+        new_status = "paid"
         remaining_balance = 0.0
         new_amount_paid = total_amount  # Cap at total
     elif new_amount_paid > 0:
-        new_status = PaymentStatus.PARTIALLY_PAID
+        # Partial payment
+        new_status = "partially_paid"
     else:
-        # If amount is 0 or negative, keep existing status or set to sent
-        new_status = invoice.get('status', PaymentStatus.SENT)
-        if new_status == PaymentStatus.PAID or new_status == PaymentStatus.PARTIALLY_PAID:
-            new_status = PaymentStatus.SENT
+        # Zero payment - keep existing status or set to sent
+        current_status = invoice.get('status', 'sent')
+        if current_status in ['paid', 'partially_paid']:
+            new_status = "sent"
+        else:
+            new_status = current_status
+        new_amount_paid = 0.0
+        remaining_balance = total_amount
     
     # Update the invoice
     result = await db.invoices.update_one(
