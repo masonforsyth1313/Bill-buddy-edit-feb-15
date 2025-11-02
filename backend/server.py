@@ -2077,10 +2077,12 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     
     # Create replacement dictionary
     replacements = {
-        # Company/sender info
-        "Mason Forsyth": settings.get('business_name', '') or settings.get('contact_person', '') or "Mason Forsyth",
+        # Company/sender info - hardcoded values for backward compatibility
+        "Mason Forsyth": settings.get('business_name', '') or settings.get('contact_person', '') or "Southside Electric",
         "(306)774-6406": settings.get('phone', ''),
-        "Box 712 Herbert SK, S0H 2A0": settings.get('address', ''),
+        "Box 712": settings.get('address', '').split('\n')[0] if settings.get('address', '') else '',  # First line of address
+        "Herbert SK, S0H 2A0": '\n'.join(settings.get('address', '').split('\n')[1:]) if settings.get('address', '') and len(settings.get('address', '').split('\n')) > 1 else '',  # Rest of address
+        "Box 712 Herbert SK, S0H 2A0": settings.get('address', ''),  # Full address as one string
         "mason_forsyth@yahoo.com": settings.get('email', ''),
         "77528 8095": settings.get('gst_registration', ''),
         
