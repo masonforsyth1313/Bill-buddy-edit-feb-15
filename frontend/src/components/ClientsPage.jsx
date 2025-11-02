@@ -134,7 +134,7 @@ const ClientsPage = () => {
       return clients;
     }
     return clients.filter(client => 
-      client.last_name.toUpperCase().startsWith(activeLetter)
+      (client.first_name || client.display_name || '').toUpperCase().startsWith(activeLetter)
     );
   }, [clients, activeLetter]);
 
