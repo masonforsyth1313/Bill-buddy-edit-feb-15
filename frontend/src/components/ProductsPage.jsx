@@ -48,25 +48,30 @@ const ProductsPage = () => {
 
   const fetchData = async () => {
     try {
+      // Add timestamp to force fresh data (bypass all caching)
+      const timestamp = new Date().getTime();
       const [productsRes, groupsRes] = await Promise.all([
-        fetch(`${API}/products`, {
+        fetch(`${API}/products?_t=${timestamp}`, {
           cache: 'no-cache',
           headers: {
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
           }
         }),
-        fetch(`${API}/product-groups`, {
+        fetch(`${API}/product-groups?_t=${timestamp}`, {
           cache: 'no-cache',
           headers: {
-            'Cache-Control': 'no-cache',
-            'Pragma': 'no-cache'
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            'Pragma': 'no-cache',
+            'Expires': '0'
           }
         })
       ]);
       
       if (productsRes.ok) {
         const productsData = await productsRes.json();
+        console.log('Fetched products count:', productsData.length);
         setProducts(Array.isArray(productsData) ? productsData : []);
       } else {
         console.warn('Failed to fetch products');
