@@ -523,10 +523,22 @@ frontend:
           agent: "testing"
           comment: "🎉 TEMPLATE DOWNLOAD FIX FULLY VERIFIED AND WORKING! Comprehensive testing of the fixed template download functionality confirms ALL 5 TEST AREAS from the review request are now working perfectly. DETAILED RESULTS: 1) ✅ Fixed Header Download Buttons: All 3 header buttons now use downloadTemplate() functions instead of window.open() - Clients page 'Download Template' button calls downloadTemplate() and downloads customers_template.xlsx (5108 bytes), Products page 'Download Template' button calls downloadTemplate() and downloads products_template.xlsx (5017 bytes), Invoices page 'Download Income Template' button calls downloadIncomeTemplate() and downloads income_template.xlsx (5061 bytes), 2) ✅ Console Logging Verification: All buttons show proper console logs when clicked - 'downloadTemplate called, API: https://docgen-invoice.preview.emergentagent.com/api', 'Fetching: https://docgen-invoice.preview.emergentagent.com/api/templates/[endpoint]', 'Response status: 200', 'Blob size: [size]', plus success toast notifications, 3) ✅ Actual File Downloads: All header buttons now actually download Excel files with correct names and successful completion, no more silent failures, 4) ✅ Network Requests Verification: Browser Network tab shows proper GET requests to /api/templates/* endpoints with HTTP 200 responses and correct Excel content-type headers, 5) ✅ Complete Functionality Test: All 3 header download buttons work consistently like dialog buttons, both upload dialog download buttons continue working as before, no JavaScript errors detected. CRITICAL SUCCESS: The fix successfully replaced the failing window.open() methods with the proven downloadTemplate() functions that work perfectly. Users can now successfully download all template files from header buttons. The template download issue has been completely resolved and is production-ready!"
 
+  - task: "Invoice Document Header Format Fix"
+    implemented: true
+    working: false
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "User reported invoice header format is not correct. User wants simple single-line format: Line 1: 'CompanyName (Phone) Address Email GST #: Number', Line 2: 'INVOICE Invoice# DATE: Date DUE UPON RECEIPT', Line 3: 'INVOICE TO CustomerName'. Implemented changes: 1) Removed complex header table structure, 2) Updated blank template generation to use single-line format with placeholders, 3) Added logo placement as right-aligned image at top if logo exists, 4) Updated address formatting for single-line display (removed commas and space in postal code for compact format). Changes made to /api/templates/default endpoint and document generation logic. Backend restarted successfully. NEEDS TESTING: Generate invoice document and verify header format matches user's attachment."
+
 metadata:
   created_by: "testing_agent"
   version: "1.0"
-  test_sequence: 1
+  test_sequence: 2
   run_ui: false
 
 frontend:
