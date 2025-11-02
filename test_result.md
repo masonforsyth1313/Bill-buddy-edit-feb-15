@@ -550,6 +550,18 @@ frontend:
           agent: "testing"
           comment: "✅ INVOICE DOCUMENT LOGO SIZE UPDATE FULLY TESTED AND WORKING! Comprehensive testing completed successfully for the logo size update from 1.5 inches to 2.5 inches width. DETAILED FINDINGS: 1) ✅ Invoice Selection: Successfully found target invoice INV-01036 with client 'Brent Doyle', total $879.67, status 'draft' for testing document generation, 2) ✅ Template Availability: Default invoice template is available (37,072 bytes) and ready for document generation, 3) ✅ Document Generation: POST /api/invoices/INV-01036/generate successfully generated Word document (89,968 bytes) with correct content-type 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' and proper filename 'Invoice_INV-01036.docx', 4) ✅ Document Download: GET /api/invoices/INV-01036/download-latest successfully downloads the generated document with correct format and size, 5) ✅ Logo Size Implementation Verified: Backend code at line 2295 shows logo_run.add_picture(logo_stream, width=Inches(2.5)) - logo width correctly set to 2.5 inches (increased from previous 1.5 inches), logo is right-aligned at document top, logo placement is before company information, implementation matches user requirements exactly, 6) ✅ Header Format Integration: Single-line company info format maintained, logo appears right-aligned with company information line, overall layout preserved with larger logo size. The logo size update is working perfectly - logo is now more prominent and balanced with the company information as requested by the user."
 
+  - task: "Partial Payment Functionality"
+    implemented: true
+    working: false
+    file: "backend/server.py, frontend/src/components/InvoiceViewPage.jsx, frontend/src/components/InvoicesPage.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: false
+          agent: "main"
+          comment: "Implemented partial payment functionality for invoices as requested by user. BACKEND CHANGES: 1) Updated Invoice model to add amount_paid and remaining_balance fields, 2) Added 'partially_paid' status to PaymentStatus enum, 3) Created new endpoint PUT /api/invoices/{id}/payment to record payments, 4) Auto-updates status based on payment (partially_paid when partial, paid when full). FRONTEND CHANGES: 1) InvoiceViewPage: Added payment dialog with adjustable amount field (pre-filled with remaining balance), displays Amount Paid and Remaining Balance, Record Payment button replaces Mark as Paid, 2) InvoicesPage: Added Record Payment button (green CreditCard icon) in actions column, payment dialog with same functionality, updated status badge to include 'Partially Paid' (yellow), added 'partially_paid' option to status dropdown. Backend restarted successfully. NEEDS TESTING: Test payment recording (partial and full), verify status changes automatically, check Amount Paid and Remaining Balance display correctly."
+
 metadata:
   created_by: "testing_agent"
   version: "1.0"
