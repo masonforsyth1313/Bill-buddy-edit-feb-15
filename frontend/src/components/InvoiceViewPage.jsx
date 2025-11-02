@@ -510,6 +510,27 @@ const InvoiceViewPage = () => {
               <span className="font-medium">Total:</span>
               <span className="font-bold text-lg">{formatCurrency(invoice.total_amount)}</span>
             </div>
+            
+            {/* Payment Information - only show if there's payment tracking */}
+            {(invoice.amount_paid > 0 || invoice.status === 'partially_paid' || invoice.status === 'paid') && (
+              <>
+                <Separator />
+                <div className="bg-green-50 p-3 rounded-lg space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-green-900">Amount Paid:</span>
+                    <span className="font-medium text-green-900">
+                      {formatCurrency(invoice.amount_paid || 0)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm font-semibold">
+                    <span className="text-green-900">Remaining Balance:</span>
+                    <span className="text-green-900">
+                      {formatCurrency(invoice.remaining_balance || 0)}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
