@@ -436,6 +436,11 @@ const ClientsPage = () => {
             Download Existing Clients
           </Button>
           
+          {/* Troubleshooting note for download issues */}
+          <div className="text-xs text-gray-500 mt-2">
+            Having download issues? Try <a href={`${API}/clients/export`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">direct download link</a>
+          </div>
+          
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={resetForm} data-testid="add-client-btn">
