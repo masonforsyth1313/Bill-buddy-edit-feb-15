@@ -2288,10 +2288,11 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             logo_stream = io.BytesIO(logo_data)
             
             # Insert logo at the very beginning, right-aligned
+            # Larger logo (2.5 inches) to be equal/prominent with company information
             logo_para = doc.paragraphs[0].insert_paragraph_before()
             logo_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             logo_run = logo_para.add_run()
-            logo_run.add_picture(logo_stream, width=Inches(1.5))
+            logo_run.add_picture(logo_stream, width=Inches(2.5))
             
         except Exception as e:
             print(f"Error adding logo: {e}")
