@@ -562,14 +562,10 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Product and Service Deletion Functionality Testing - COMPLETED ✅"
-    - "All 5 test areas from user review request completed successfully"
-    - "Individual product deletion with red trash buttons working correctly"
-    - "Product group deletion functionality verified and working"
-    - "Confirmation dialogs working with proper messages"
-    - "Delete buttons have proper red styling and positioning"
-    - "Network requests properly sent to DELETE endpoints"
-    - "Product and service deletion functionality is production-ready"
+    - "Invoice Document Header Format Fix - Testing needed to verify single-line format matches user's attachment"
+    - "Test blank template download to verify new placeholder format"
+    - "Test invoice document generation with and without logo"
+    - "Verify header format: Line 1 (company info), Line 2 (invoice details), Line 3 (invoice to customer)"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
