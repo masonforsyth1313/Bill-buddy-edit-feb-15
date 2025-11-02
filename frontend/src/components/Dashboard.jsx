@@ -223,59 +223,67 @@ const Dashboard = () => {
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium opacity-90">Total Estimates</CardTitle>
-              <Calculator className="h-4 w-4 opacity-90" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total_estimates}</div>
-              <p className="text-xs opacity-90">
-                {stats.accepted_estimates_count} accepted, {stats.sent_estimates_count} sent
-              </p>
-            </CardContent>
-          </Card>
+          <Link to="/estimates" className="block transition-transform hover:scale-105">
+            <Card className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white cursor-pointer h-full">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium opacity-90">Total Estimates</CardTitle>
+                <Calculator className="h-4 w-4 opacity-90" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{stats.total_estimates}</div>
+                <p className="text-xs opacity-90">
+                  {stats.accepted_estimates_count} accepted, {stats.sent_estimates_count} sent
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-blue-600">Pending Estimates</CardTitle>
-              <Clock className="h-4 w-4 text-blue-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-blue-600">{formatCurrency(stats.sent_estimates_amount)}</div>
-              <p className="text-xs text-gray-600">
-                {stats.sent_estimates_count} sent estimates awaiting response
-              </p>
-            </CardContent>
-          </Card>
+          <Link to="/estimates?status=sent" className="block transition-transform hover:scale-105">
+            <Card className="cursor-pointer h-full">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-blue-600">Pending Estimates</CardTitle>
+                <Clock className="h-4 w-4 text-blue-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-blue-600">{formatCurrency(stats.sent_estimates_amount)}</div>
+                <p className="text-xs text-gray-600">
+                  {stats.sent_estimates_count} sent estimates awaiting response
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-green-600">Accepted Estimates</CardTitle>
-              <CheckCircle className="h-4 w-4 text-green-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">{formatCurrency(stats.accepted_estimates_amount)}</div>
-              <p className="text-xs text-gray-600">
-                {stats.accepted_estimates_count} estimates ready for invoicing
-              </p>
-            </CardContent>
-          </Card>
+          <Link to="/estimates?status=accepted" className="block transition-transform hover:scale-105">
+            <Card className="cursor-pointer h-full">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-green-600">Accepted Estimates</CardTitle>
+                <CheckCircle className="h-4 w-4 text-green-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-green-600">{formatCurrency(stats.accepted_estimates_amount)}</div>
+                <p className="text-xs text-gray-600">
+                  {stats.accepted_estimates_count} estimates ready for invoicing
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-orange-600">Conversion Rate</CardTitle>
-              <TrendingUp className="h-4 w-4 text-orange-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600">
-                {stats.total_estimates > 0 ? Math.round((stats.converted_estimates_count / stats.total_estimates) * 100) : 0}%
-              </div>
-              <p className="text-xs text-gray-600">
-                {stats.converted_estimates_count} estimates converted to invoices
-              </p>
-            </CardContent>
-          </Card>
+          <Link to="/estimates" className="block transition-transform hover:scale-105">
+            <Card className="cursor-pointer h-full">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-orange-600">Conversion Rate</CardTitle>
+                <TrendingUp className="h-4 w-4 text-orange-600" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold text-orange-600">
+                  {stats.total_estimates > 0 ? Math.round((stats.converted_estimates_count / stats.total_estimates) * 100) : 0}%
+                </div>
+                <p className="text-xs text-gray-600">
+                  {stats.converted_estimates_count} estimates converted to invoices
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
         </div>
 
         {/* Estimates Status Cards */}
