@@ -19,6 +19,8 @@ const InvoicesPage = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState(null); // {id, number}
 
   useEffect(() => {
     fetchInvoices();
