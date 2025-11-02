@@ -304,25 +304,21 @@ const SettingsPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Button
                 variant="outline"
+                onClick={() => handleDownload(`${API}/templates/default`, 'invoice_template_blank.docx')}
                 className="w-full"
-                asChild
               >
-                <a href={`${API}/templates/default`} target="_blank" rel="noopener noreferrer">
-                  <Download className="h-4 w-4 mr-2" />
-                  Download Blank Template
-                </a>
+                <Download className="h-4 w-4 mr-2" />
+                Download Blank Template
               </Button>
 
               {hasTemplate && (
                 <Button
                   variant="outline"
+                  onClick={() => handleDownload(`${API}/templates/download`, 'current_invoice_template.docx')}
                   className="w-full"
-                  asChild
                 >
-                  <a href={`${API}/templates/download`} target="_blank" rel="noopener noreferrer">
-                    <Download className="h-4 w-4 mr-2" />
-                    Download Current Template
-                  </a>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download Current Template
                 </Button>
               )}
 
