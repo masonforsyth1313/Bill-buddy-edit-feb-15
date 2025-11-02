@@ -130,7 +130,10 @@ const ProductsPage = () => {
   const handleDelete = async (productId) => {
     console.log('Delete clicked for product:', productId);
     
-    if (!window.confirm('Are you sure you want to delete this product?')) {
+    const confirmed = window.confirm('Are you sure you want to delete this product?');
+    console.log('User confirmation:', confirmed);
+    
+    if (!confirmed) {
       console.log('Delete cancelled by user');
       return;
     }
@@ -142,19 +145,21 @@ const ProductsPage = () => {
       });
 
       console.log('Delete response status:', response.status);
+      const responseText = await response.text();
+      console.log('Delete response body:', responseText);
       
       if (response.ok) {
         toast.success('Product deleted successfully');
         console.log('Fetching updated products list');
         await fetchData();
+        console.log('Products list refreshed');
       } else {
-        const errorText = await response.text();
-        console.error('Delete failed:', response.status, errorText);
-        toast.error('Failed to delete product');
+        console.error('Delete failed:', response.status, responseText);
+        toast.error(`Failed to delete product: ${responseText}`);
       }
     } catch (error) {
       console.error('Error deleting product:', error);
-      toast.error('Error deleting product');
+      toast.error('Error deleting product: ' + error.message);
     }
   };
 
