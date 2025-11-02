@@ -435,6 +435,14 @@ const ClientsPage = () => {
             <Download className="h-4 w-4 mr-2" />
             Download Template
           </Button>
+
+          <Button 
+            variant="outline" 
+            onClick={downloadExistingData}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download Existing Clients
+          </Button>
           
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
