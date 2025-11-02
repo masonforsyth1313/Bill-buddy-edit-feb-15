@@ -610,10 +610,6 @@ const ProductsPage = () => {
           </div>
         </div>
       </div>
-      
-      <p className="text-sm text-gray-600">
-        💡 Not downloading? Check your browser's downloads (press <kbd className="px-2 py-1 bg-gray-100 border rounded">Ctrl+J</kbd>) or use this <a href={`${API}/products/export`} download="products_export.xlsx" className="text-blue-600 hover:underline">direct link</a>
-      </p>
 
       <Tabs defaultValue="products" className="space-y-4">
         <TabsList>
