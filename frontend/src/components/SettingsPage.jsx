@@ -62,6 +62,15 @@ const SettingsPage = () => {
     document.body.removeChild(link);
   };
 
+  const checkTemplate = async () => {
+    try {
+      const response = await fetch(`${API}/templates/download`);
+      setHasTemplate(response.ok);
+    } catch (error) {
+      setHasTemplate(false);
+    }
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
