@@ -52,14 +52,8 @@ const SettingsPage = () => {
   };
 
   const handleDownload = (url, filename) => {
-    // Create temporary link and trigger download
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', filename);
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Direct navigation approach - most reliable for downloads
+    window.location.href = url;
   };
 
   const checkTemplate = async () => {
