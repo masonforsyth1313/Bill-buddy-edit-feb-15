@@ -1924,7 +1924,7 @@ async def upload_template(file: UploadFile = File(...), user_id: str = "default"
     
     return {"message": "Template uploaded successfully", "filename": file.filename}
 
-@api_router.get("/templates/download")
+@api_router.api_route("/templates/download", methods=["GET", "HEAD"])
 async def download_current_template(user_id: str = "default"):
     """Download current user's template"""
     template = await db.invoice_templates.find_one({"user_id": user_id})
