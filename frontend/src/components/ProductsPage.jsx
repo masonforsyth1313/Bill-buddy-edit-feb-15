@@ -453,14 +453,6 @@ const ProductsPage = () => {
                 Add Product/Service
               </Button>
             </DialogTrigger>
-          </div>
-          
-          {/* Troubleshooting note for download issues */}
-          <div className="text-xs text-gray-500">
-            Download not working? Try this <a href={`${API}/products/export`} download="products_export.xlsx" className="text-blue-600 hover:underline font-medium">direct link</a> or press Ctrl+J in Edge
-          </div>
-        </div>
-      </div>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
                 <DialogTitle>
