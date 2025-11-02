@@ -293,21 +293,25 @@ const SettingsPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Button
                 variant="outline"
-                onClick={handleDownloadBlankTemplate}
                 className="w-full"
+                asChild
               >
-                <Download className="h-4 w-4 mr-2" />
-                Download Blank Template
+                <a href={`${API}/templates/default`} target="_blank" rel="noopener noreferrer">
+                  <Download className="h-4 w-4 mr-2" />
+                  Download Blank Template
+                </a>
               </Button>
 
               {hasTemplate && (
                 <Button
                   variant="outline"
-                  onClick={handleDownloadCurrentTemplate}
                   className="w-full"
+                  asChild
                 >
-                  <Download className="h-4 w-4 mr-2" />
-                  Download Current Template
+                  <a href={`${API}/templates/download`} target="_blank" rel="noopener noreferrer">
+                    <Download className="h-4 w-4 mr-2" />
+                    Download Current Template
+                  </a>
                 </Button>
               )}
 
