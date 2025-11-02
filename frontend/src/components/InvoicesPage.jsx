@@ -247,6 +247,14 @@ const InvoicesPage = () => {
           </Button>
         </div>
       </div>
+      
+      <p className="text-sm text-gray-600">
+        💡 Not downloading? Use this <a 
+          href={`${API}/invoices/export-income?status=${statusFilter || 'paid'}${startDate ? `&start_date=${startDate}` : ''}${endDate ? `&end_date=${endDate}` : ''}`}
+          download
+          className="text-blue-600 hover:underline font-medium"
+        >direct link</a> or press Ctrl+J to check downloads
+      </p>
 
       {/* Filters */}
       <Card>
