@@ -118,9 +118,20 @@ const ProductGroupsPage = () => {
   };
 
   const handleDelete = async (groupId) => {
-    if (!window.confirm('Are you sure you want to delete this product group?')) {
-      return;
-    }
+    const groupToDelete = groups.find(g => g.id === groupId);
+    const groupName = groupToDelete?.group_name || 'Unknown';
+    
+    // Show custom confirmation modal
+    setDeleteConfirmation({ id: groupId, name: groupName });
+  };
+  
+  const confirmDelete = async () => {
+    if (!deleteConfirmation) return;
+    
+    const { id: groupId, name: groupName } = deleteConfirmation;
+    setDeleteConfirmation(null); // Close modal
+    setDeletingId(groupId);
+    toast.info(`Deleting ${groupName}...`);
 
     try {
       const response = await fetch(`${API}/product-groups/${groupId}`, {
@@ -128,7 +139,7 @@ const ProductGroupsPage = () => {
       });
 
       if (response.ok) {
-        toast.success('Product group deleted successfully');
+        toast.success(`✅ ${groupName} deleted successfully`);
         fetchData();
       } else {
         toast.error('Failed to delete product group');
@@ -136,7 +147,14 @@ const ProductGroupsPage = () => {
     } catch (error) {
       console.error('Error deleting product group:', error);
       toast.error('Error deleting product group');
+    } finally {
+      setDeletingId(null);
     }
+  };
+  
+  const cancelDelete = () => {
+    setDeleteConfirmation(null);
+    toast.info('Delete cancelled');
   };
 
   const handleDuplicate = (group) => {
