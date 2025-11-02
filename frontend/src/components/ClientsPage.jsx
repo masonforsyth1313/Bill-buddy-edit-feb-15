@@ -453,12 +453,12 @@ const ClientsPage = () => {
           </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>
-                  {editingClient ? 'Edit Customer' : 'Add New Customer'}
-                </DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>
+              {editingClient ? 'Edit Customer' : 'Add New Customer'}
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-4">
                   <p className="text-sm text-blue-800">
                     <strong>Quick Add:</strong> You only need to provide basic information to get started. 
