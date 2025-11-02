@@ -3275,6 +3275,447 @@ def test_invoice_document_logo_size():
     
     return all_passed
 
+def test_partial_payment_functionality():
+    """Test Partial Payment Functionality - Comprehensive Testing"""
+    print("\n🔍 Testing Partial Payment Functionality...")
+    
+    all_passed = True
+    test_invoice_id = None
+    
+    # Step 1: Get Invoice with Payment Fields
+    print("  📋 Step 1: Testing GET Invoice with Payment Fields...")
+    try:
+        # Get all invoices to check for payment fields
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            print(f"✅ Retrieved {len(invoices)} invoices")
+            
+            if invoices:
+                # Check if invoices have the new payment fields
+                sample_invoice = invoices[0]
+                required_fields = ["amount_paid", "remaining_balance"]
+                missing_fields = []
+                
+                for field in required_fields:
+                    if field not in sample_invoice:
+                        missing_fields.append(field)
+                
+                if not missing_fields:
+                    print("✅ Invoices have amount_paid and remaining_balance fields")
+                    print(f"   Sample invoice: amount_paid=${sample_invoice.get('amount_paid', 0):.2f}, remaining_balance=${sample_invoice.get('remaining_balance', 0):.2f}")
+                    
+                    # Find an invoice with total > $100 for testing
+                    large_invoice = None
+                    for inv in invoices:
+                        if inv.get('total_amount', 0) > 100:
+                            large_invoice = inv
+                            test_invoice_id = inv['id']
+                            break
+                    
+                    if large_invoice:
+                        print(f"✅ Found invoice for testing: {large_invoice['invoice_number']} (${large_invoice['total_amount']:.2f})")
+                    else:
+                        print("⚠️ No invoices with total > $100 found, will use first available invoice")
+                        test_invoice_id = invoices[0]['id']
+                        
+                else:
+                    print(f"❌ CRITICAL: Invoices missing payment fields: {missing_fields}")
+                    all_passed = False
+                    
+                # Check newly created invoices have correct initial values
+                print("  🆕 Checking newly created invoices have correct initial values...")
+                for invoice in invoices[:3]:  # Check first 3 invoices
+                    amount_paid = invoice.get('amount_paid', 0)
+                    remaining_balance = invoice.get('remaining_balance', 0)
+                    total_amount = invoice.get('total_amount', 0)
+                    
+                    if amount_paid == 0.0:
+                        print(f"   ✅ Invoice {invoice['invoice_number']}: amount_paid=0.0 (correct)")
+                    else:
+                        print(f"   ⚠️ Invoice {invoice['invoice_number']}: amount_paid={amount_paid} (expected 0.0)")
+                    
+                    if abs(remaining_balance - total_amount) < 0.01:
+                        print(f"   ✅ Invoice {invoice['invoice_number']}: remaining_balance equals total_amount")
+                    else:
+                        print(f"   ❌ Invoice {invoice['invoice_number']}: remaining_balance={remaining_balance}, total_amount={total_amount}")
+                        all_passed = False
+            else:
+                print("❌ No invoices found to test payment fields")
+                all_passed = False
+        else:
+            print(f"❌ Failed to get invoices: HTTP {response.status_code}")
+            all_passed = False
+    except Exception as e:
+        print(f"❌ Error testing invoice payment fields: {e}")
+        all_passed = False
+    
+    # Step 2: Record Partial Payment
+    print("  💰 Step 2: Testing Record Partial Payment...")
+    if test_invoice_id:
+        try:
+            # Get the invoice details first
+            response = requests.get(f"{API_BASE}/invoices/{test_invoice_id}", timeout=10)
+            if response.status_code == 200:
+                invoice = response.json()
+                total_amount = invoice['total_amount']
+                original_amount_paid = invoice.get('amount_paid', 0)
+                original_remaining = invoice.get('remaining_balance', total_amount)
+                
+                print(f"   Original invoice: total=${total_amount:.2f}, paid=${original_amount_paid:.2f}, remaining=${original_remaining:.2f}")
+                
+                # Record a partial payment of $50.00
+                partial_payment = 50.00
+                payment_data = {"amount": partial_payment}
+                
+                response = requests.put(f"{API_BASE}/invoices/{test_invoice_id}/payment", json=payment_data, timeout=10)
+                if response.status_code == 200:
+                    payment_result = response.json()
+                    print(f"✅ Partial payment recorded successfully")
+                    print(f"   Response: {payment_result.get('message', 'Payment recorded')}")
+                    
+                    # Verify response includes required fields
+                    required_response_fields = ["amount_paid", "remaining_balance", "status"]
+                    for field in required_response_fields:
+                        if field in payment_result:
+                            print(f"   ✅ Response includes {field}: {payment_result[field]}")
+                        else:
+                            print(f"   ❌ Response missing {field}")
+                            all_passed = False
+                    
+                    # Verify status changed to "partially_paid"
+                    if payment_result.get('status') == 'partially_paid':
+                        print("   ✅ Status correctly changed to 'partially_paid'")
+                    else:
+                        print(f"   ❌ Status incorrect: expected 'partially_paid', got '{payment_result.get('status')}'")
+                        all_passed = False
+                    
+                    # Verify amounts are correct
+                    expected_amount_paid = partial_payment
+                    expected_remaining = total_amount - partial_payment
+                    
+                    if abs(payment_result.get('amount_paid', 0) - expected_amount_paid) < 0.01:
+                        print(f"   ✅ Amount paid correct: ${payment_result.get('amount_paid'):.2f}")
+                    else:
+                        print(f"   ❌ Amount paid incorrect: expected ${expected_amount_paid:.2f}, got ${payment_result.get('amount_paid', 0):.2f}")
+                        all_passed = False
+                    
+                    if abs(payment_result.get('remaining_balance', 0) - expected_remaining) < 0.01:
+                        print(f"   ✅ Remaining balance correct: ${payment_result.get('remaining_balance'):.2f}")
+                    else:
+                        print(f"   ❌ Remaining balance incorrect: expected ${expected_remaining:.2f}, got ${payment_result.get('remaining_balance', 0):.2f}")
+                        all_passed = False
+                        
+                else:
+                    print(f"❌ Failed to record partial payment: HTTP {response.status_code}")
+                    print(f"   Response: {response.text}")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to get invoice for partial payment test: HTTP {response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error testing partial payment: {e}")
+            all_passed = False
+    
+    # Step 3: Verify Invoice Updated Correctly
+    print("  🔍 Step 3: Verifying invoice updated correctly after partial payment...")
+    if test_invoice_id:
+        try:
+            response = requests.get(f"{API_BASE}/invoices/{test_invoice_id}", timeout=10)
+            if response.status_code == 200:
+                updated_invoice = response.json()
+                
+                print(f"✅ Retrieved updated invoice: {updated_invoice['invoice_number']}")
+                print(f"   Amount paid: ${updated_invoice.get('amount_paid', 0):.2f}")
+                print(f"   Remaining balance: ${updated_invoice.get('remaining_balance', 0):.2f}")
+                print(f"   Status: {updated_invoice.get('status')}")
+                
+                # Verify the values are persisted correctly
+                if updated_invoice.get('amount_paid', 0) == 50.00:
+                    print("   ✅ Amount paid persisted correctly")
+                else:
+                    print(f"   ❌ Amount paid not persisted: expected 50.00, got {updated_invoice.get('amount_paid', 0)}")
+                    all_passed = False
+                
+                expected_remaining = updated_invoice['total_amount'] - 50.00
+                if abs(updated_invoice.get('remaining_balance', 0) - expected_remaining) < 0.01:
+                    print("   ✅ Remaining balance persisted correctly")
+                else:
+                    print(f"   ❌ Remaining balance not persisted correctly")
+                    all_passed = False
+                
+                if updated_invoice.get('status') == 'partially_paid':
+                    print("   ✅ Status persisted correctly as 'partially_paid'")
+                else:
+                    print(f"   ❌ Status not persisted correctly: expected 'partially_paid', got '{updated_invoice.get('status')}'")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to verify updated invoice: HTTP {response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error verifying updated invoice: {e}")
+            all_passed = False
+    
+    # Step 4: Record Full Payment
+    print("  💳 Step 4: Testing Record Full Payment...")
+    if test_invoice_id:
+        try:
+            # Get current invoice state
+            response = requests.get(f"{API_BASE}/invoices/{test_invoice_id}", timeout=10)
+            if response.status_code == 200:
+                invoice = response.json()
+                remaining_balance = invoice.get('remaining_balance', 0)
+                
+                print(f"   Current remaining balance: ${remaining_balance:.2f}")
+                
+                # Pay the remaining balance
+                payment_data = {"amount": remaining_balance}
+                
+                response = requests.put(f"{API_BASE}/invoices/{test_invoice_id}/payment", json=payment_data, timeout=10)
+                if response.status_code == 200:
+                    payment_result = response.json()
+                    print(f"✅ Full payment recorded successfully")
+                    
+                    # Verify status changed to "paid"
+                    if payment_result.get('status') == 'paid':
+                        print("   ✅ Status correctly changed to 'paid'")
+                    else:
+                        print(f"   ❌ Status incorrect: expected 'paid', got '{payment_result.get('status')}'")
+                        all_passed = False
+                    
+                    # Verify remaining balance is 0
+                    if payment_result.get('remaining_balance', -1) == 0.0:
+                        print("   ✅ Remaining balance correctly set to 0")
+                    else:
+                        print(f"   ❌ Remaining balance incorrect: expected 0.0, got {payment_result.get('remaining_balance')}")
+                        all_passed = False
+                        
+                else:
+                    print(f"❌ Failed to record full payment: HTTP {response.status_code}")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to get invoice for full payment test: HTTP {response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error testing full payment: {e}")
+            all_passed = False
+    
+    # Step 5: Test Overpayment
+    print("  💰 Step 5: Testing Overpayment Handling...")
+    try:
+        # Create a new invoice for overpayment test
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        
+        if clients_response.status_code == 200 and products_response.status_code == 200:
+            clients = clients_response.json()
+            products = products_response.json()
+            
+            if clients and products:
+                # Create new invoice
+                invoice_data = {
+                    "client_id": clients[0]["id"],
+                    "items": [
+                        {
+                            "product_id": products[0]["id"],
+                            "product_name": products[0]["name"],
+                            "description": products[0].get("description", ""),
+                            "quantity": 1.0,
+                            "unit_price": 100.00,
+                            "total": 100.00
+                        }
+                    ],
+                    "issue_date": "2024-01-15",
+                    "notes": "Test invoice for overpayment"
+                }
+                
+                response = requests.post(f"{API_BASE}/invoices", json=invoice_data, timeout=10)
+                if response.status_code == 200:
+                    new_invoice = response.json()
+                    new_invoice_id = new_invoice["id"]
+                    total_amount = new_invoice["total_amount"]
+                    
+                    print(f"   Created test invoice: {new_invoice['invoice_number']} (${total_amount:.2f})")
+                    
+                    # Record overpayment (pay more than total)
+                    overpayment_amount = total_amount + 50.00  # Pay $50 more than total
+                    payment_data = {"amount": overpayment_amount}
+                    
+                    response = requests.put(f"{API_BASE}/invoices/{new_invoice_id}/payment", json=payment_data, timeout=10)
+                    if response.status_code == 200:
+                        payment_result = response.json()
+                        print(f"   ✅ Overpayment processed successfully")
+                        
+                        # Verify amount_paid is capped at total_amount
+                        if payment_result.get('amount_paid', 0) == total_amount:
+                            print(f"   ✅ Amount paid correctly capped at total: ${payment_result.get('amount_paid'):.2f}")
+                        else:
+                            print(f"   ❌ Amount paid not capped: expected ${total_amount:.2f}, got ${payment_result.get('amount_paid', 0):.2f}")
+                            all_passed = False
+                        
+                        # Verify status is "paid"
+                        if payment_result.get('status') == 'paid':
+                            print("   ✅ Status correctly set to 'paid'")
+                        else:
+                            print(f"   ❌ Status incorrect: expected 'paid', got '{payment_result.get('status')}'")
+                            all_passed = False
+                        
+                        # Verify remaining balance is 0
+                        if payment_result.get('remaining_balance', -1) == 0.0:
+                            print("   ✅ Remaining balance correctly set to 0")
+                        else:
+                            print(f"   ❌ Remaining balance incorrect: expected 0.0, got {payment_result.get('remaining_balance')}")
+                            all_passed = False
+                            
+                    else:
+                        print(f"   ❌ Failed to process overpayment: HTTP {response.status_code}")
+                        all_passed = False
+                else:
+                    print(f"   ❌ Failed to create test invoice for overpayment: HTTP {response.status_code}")
+                    all_passed = False
+            else:
+                print("   ❌ No clients or products available for overpayment test")
+                all_passed = False
+        else:
+            print("   ❌ Failed to get clients/products for overpayment test")
+            all_passed = False
+    except Exception as e:
+        print(f"❌ Error testing overpayment: {e}")
+        all_passed = False
+    
+    # Step 6: Test Multiple Partial Payments (REPLACEMENT behavior)
+    print("  🔄 Step 6: Testing Multiple Partial Payments (Replacement Behavior)...")
+    try:
+        # Create another new invoice for multiple payments test
+        clients_response = requests.get(f"{API_BASE}/clients", timeout=10)
+        products_response = requests.get(f"{API_BASE}/products", timeout=10)
+        
+        if clients_response.status_code == 200 and products_response.status_code == 200:
+            clients = clients_response.json()
+            products = products_response.json()
+            
+            if clients and products:
+                # Create invoice with $150 total
+                invoice_data = {
+                    "client_id": clients[0]["id"],
+                    "items": [
+                        {
+                            "product_id": products[0]["id"],
+                            "product_name": products[0]["name"],
+                            "description": products[0].get("description", ""),
+                            "quantity": 1.0,
+                            "unit_price": 150.00,
+                            "total": 150.00
+                        }
+                    ],
+                    "issue_date": "2024-01-15",
+                    "notes": "Test invoice for multiple payments"
+                }
+                
+                response = requests.post(f"{API_BASE}/invoices", json=invoice_data, timeout=10)
+                if response.status_code == 200:
+                    multi_invoice = response.json()
+                    multi_invoice_id = multi_invoice["id"]
+                    
+                    print(f"   Created test invoice: {multi_invoice['invoice_number']} ($150.00)")
+                    
+                    # First payment: $50
+                    payment_data = {"amount": 50.00}
+                    response = requests.put(f"{API_BASE}/invoices/{multi_invoice_id}/payment", json=payment_data, timeout=10)
+                    if response.status_code == 200:
+                        result1 = response.json()
+                        print(f"   ✅ First payment ($50): amount_paid=${result1.get('amount_paid'):.2f}, remaining=${result1.get('remaining_balance'):.2f}")
+                        
+                        # Verify first payment
+                        if result1.get('amount_paid') == 50.00 and result1.get('remaining_balance') == 100.00:
+                            print("   ✅ First payment recorded correctly")
+                        else:
+                            print("   ❌ First payment amounts incorrect")
+                            all_passed = False
+                        
+                        # Second payment: $30 (should REPLACE, not add to $50)
+                        payment_data = {"amount": 30.00}
+                        response = requests.put(f"{API_BASE}/invoices/{multi_invoice_id}/payment", json=payment_data, timeout=10)
+                        if response.status_code == 200:
+                            result2 = response.json()
+                            print(f"   ✅ Second payment ($30): amount_paid=${result2.get('amount_paid'):.2f}, remaining=${result2.get('remaining_balance'):.2f}")
+                            
+                            # Verify REPLACEMENT behavior (amount_paid should be $30, NOT $80)
+                            if result2.get('amount_paid') == 30.00:
+                                print("   ✅ REPLACEMENT behavior working: amount_paid=$30 (not $80)")
+                            else:
+                                print(f"   ❌ REPLACEMENT behavior failed: expected $30, got ${result2.get('amount_paid'):.2f}")
+                                all_passed = False
+                            
+                            # Verify remaining balance is $120 (150 - 30)
+                            if result2.get('remaining_balance') == 120.00:
+                                print("   ✅ Remaining balance correct: $120")
+                            else:
+                                print(f"   ❌ Remaining balance incorrect: expected $120, got ${result2.get('remaining_balance'):.2f}")
+                                all_passed = False
+                                
+                        else:
+                            print(f"   ❌ Failed second payment: HTTP {response.status_code}")
+                            all_passed = False
+                    else:
+                        print(f"   ❌ Failed first payment: HTTP {response.status_code}")
+                        all_passed = False
+                else:
+                    print(f"   ❌ Failed to create test invoice for multiple payments: HTTP {response.status_code}")
+                    all_passed = False
+            else:
+                print("   ❌ No clients or products available for multiple payments test")
+                all_passed = False
+        else:
+            print("   ❌ Failed to get clients/products for multiple payments test")
+            all_passed = False
+    except Exception as e:
+        print(f"❌ Error testing multiple payments: {e}")
+        all_passed = False
+    
+    # Step 7: Test Edge Cases
+    print("  ⚠️ Step 7: Testing Edge Cases...")
+    if test_invoice_id:
+        try:
+            # Test payment of $0
+            print("   Testing $0 payment...")
+            payment_data = {"amount": 0.00}
+            response = requests.put(f"{API_BASE}/invoices/{test_invoice_id}/payment", json=payment_data, timeout=10)
+            if response.status_code == 200:
+                result = response.json()
+                # Status should not change to partially_paid for $0 payment
+                if result.get('status') != 'partially_paid':
+                    print("   ✅ $0 payment does not change status to partially_paid")
+                else:
+                    print("   ❌ $0 payment incorrectly changed status to partially_paid")
+                    all_passed = False
+            else:
+                print(f"   ❌ $0 payment failed: HTTP {response.status_code}")
+                all_passed = False
+            
+            # Test negative payment
+            print("   Testing negative payment...")
+            payment_data = {"amount": -10.00}
+            response = requests.put(f"{API_BASE}/invoices/{test_invoice_id}/payment", json=payment_data, timeout=10)
+            if response.status_code == 400 or response.status_code == 422:
+                print("   ✅ Negative payment properly rejected")
+            elif response.status_code == 200:
+                result = response.json()
+                # If accepted, should not create negative amounts
+                if result.get('amount_paid', 0) >= 0:
+                    print("   ✅ Negative payment handled gracefully (non-negative result)")
+                else:
+                    print("   ❌ Negative payment created negative amount_paid")
+                    all_passed = False
+            else:
+                print(f"   ⚠️ Negative payment response: HTTP {response.status_code}")
+                
+        except Exception as e:
+            print(f"❌ Error testing edge cases: {e}")
+            all_passed = False
+    
+    return all_passed
+
 def main():
     """Main test execution"""
     print("🚀 Starting Swift Invoice Backend Testing...")
