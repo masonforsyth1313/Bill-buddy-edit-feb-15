@@ -737,13 +737,14 @@ async def export_products():
     if not products:
         raise HTTPException(status_code=404, detail="No products found to export")
     
-    # Prepare data in the same format as the template
+    # Prepare data in the SAME format as the upload template
     export_data = []
     for product in products:
         export_data.append({
-            "Product Name": product.get('name', ''),
-            "Description": product.get('description', ''),
+            "Part Name": product.get('name', ''),  # Changed from "Product Name"
             "Cost": product.get('price', 0),
+            "Tax Code": product.get('tax_code', 'G'),  # Added Tax Code
+            "Description": product.get('description', ''),
             "Type": product.get('type', 'product'),
             "Unit": product.get('unit', 'each')
         })
