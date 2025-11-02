@@ -435,6 +435,7 @@ const InvoicesPage = () => {
                         <SelectContent>
                           <SelectItem value="draft">Draft</SelectItem>
                           <SelectItem value="sent">Sent</SelectItem>
+                          <SelectItem value="partially_paid">Partially Paid</SelectItem>
                           <SelectItem value="paid">Paid</SelectItem>
                           <SelectItem value="overdue">Overdue</SelectItem>
                           <SelectItem value="cancelled">Cancelled</SelectItem>
