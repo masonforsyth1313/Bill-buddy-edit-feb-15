@@ -14,15 +14,18 @@ const SettingsPage = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [settings, setSettings] = useState({
     business_name: '',
     contact_person: '',
     phone: '',
     address: '',
     email: '',
-    gst_registration: ''
+    gst_registration: '',
+    logo: null
   });
   const [hasTemplate, setHasTemplate] = useState(false);
+  const [logoPreview, setLogoPreview] = useState(null);
 
   useEffect(() => {
     fetchSettings();
