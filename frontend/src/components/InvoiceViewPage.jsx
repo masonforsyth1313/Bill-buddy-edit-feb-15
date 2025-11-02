@@ -549,13 +549,7 @@ const InvoiceViewPage = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      const link = document.createElement('a');
-                      link.href = `${API}/documents/${doc.id}/download`;
-                      link.setAttribute('download', doc.filename);
-                      link.style.display = 'none';
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
+                      window.location.href = `${API}/documents/${doc.id}/download`;
                     }}
                   >
                     <Download className="h-4 w-4 mr-1" />
