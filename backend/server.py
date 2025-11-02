@@ -2294,127 +2294,14 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     template_data = base64.b64decode(template['file_data'])
     doc = Document(io.BytesIO(template_data))
     
-    # Add logo and invoice info in a header table if logo is available
-    if settings.get('logo'):
-        try:
-            from docx.shared import Inches, Pt
-            from docx.enum.text import WD_ALIGN_PARAGRAPH
-            from docx.oxml.ns import qn
-            from docx.oxml import OxmlElement
-            
-            logo_data = base64.b64decode(settings['logo'])
-            logo_stream = io.BytesIO(logo_data)
-            
-            # Create a 2-column table for header (company info left, logo right)
-            header_table = doc.add_table(rows=1, cols=2)
-            header_table.autofit = False
-            header_table.allow_autofit = False
-            
-            # Remove table borders
-            tbl = header_table._element
-            tblPr = tbl.tblPr
-            if tblPr is None:
-                tblPr = OxmlElement('w:tblPr')
-                tbl.insert(0, tblPr)
-            tblBorders = OxmlElement('w:tblBorders')
-            for border_name in ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']:
-                border = OxmlElement(f'w:{border_name}')
-                border.set(qn('w:val'), 'none')
-                border.set(qn('w:sz'), '0')
-                border.set(qn('w:space'), '0')
-                border.set(qn('w:color'), 'auto')
-                tblBorders.append(border)
-            tblPr.append(tblBorders)
-            
-            # Left cell: Company info
-            left_cell = header_table.rows[0].cells[0]
-            left_cell.width = Inches(3.5)
-            company_para = left_cell.paragraphs[0]
-            
-            # Add company name (bold)
-            name_run = company_para.add_run(settings.get('business_name', 'Company Name') + '\n')
-            name_run.bold = True
-            name_run.font.size = Pt(14)
-            
-            # Add contact info
-            if settings.get('phone'):
-                company_para.add_run(settings.get('phone') + '\n')
-            if settings.get('address'):
-                company_para.add_run(settings.get('address') + '\n')
-            if settings.get('email'):
-                company_para.add_run(settings.get('email') + '\n')
-            if settings.get('gst_registration'):
-                gst_run = company_para.add_run(f"GST #: {settings.get('gst_registration')}")
-                gst_run.font.size = Pt(9)
-            
-            # Right cell: Logo and invoice info
-            right_cell = header_table.rows[0].cells[1]
-            right_cell.width = Inches(3)
-            
-            # Logo paragraph (right-aligned)
-            logo_para = right_cell.paragraphs[0]
-            logo_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-            logo_run = logo_para.add_run()
-            logo_run.add_picture(logo_stream, width=Inches(1.5))
-            
-            # Invoice info paragraph (right-aligned)
-            invoice_para = right_cell.add_paragraph()
-            invoice_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-            
-            # Invoice number
-            invoice_run = invoice_para.add_run(f"INVOICE #{invoice['invoice_number']}\n")
-            invoice_run.bold = True
-            invoice_run.font.size = Pt(11)
-            
-            # Date
-            date_run = invoice_para.add_run(f"DATE: {invoice['issue_date']}\n")
-            date_run.font.size = Pt(10)
-            
-            # Due upon receipt
-            due_run = invoice_para.add_run("DUE UPON RECEIPT")
-            due_run.bold = True
-            due_run.font.size = Pt(10)
-            
-            # Move table to the beginning
-            doc._element.body.insert(0, header_table._element)
-            
-            # Add spacing after header
-            spacing_para = doc.add_paragraph()
-            doc._element.body.insert(1, spacing_para._element)
-            
-            # Remove duplicate company info and invoice header from template
-            # More aggressive removal - remove first 10 paragraphs after header to eliminate all duplicates
-            paragraphs_to_remove = []
-            for i, para in enumerate(doc.paragraphs):
-                # Skip the spacing paragraph and header table elements
-                if i < 2:
-                    continue
-                    
-                text = para.text.strip()
-                
-                # Remove first several paragraphs that typically contain company/invoice info
-                # Stop when we hit "INVOICE TO" or customer section
-                if text and i < 15:  # Check first 15 paragraphs
-                    if 'INVOICE TO' in text.upper() or 'CUSTOMER' in text.upper():
-                        break  # Stop removing once we hit customer section
-                    # Remove any paragraph that looks like header info
-                    paragraphs_to_remove.append(para)
-                else:
-                    break  # Stop after finding first meaningful content
-            
-            # Remove the identified paragraphs
-            for para in paragraphs_to_remove:
-                try:
-                    p = para._element
-                    p.getparent().remove(p)
-                except:
-                    pass  # Skip if already removed
-            
-        except Exception as e:
-            print(f"Error adding logo and invoice info: {e}")
-            import traceback
-            traceback.print_exc()
-            # Continue without logo if there's an error
+    # Simple header format - single line with all company info
+    # Format: "Company Name (Phone) Address Email GST #: Number"
+    # Then: "INVOICE Invoice# DATE: Date DUE UPON RECEIPT"
+    # Logo placement at top-right if available (kept blank if no logo)
+    
+    # Note: The template already has this format with placeholders
+    # We just need to ensure proper placeholder replacement happens below
+    # and not interfere with the template structure
     
     # Calculate labour hours and parts
     labour_hours = 0
