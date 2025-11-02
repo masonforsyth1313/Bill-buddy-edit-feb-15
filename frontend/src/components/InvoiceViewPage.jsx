@@ -62,9 +62,30 @@ const InvoiceViewPage = () => {
       });
 
       if (response.ok) {
-        toast.success('Invoice document generated successfully!');
-        // Set the direct download link
-        setLastGeneratedUrl(`${API}/invoices/${id}/download-latest`);
+        // Get the blob from the response
+        const blob = await response.blob();
+        
+        // Create download URL
+        const url = URL.createObjectURL(blob);
+        
+        // Create link and force download
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Invoice_${invoice.invoice_number}.docx`;
+        
+        // Append to body (required for Firefox)
+        document.body.appendChild(link);
+        
+        // Trigger download
+        link.click();
+        
+        // Cleanup
+        setTimeout(() => {
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }, 100);
+        
+        toast.success('Invoice document downloaded successfully!');
         fetchDocuments(); // Refresh document list
       } else {
         const error = await response.json();
