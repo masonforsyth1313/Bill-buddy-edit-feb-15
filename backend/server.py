@@ -2019,34 +2019,69 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     template_data = base64.b64decode(template['file_data'])
     doc = Document(io.BytesIO(template_data))
     
-    # Replace placeholders in paragraphs
+    # Function to replace text in a run while preserving formatting
+    def replace_text_in_runs(paragraph, replacements):
+        """Replace text in paragraph runs while preserving formatting"""
+        full_text = ''.join(run.text for run in paragraph.runs)
+        
+        # Check if any replacement is needed
+        for old_text, new_text in replacements.items():
+            if old_text in full_text:
+                # Replace in full text
+                full_text = full_text.replace(old_text, new_text)
+        
+        # Clear existing runs and add new text
+        if paragraph.runs:
+            # Keep formatting from first run
+            first_run = paragraph.runs[0]
+            for run in paragraph.runs[1:]:
+                run.text = ''
+            first_run.text = full_text
+    
+    # Create replacement dictionary
+    replacements = {
+        # Company/sender info
+        "(Company Name)": settings.get('business_name', '') or settings.get('contact_person', '') or "",
+        "(company phone number)": settings.get('phone', ''),
+        "(mailing address)": settings.get('address', ''),
+        "(E-mail address)": settings.get('email', ''),
+        
+        # Invoice info
+        "(#)": invoice['invoice_number'],
+        "(date sent)": invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'),
+        
+        # Customer info
+        "(Customer Name)": invoice['client_name'],
+        "(Billing information)": invoice.get('client_address', '') or '',
+        "(Tax information)": settings.get('gst_registration', ''),
+        "(Note from invoice applied to here)": invoice.get('notes', ''),
+        
+        # Financial values
+        "($ subtotal)": f"${invoice['subtotal']:.2f}",
+        "(GST if applied)": f"${invoice['tax_breakdown']['gst_amount']:.2f}",
+        "(PST if applied)": f"${invoice['tax_breakdown']['pst_amount']:.2f}",
+        "($ total owing)": f"${invoice['total_amount']:.2f}",
+    }
+    
+    # Replace in all paragraphs
     for paragraph in doc.paragraphs:
-        text = paragraph.text
-        
-        # Replace company/sender info
-        text = text.replace("(Company Name)", settings.get('business_name', '') or settings.get('contact_person', '') or "")
-        text = text.replace("(company phone number)", settings.get('phone', ''))
-        text = text.replace("(mailing address)", settings.get('address', ''))
-        text = text.replace("(E-mail address)", settings.get('email', ''))
-        
-        # Replace invoice info
-        text = text.replace("(#)", invoice['invoice_number'])
-        text = text.replace("(date sent)", invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'))
-        
-        # Replace customer info
-        text = text.replace("(Customer Name)", invoice['client_name'])
-        text = text.replace("(Billing information)", invoice.get('client_address', '') or '')
-        text = text.replace("(Tax information)", settings.get('gst_registration', ''))
-        text = text.replace("(Note from invoice applied to here)", invoice.get('notes', ''))
-        
-        # Replace financial values
-        text = text.replace("($ subtotal)", f"${invoice['subtotal']:.2f}")
-        text = text.replace("(GST if applied)", f"${invoice['tax_breakdown']['gst_amount']:.2f}")
-        text = text.replace("(PST if applied)", f"${invoice['tax_breakdown']['pst_amount']:.2f}")
-        text = text.replace("($ total owing)", f"${invoice['total_amount']:.2f}")
-        
-        # Update paragraph text
-        paragraph.text = text
+        replace_text_in_runs(paragraph, replacements)
+    
+    # Replace in all tables
+    for table in doc.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                for paragraph in cell.paragraphs:
+                    replace_text_in_runs(paragraph, replacements)
+    
+    # Replace in headers and footers
+    for section in doc.sections:
+        # Header
+        for paragraph in section.header.paragraphs:
+            replace_text_in_runs(paragraph, replacements)
+        # Footer
+        for paragraph in section.footer.paragraphs:
+            replace_text_in_runs(paragraph, replacements)
     
     # Save generated document
     output = io.BytesIO()
