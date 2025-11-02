@@ -343,13 +343,20 @@ const SettingsPage = () => {
               Your template should include these placeholders (they will be automatically replaced):
             </p>
             <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
+              <li><code>(Company Name)</code> - Your business name</li>
+              <li><code>(company phone number)</code> - Your phone number</li>
+              <li><code>(mailing address)</code> - Your business address</li>
+              <li><code>(E-mail address)</code> - Your email address</li>
               <li><code>(#)</code> - Invoice number</li>
-              <li><code>(Date Sent)</code> - Invoice date</li>
-              <li><code>(Customer Name / Business)</code> - Client information</li>
-              <li><code>(Subtotal)</code> - Subtotal amount</li>
-              <li><code>(GST If applied)</code> - GST amount</li>
-              <li><code>(PST if Applied)</code> - PST amount</li>
-              <li><code>(Total owing on invoice)</code> - Total amount</li>
+              <li><code>(date sent)</code> - Invoice date</li>
+              <li><code>(Customer Name)</code> - Client name</li>
+              <li><code>(Billing information)</code> - Client address</li>
+              <li><code>(Tax information)</code> - Your GST registration number</li>
+              <li><code>(Note from invoice applied to here)</code> - Invoice notes</li>
+              <li><code>($ subtotal)</code> - Subtotal amount</li>
+              <li><code>(GST if applied)</code> - GST amount</li>
+              <li><code>(PST if applied)</code> - PST amount</li>
+              <li><code>($ total owing)</code> - Total amount due</li>
             </ul>
           </div>
         </CardContent>
