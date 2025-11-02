@@ -2278,6 +2278,26 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     template_data = base64.b64decode(template['file_data'])
     doc = Document(io.BytesIO(template_data))
     
+    # Add logo at top-right if available
+    if settings.get('logo'):
+        try:
+            from docx.shared import Inches
+            from docx.enum.text import WD_ALIGN_PARAGRAPH
+            
+            logo_data = base64.b64decode(settings['logo'])
+            logo_stream = io.BytesIO(logo_data)
+            
+            # Insert logo at the very beginning, right-aligned
+            logo_para = doc.paragraphs[0].insert_paragraph_before()
+            logo_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            logo_run = logo_para.add_run()
+            logo_run.add_picture(logo_stream, width=Inches(1.5))
+            
+        except Exception as e:
+            print(f"Error adding logo: {e}")
+            import traceback
+            traceback.print_exc()
+    
     # Simple header format - single line with all company info
     # Format: "Company Name (Phone) Address Email GST #: Number"
     # Then: "INVOICE Invoice# DATE: Date DUE UPON RECEIPT"
