@@ -360,6 +360,55 @@ async def get_clients():
     clients = await db.clients.find().sort([("first_name", 1), ("last_name", 1)]).to_list(1000)
     return [Client(**client) for client in clients]
 
+# Export existing data (must be before {id} routes)
+@api_router.get("/clients/export")
+async def export_clients():
+    """Export all clients to Excel format"""
+    from io import BytesIO
+    import pandas as pd
+    from fastapi.responses import StreamingResponse
+    
+    # Get all clients
+    clients = await db.clients.find({}).to_list(None)
+    
+    if not clients:
+        raise HTTPException(status_code=404, detail="No clients found to export")
+    
+    # Prepare data in the same format as the template
+    export_data = []
+    for client in clients:
+        # Combine first and last name for Name column
+        full_name = f"{client.get('first_name', '')} {client.get('last_name', '')}".strip()
+        
+        export_data.append({
+            "Name": full_name,
+            "Company name": client.get('business_name', ''),
+            "Street Address": client.get('address', ''),
+            "City": client.get('city', ''),
+            "Province": client.get('province', ''),
+            "Country": client.get('country', ''),
+            "Zip": client.get('postal_code', ''),
+            "Phone": client.get('phone', ''),
+            "Email": client.get('email', '')
+        })
+    
+    df = pd.DataFrame(export_data)
+    
+    # Create BytesIO object
+    excel_buffer = BytesIO()
+    
+    # Write to Excel
+    with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+        df.to_excel(writer, sheet_name='Clients', index=False)
+    
+    excel_buffer.seek(0)
+    
+    return StreamingResponse(
+        BytesIO(excel_buffer.read()),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=clients_export.xlsx"}
+    )
+
 @api_router.get("/clients/{client_id}", response_model=Client)
 async def get_client(client_id: str):
     client = await db.clients.find_one({"id": client_id})
