@@ -317,25 +317,8 @@ const InvoiceViewPage = () => {
             disabled={generating}
           >
             <FileText className="h-4 w-4 mr-2" />
-            {generating ? 'Generating...' : 'Generate Document'}
+            {generating ? 'Generating...' : 'Generate & Download Invoice'}
           </Button>
-          
-          {lastGeneratedUrl && (
-            <div className="flex items-center space-x-2">
-              <Button
-                onClick={() => {
-                  window.location.href = lastGeneratedUrl;
-                }}
-                className="bg-green-600 hover:bg-green-700 text-white font-medium"
-              >
-                <Download className="h-4 w-4 mr-2" />
-                Download Invoice Document
-              </Button>
-              <span className="text-sm text-gray-600">
-                (Click to download)
-              </span>
-            </div>
-          )}
           
           <Button variant="outline" asChild>
             <Link to={`/invoices/${invoice.id}/edit`}>
