@@ -1548,6 +1548,55 @@ async def mark_invoice_paid(invoice_id: str):
         raise HTTPException(status_code=404, detail="Invoice not found")
     return {"message": "Invoice marked as paid successfully"}
 
+@api_router.put("/invoices/{invoice_id}/payment")
+async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
+    """Record a payment for an invoice (partial or full)"""
+    # Get the invoice
+    invoice = await db.invoices.find_one({"id": invoice_id})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    # Calculate new amount_paid
+    new_amount_paid = payment.amount
+    total_amount = invoice['total_amount']
+    remaining_balance = total_amount - new_amount_paid
+    
+    # Determine new status based on payment
+    if new_amount_paid >= total_amount:
+        new_status = PaymentStatus.PAID
+        remaining_balance = 0.0
+        new_amount_paid = total_amount  # Cap at total
+    elif new_amount_paid > 0:
+        new_status = PaymentStatus.PARTIALLY_PAID
+    else:
+        # If amount is 0 or negative, keep existing status or set to sent
+        new_status = invoice.get('status', PaymentStatus.SENT)
+        if new_status == PaymentStatus.PAID or new_status == PaymentStatus.PARTIALLY_PAID:
+            new_status = PaymentStatus.SENT
+    
+    # Update the invoice
+    result = await db.invoices.update_one(
+        {"id": invoice_id},
+        {
+            "$set": {
+                "amount_paid": new_amount_paid,
+                "remaining_balance": remaining_balance,
+                "status": new_status,
+                "updated_at": datetime.utcnow()
+            }
+        }
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=500, detail="Failed to update invoice")
+    
+    return {
+        "message": "Payment recorded successfully",
+        "amount_paid": new_amount_paid,
+        "remaining_balance": remaining_balance,
+        "status": new_status
+    }
+
 # Moved to correct position above
 
 @api_router.delete("/invoices/{invoice_id}")
