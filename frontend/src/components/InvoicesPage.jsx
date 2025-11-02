@@ -32,6 +32,45 @@ const InvoicesPage = () => {
     window.location.href = `${API}/templates/income`;
   };
 
+  const handleDownloadIncome = () => {
+    // Build URL with filters
+    let url = `${API}/invoices/export-income?`;
+    const params = new URLSearchParams();
+    
+    // Add date filters if set
+    if (startDate) {
+      params.append('start_date', startDate);
+    }
+    if (endDate) {
+      params.append('end_date', endDate);
+    }
+    
+    // Add status filter if not 'all'
+    if (statusFilter && statusFilter !== 'all') {
+      params.append('status', statusFilter);
+    } else {
+      // Default to paid for income report
+      params.append('status', 'paid');
+    }
+    
+    url += params.toString();
+    
+    // Trigger download
+    window.location.href = url;
+    
+    // Show success message
+    setTimeout(() => {
+      const dateInfo = startDate && endDate 
+        ? ` from ${startDate} to ${endDate}`
+        : startDate 
+          ? ` from ${startDate}`
+          : endDate 
+            ? ` until ${endDate}`
+            : '';
+      toast.success(`Income report${dateInfo} downloading - check Downloads folder`);
+    }, 500);
+  };
+
   const fetchInvoices = async () => {
     try {
       // Build query parameters
