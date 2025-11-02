@@ -1942,48 +1942,91 @@ async def download_current_template(user_id: str = "default"):
 
 @api_router.api_route("/templates/default", methods=["GET", "HEAD"])
 async def download_default_template():
-    """Download blank default template"""
-    # Create a default template document
+    """Download blank default template with placeholders"""
+    # Create a default template document with PLACEHOLDERS
     doc = Document()
     
-    # Add header content
+    # Add header content with placeholders
     header = doc.add_paragraph()
-    header.add_run("Mason Forsyth").bold = True
-    header.add_run(" (306)774-6406\n")
-    header.add_run("Box 712 Herbert SK, S0H 2A0\n")
-    header.add_run("mason_forsyth@yahoo.com")
+    header.add_run("(Company Name)").bold = True
+    header.add_run("\n")
+    header.add_run("(company phone number)")
+    header.add_run("\n")
+    header.add_run("(mailing address)")
+    header.add_run("\n")
+    header.add_run("(E-mail address)")
     
-    # Add invoice header
+    doc.add_paragraph()
+    gst_para = doc.add_paragraph()
+    gst_para.add_run("GST Registration No.: (Tax information)")
+    
+    # Add invoice header with placeholders
+    doc.add_paragraph()
     invoice_header = doc.add_paragraph()
-    invoice_header.add_run("INVOICE (#)\n").bold = True
-    invoice_header.add_run("DATE: (Date Sent)\n")
+    invoice_header.add_run("INVOICE (#)").bold = True
+    invoice_header.add_run("\n")
+    invoice_header.add_run("DATE: (date sent)")
+    invoice_header.add_run("\n")
     invoice_header.add_run("DUE UPON RECEIPT").bold = True
     
-    # Add customer info
+    # Add customer info with placeholders
     doc.add_paragraph()
     customer = doc.add_paragraph()
-    customer.add_run("INVOICE TO\n").bold = True
-    customer.add_run("(Customer Name / Business)\n")
-    customer.add_run("GST Registration No.: (GST Number)\n")
-    customer.add_run("(optional message for what type of job was done)")
+    customer.add_run("INVOICE TO").bold = True
+    customer.add_run("\n")
+    customer.add_run("(Customer Name)")
+    customer.add_run("\n")
+    customer.add_run("(Billing information)")
+    customer.add_run("\n\n")
+    customer.add_run("(Note from invoice applied to here)")
     
-    # Add line items table header
+    # Add line items table
     doc.add_paragraph()
-    table_header = doc.add_paragraph()
-    table_header.add_run("ACTIVITY").bold = True
-    table_header.add_run("\tQTY\tTAX\tAMOUNT")
+    table = doc.add_table(rows=4, cols=4)
+    table.style = 'Light Grid Accent 1'
     
-    # Add summary section
+    # Header row
+    hdr_cells = table.rows[0].cells
+    hdr_cells[0].text = 'ACTIVITY'
+    hdr_cells[1].text = 'QTY'
+    hdr_cells[2].text = 'TAX'
+    hdr_cells[3].text = 'AMOUNT'
+    
+    # Labour row
+    labour_cells = table.rows[1].cells
+    labour_cells[0].text = 'Labour (total labour hours)'
+    labour_cells[1].text = ''
+    labour_cells[2].text = 'GST+PST'
+    labour_cells[3].text = '($ total)'
+    
+    # Material row
+    material_cells = table.rows[2].cells
+    material_cells[0].text = 'Material'
+    material_cells[1].text = ''
+    material_cells[2].text = 'GST+PST'
+    material_cells[3].text = '(remaining total $)'
+    
+    # Add financial summary table
     doc.add_paragraph()
-    doc.add_paragraph("Labour (Hours of Journeyman)")
-    doc.add_paragraph("GST + PST (Total Dollar amount)")
-    doc.add_paragraph("Material GST+PST (All other amount from the invoice)")
-    doc.add_paragraph()
-    doc.add_paragraph("SUBTOTAL (Subtotal)")
-    doc.add_paragraph("GST @ 5% (GST If applied)")
-    doc.add_paragraph("PST @ 6% (PST if Applied)")
-    doc.add_paragraph("Payment (Credit or prepayment if applied)")
-    doc.add_paragraph("Total Due (Total owing on invoice)").bold = True
+    summary_table = doc.add_table(rows=4, cols=2)
+    
+    summary_table.rows[0].cells[0].text = 'SUBTOTAL'
+    summary_table.rows[0].cells[1].text = '($ subtotal)'
+    
+    summary_table.rows[1].cells[0].text = 'GST @ 5%'
+    summary_table.rows[1].cells[1].text = '(GST if applied)'
+    
+    summary_table.rows[2].cells[0].text = 'PST @ 6%'
+    summary_table.rows[2].cells[1].text = '(PST if applied)'
+    
+    summary_table.rows[3].cells[0].text = 'TOTAL DUE'
+    summary_table.rows[3].cells[1].text = '($ total owing)'
+    
+    # Make total row bold
+    for cell in summary_table.rows[3].cells:
+        for paragraph in cell.paragraphs:
+            for run in paragraph.runs:
+                run.bold = True
     
     # Save to bytes
     file_stream = io.BytesIO()
