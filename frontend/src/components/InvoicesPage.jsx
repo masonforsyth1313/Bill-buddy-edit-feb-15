@@ -92,9 +92,20 @@ const InvoicesPage = () => {
   };
 
   const handleDelete = async (invoiceId) => {
-    if (!window.confirm('Are you sure you want to delete this invoice?')) {
-      return;
-    }
+    const invoiceToDelete = invoices.find(inv => inv.id === invoiceId);
+    const invoiceNumber = invoiceToDelete?.invoice_number || 'Unknown';
+    
+    // Show custom confirmation modal
+    setDeleteConfirmation({ id: invoiceId, number: invoiceNumber });
+  };
+  
+  const confirmDelete = async () => {
+    if (!deleteConfirmation) return;
+    
+    const { id: invoiceId, number: invoiceNumber } = deleteConfirmation;
+    setDeleteConfirmation(null); // Close modal
+    setDeletingId(invoiceId);
+    toast.info(`Deleting ${invoiceNumber}...`);
 
     try {
       const response = await fetch(`${API}/invoices/${invoiceId}`, {
@@ -102,7 +113,7 @@ const InvoicesPage = () => {
       });
 
       if (response.ok) {
-        toast.success('Invoice deleted successfully');
+        toast.success(`✅ ${invoiceNumber} deleted successfully`);
         fetchInvoices();
       } else {
         toast.error('Failed to delete invoice');
@@ -110,7 +121,14 @@ const InvoicesPage = () => {
     } catch (error) {
       console.error('Error deleting invoice:', error);
       toast.error('Error deleting invoice');
+    } finally {
+      setDeletingId(null);
     }
+  };
+  
+  const cancelDelete = () => {
+    setDeleteConfirmation(null);
+    toast.info('Delete cancelled');
   };
 
   const getStatusBadge = (status) => {
