@@ -105,9 +105,20 @@ const EstimatesPage = () => {
   };
 
   const deleteEstimate = async (estimateId) => {
-    if (!confirm('Are you sure you want to delete this estimate?')) {
-      return;
-    }
+    const estimateToDelete = estimates.find(est => est.id === estimateId);
+    const estimateNumber = estimateToDelete?.estimate_number || 'Unknown';
+    
+    // Show custom confirmation modal
+    setDeleteConfirmation({ id: estimateId, number: estimateNumber });
+  };
+  
+  const confirmDelete = async () => {
+    if (!deleteConfirmation) return;
+    
+    const { id: estimateId, number: estimateNumber } = deleteConfirmation;
+    setDeleteConfirmation(null); // Close modal
+    setDeletingId(estimateId);
+    toast.info(`Deleting ${estimateNumber}...`);
 
     try {
       const response = await fetch(`${API}/estimates/${estimateId}`, {
@@ -115,7 +126,7 @@ const EstimatesPage = () => {
       });
 
       if (response.ok) {
-        toast.success('Estimate deleted successfully');
+        toast.success(`✅ ${estimateNumber} deleted successfully`);
         fetchEstimates();
       } else {
         toast.error('Failed to delete estimate');
@@ -123,7 +134,14 @@ const EstimatesPage = () => {
     } catch (error) {
       console.error('Error deleting estimate:', error);
       toast.error('Error deleting estimate');
+    } finally {
+      setDeletingId(null);
     }
+  };
+  
+  const cancelDelete = () => {
+    setDeleteConfirmation(null);
+    toast.info('Delete cancelled');
   };
 
   const formatCurrency = (amount) => {
