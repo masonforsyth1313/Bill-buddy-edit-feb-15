@@ -2176,41 +2176,25 @@ async def download_current_template(user_id: str = "default"):
 async def download_default_template():
     """Download blank default template with placeholders"""
     # Create a default template document with PLACEHOLDERS
+    # Format: Single line with all company info, then invoice details on next line
     doc = Document()
     
-    # Add header content with placeholders
+    # Line 1: Company info all in one line
+    # Format: "CompanyName (Phone) Address Email GST #: Number"
     header = doc.add_paragraph()
-    header.add_run("(Company Name)").bold = True
-    header.add_run("\n")
-    header.add_run("(company phone number)")
-    header.add_run("\n")
-    header.add_run("(mailing address)")
-    header.add_run("\n")
-    header.add_run("(E-mail address)")
+    header.add_run("(Company Name) (company phone number) (mailing address) (E-mail address) GST #: (Tax information)")
     
-    doc.add_paragraph()
-    gst_para = doc.add_paragraph()
-    gst_para.add_run("GST Registration No.: (Tax information)")
-    
-    # Add invoice header with placeholders
-    doc.add_paragraph()
+    # Line 2: Invoice details
+    # Format: "INVOICE Invoice# DATE: Date DUE UPON RECEIPT"
     invoice_header = doc.add_paragraph()
-    invoice_header.add_run("INVOICE (#)").bold = True
-    invoice_header.add_run("\n")
-    invoice_header.add_run("DATE: (date sent)")
-    invoice_header.add_run("\n")
-    invoice_header.add_run("DUE UPON RECEIPT").bold = True
+    invoice_header.add_run("INVOICE (#) DATE: (date sent) DUE UPON RECEIPT")
     
-    # Add customer info with placeholders
-    doc.add_paragraph()
+    # Line 3: Customer info
     customer = doc.add_paragraph()
-    customer.add_run("INVOICE TO").bold = True
-    customer.add_run("\n")
-    customer.add_run("(Customer Name)")
-    customer.add_run("\n")
-    customer.add_run("(Billing information)")
-    customer.add_run("\n\n")
-    customer.add_run("(Note from invoice applied to here)")
+    customer.add_run("INVOICE TO (Customer Name)")
+    
+    # Add spacing before line items
+    doc.add_paragraph()
     
     # Add line items table
     doc.add_paragraph()
