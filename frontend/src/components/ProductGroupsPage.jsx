@@ -301,10 +301,6 @@ const ProductGroupsPage = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold">Group Items ({formData.items.length})</h3>
-                  <Button type="button" onClick={addItemToGroup} data-testid="add-item-to-group">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Item
-                  </Button>
                 </div>
 
                 {formData.items.length === 0 ? (
@@ -318,80 +314,87 @@ const ProductGroupsPage = () => {
                     </Button>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    {formData.items.map((item, index) => (
-                      <div key={index} className="border rounded-lg p-4 bg-gray-50">
-                        <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-                          <div className="md:col-span-2">
-                            <Label>Product/Service *</Label>
-                            <ProductAutocomplete
-                              products={products}
-                              value={item.product_id}
-                              onSelect={(productId) => {
-                                const selectedProduct = products.find(p => p.id === productId);
-                                if (selectedProduct) {
-                                  const newItems = [...formData.items];
-                                  newItems[index] = {
-                                    ...newItems[index],
-                                    product_id: productId,
-                                    product_name: selectedProduct.name,
-                                    unit_price: selectedProduct.price,
-                                    total_price: newItems[index].quantity * selectedProduct.price
-                                  };
-                                  setFormData({ ...formData, items: newItems });
-                                }
-                              }}
-                              placeholder="Search products..."
-                            />
-                          </div>
-                          
-                          <div>
-                            <Label>Quantity</Label>
-                            <Input
-                              type="number"
-                              min="0.01"
-                              step="0.01"
-                              value={item.quantity}
-                              onChange={(e) => updateGroupItem(index, 'quantity', e.target.value)}
-                              data-testid={`quantity-${index}`}
-                            />
-                          </div>
-                          
-                          <div>
-                            <Label>Unit Price</Label>
-                            <Input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              value={item.unit_price}
-                              onChange={(e) => updateGroupItem(index, 'unit_price', e.target.value)}
-                              data-testid={`unit-price-${index}`}
-                            />
-                          </div>
-                          
-                          <div>
-                            <Label>Total</Label>
-                            <div className="font-medium text-green-600 py-2">
-                              {formatCurrency(item.total_price)}
+                  <>
+                    <div className="space-y-3">
+                      {formData.items.map((item, index) => (
+                        <div key={index} className="border rounded-lg p-4 bg-gray-50">
+                          <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
+                            <div className="md:col-span-2">
+                              <Label>Product/Service *</Label>
+                              <ProductAutocomplete
+                                products={products}
+                                value={item.product_id}
+                                onSelect={(productId) => {
+                                  const selectedProduct = products.find(p => p.id === productId);
+                                  if (selectedProduct) {
+                                    const newItems = [...formData.items];
+                                    newItems[index] = {
+                                      ...newItems[index],
+                                      product_id: productId,
+                                      product_name: selectedProduct.name,
+                                      unit_price: selectedProduct.price,
+                                      total_price: newItems[index].quantity * selectedProduct.price
+                                    };
+                                    setFormData({ ...formData, items: newItems });
+                                  }
+                                }}
+                                placeholder="Search products..."
+                              />
+                            </div>
+                            
+                            <div>
+                              <Label>Quantity</Label>
+                              <Input
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                value={item.quantity}
+                                onChange={(e) => updateGroupItem(index, 'quantity', e.target.value)}
+                                data-testid={`quantity-${index}`}
+                              />
+                            </div>
+                            
+                            <div>
+                              <Label>Unit Price</Label>
+                              <Input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={item.unit_price}
+                                onChange={(e) => updateGroupItem(index, 'unit_price', e.target.value)}
+                                data-testid={`unit-price-${index}`}
+                              />
+                            </div>
+                            
+                            <div>
+                              <Label>Total</Label>
+                              <div className="font-medium text-green-600 py-2">
+                                {formatCurrency(item.total_price)}
+                              </div>
+                            </div>
+                            
+                            <div>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => removeItemFromGroup(index)}
+                                data-testid={`remove-item-${index}`}
+                                className="text-red-600 hover:text-red-700"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
                             </div>
                           </div>
-                          
-                          <div>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => removeItemFromGroup(index)}
-                              data-testid={`remove-item-${index}`}
-                              className="text-red-600 hover:text-red-700"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                    
+                    <Button type="button" onClick={addItemToGroup} className="w-full" data-testid="add-item-to-group">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Item
+                    </Button>
+                  </>
                 )}
               </div>
 
