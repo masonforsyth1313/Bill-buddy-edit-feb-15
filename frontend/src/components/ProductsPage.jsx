@@ -139,6 +139,8 @@ const ProductsPage = () => {
       return;
     }
 
+    setDeletingId(productId);
+    
     try {
       console.log(`Sending DELETE request to: ${API}/products/${productId}`);
       const response = await fetch(`${API}/products/${productId}`, {
@@ -161,6 +163,8 @@ const ProductsPage = () => {
     } catch (error) {
       console.error('Error deleting product:', error);
       toast.error('Error deleting product: ' + error.message);
+    } finally {
+      setDeletingId(null);
     }
   };
 
