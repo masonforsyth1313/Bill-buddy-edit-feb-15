@@ -43,8 +43,14 @@ const SettingsPage = () => {
           phone: data.phone || '',
           address: data.address || '',
           email: data.email || '',
-          gst_registration: data.gst_registration || ''
+          gst_registration: data.gst_registration || '',
+          logo: data.logo || null
         });
+        
+        // Set logo preview if available
+        if (data.logo) {
+          setLogoPreview(`data:image/png;base64,${data.logo}`);
+        }
       }
     } catch (error) {
       console.error('Error fetching settings:', error);
