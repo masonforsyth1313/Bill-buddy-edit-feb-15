@@ -457,6 +457,16 @@ const InvoicesPage = () => {
                         <Button
                           size="sm"
                           variant="outline"
+                          onClick={() => openPaymentDialog(invoice)}
+                          data-testid={`payment-invoice-${invoice.id}`}
+                          className="text-green-600 hover:text-green-700"
+                          title="Record Payment"
+                        >
+                          <CreditCard className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
                           onClick={() => handleDelete(invoice.id)}
                           data-testid={`delete-invoice-${invoice.id}`}
                           className="text-red-600 hover:text-red-700"
