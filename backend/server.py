@@ -483,12 +483,17 @@ async def upload_clients_excel(file: UploadFile = File(...)):
                 validation_errors.extend(row_errors)
                 continue
             
-            # Check if client already exists (only if email provided)
+            # Check if client already exists (by email or name) - UPDATE instead of skip
+            existing_client = None
             if email:
                 existing_client = await db.clients.find_one({"email": email})
-                if existing_client:
-                    validation_errors.append(f"Row {row_num}: Client with email '{email}' already exists")
-                    continue
+            
+            # If no email match, try matching by name
+            if not existing_client:
+                existing_client = await db.clients.find_one({
+                    "first_name": name.split()[0] if name.split() else "",
+                    "last_name": " ".join(name.split()[1:]) if len(name.split()) > 1 else ""
+                })
             
             # Parse name into first and last name
             name_parts = name.split()
@@ -543,12 +548,22 @@ async def upload_clients_excel(file: UploadFile = File(...)):
                     client_data["postal_code"] = zip_code
             
             try:
-                # Create client
-                client_obj = Client(**client_data)
-                await db.clients.insert_one(client_obj.dict())
-                created_clients.append(client_obj)
+                if existing_client:
+                    # UPDATE existing client
+                    client_data["id"] = existing_client["id"]  # Keep existing ID
+                    client_obj = Client(**client_data)
+                    await db.clients.update_one(
+                        {"id": existing_client["id"]},
+                        {"$set": client_obj.dict()}
+                    )
+                    created_clients.append(client_obj)
+                else:
+                    # CREATE new client
+                    client_obj = Client(**client_data)
+                    await db.clients.insert_one(client_obj.dict())
+                    created_clients.append(client_obj)
             except Exception as e:
-                validation_errors.append(f"Row {row_num}: Error creating client - {str(e)}")
+                validation_errors.append(f"Row {row_num}: Error saving client - {str(e)}")
         
         # Return results with validation feedback
         if validation_errors and not created_clients:
