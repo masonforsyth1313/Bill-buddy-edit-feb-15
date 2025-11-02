@@ -303,13 +303,7 @@ const InvoiceViewPage = () => {
             <div className="flex items-center space-x-2">
               <Button
                 onClick={() => {
-                  const link = document.createElement('a');
-                  link.href = lastGeneratedUrl;
-                  link.setAttribute('download', `Invoice_${invoice.invoice_number}.docx`);
-                  link.style.display = 'none';
-                  document.body.appendChild(link);
-                  link.click();
-                  document.body.removeChild(link);
+                  window.location.href = lastGeneratedUrl;
                 }}
                 className="bg-green-600 hover:bg-green-700 text-white font-medium"
               >
