@@ -2193,33 +2193,69 @@ async def generate_bulk_invoices(invoice_ids: List[str], user_id: str = "default
             template_data = base64.b64decode(template['file_data'])
             doc = Document(io.BytesIO(template_data))
             
-            # Replace placeholders (same as above)
+            # Calculate labour and parts
+            labour_hours = 0
+            labour_total = 0
+            parts_total = 0
+            
+            for item in invoice['items']:
+                item_name_lower = item['product_name'].lower()
+                if any(word in item_name_lower for word in ['journeyman', 'labour', 'labor', 'hour']):
+                    labour_hours += item['quantity']
+                    labour_total += item['total']
+                else:
+                    parts_total += item['total']
+            
+            # Create replacement dictionary
+            replacements = {
+                "(Company Name)": settings.get('business_name', '') if settings else "",
+                "(company phone number)": settings.get('phone', '') if settings else "",
+                "(mailing address)": settings.get('address', '') if settings else "",
+                "(E-mail address)": settings.get('email', '') if settings else "",
+                "(#)": invoice['invoice_number'],
+                "(date sent)": invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'),
+                "(Customer Name)": invoice['client_name'],
+                "(Billing information)": invoice.get('client_address', '') or '',
+                "(Tax information)": settings.get('gst_registration', '') if settings else '',
+                "(Note from invoice applied to here)": invoice.get('notes', ''),
+                "(total labour hours)": f"{labour_hours:.1f}",
+                "($ total)": f"${labour_total:.2f}",
+                "(remaining total $)": f"${parts_total:.2f}",
+                "($ subtotal)": f"${invoice['subtotal']:.2f}",
+                "(GST if applied)": f"${invoice['tax_breakdown']['gst_amount']:.2f}",
+                "(PST if applied)": f"${invoice['tax_breakdown']['pst_amount']:.2f}",
+                "($ total owing)": f"${invoice['total_amount']:.2f}",
+            }
+            
+            # Function to replace text preserving formatting
+            def replace_text_in_runs(paragraph, replacements):
+                full_text = ''.join(run.text for run in paragraph.runs)
+                for old_text, new_text in replacements.items():
+                    if old_text in full_text:
+                        full_text = full_text.replace(old_text, new_text)
+                if paragraph.runs:
+                    first_run = paragraph.runs[0]
+                    for run in paragraph.runs[1:]:
+                        run.text = ''
+                    first_run.text = full_text
+            
+            # Replace in paragraphs
             for paragraph in doc.paragraphs:
-                text = paragraph.text
-                
-                # Replace company/sender info
-                text = text.replace("(Company Name)", settings.get('business_name', '') if settings else "")
-                text = text.replace("(company phone number)", settings.get('phone', '') if settings else "")
-                text = text.replace("(mailing address)", settings.get('address', '') if settings else "")
-                text = text.replace("(E-mail address)", settings.get('email', '') if settings else "")
-                
-                # Replace invoice info
-                text = text.replace("(#)", invoice['invoice_number'])
-                text = text.replace("(date sent)", invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'))
-                
-                # Replace customer info
-                text = text.replace("(Customer Name)", invoice['client_name'])
-                text = text.replace("(Billing information)", invoice.get('client_address', '') or '')
-                text = text.replace("(Tax information)", settings.get('gst_registration', '') if settings else '')
-                text = text.replace("(Note from invoice applied to here)", invoice.get('notes', ''))
-                
-                # Replace financial values
-                text = text.replace("($ subtotal)", f"${invoice['subtotal']:.2f}")
-                text = text.replace("(GST if applied)", f"${invoice['tax_breakdown']['gst_amount']:.2f}")
-                text = text.replace("(PST if applied)", f"${invoice['tax_breakdown']['pst_amount']:.2f}")
-                text = text.replace("($ total owing)", f"${invoice['total_amount']:.2f}")
-                
-                paragraph.text = text
+                replace_text_in_runs(paragraph, replacements)
+            
+            # Replace in tables
+            for table in doc.tables:
+                for row in table.rows:
+                    for cell in row.cells:
+                        for paragraph in cell.paragraphs:
+                            replace_text_in_runs(paragraph, replacements)
+            
+            # Replace in headers/footers
+            for section in doc.sections:
+                for paragraph in section.header.paragraphs:
+                    replace_text_in_runs(paragraph, replacements)
+                for paragraph in section.footer.paragraphs:
+                    replace_text_in_runs(paragraph, replacements)
             
             output = io.BytesIO()
             doc.save(output)
