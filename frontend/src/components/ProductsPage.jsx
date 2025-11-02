@@ -453,16 +453,6 @@ const ProductsPage = () => {
                 Add Product/Service
               </Button>
             </DialogTrigger>
-          </div>
-          </div>
-        </div>
-      </div>
-      
-      <p className="text-sm text-gray-600">
-        💡 Not downloading? Check your browser's downloads (press <kbd className="px-2 py-1 bg-gray-100 border rounded">Ctrl+J</kbd>) or use this <a href={`${API}/products/export`} download="products_export.xlsx" className="text-blue-600 hover:underline">direct link</a>
-      </p>
-
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogContent className="sm:max-w-[500px]">
               <DialogHeader>
                 <DialogTitle>
