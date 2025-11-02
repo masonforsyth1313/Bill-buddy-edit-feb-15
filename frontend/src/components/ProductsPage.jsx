@@ -378,7 +378,8 @@ const ProductsPage = () => {
     <div className="space-y-6" data-testid="products-page">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold text-gray-900">Products & Services</h1>
-        <div className="flex space-x-2">
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex space-x-2">
           <Button 
             variant="outline" 
             onClick={downloadTemplate}
