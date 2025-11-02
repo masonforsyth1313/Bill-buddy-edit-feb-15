@@ -608,6 +608,11 @@ const ProductsPage = () => {
           </Dialog>
         </div>
       </div>
+      
+      {/* Troubleshooting note for download issues */}
+      <div className="text-xs text-gray-500 ml-2">
+        Download not working? Try this <a href={`${API}/products/export`} download="products_export.xlsx" className="text-blue-600 hover:underline font-medium">direct link</a> or press Ctrl+J in Edge
+      </div>
 
       <Tabs defaultValue="products" className="space-y-4">
         <TabsList>
