@@ -189,15 +189,17 @@ const ProductGroupsPage = () => {
     const newItems = [...formData.items];
     
     if (field === 'product_id') {
-      const selectedProduct = products.find(p => p.id === value);
-      console.log('updateGroupItem - product_id:', value);
+      // Handle both string ID and object (from ProductAutocomplete)
+      const productId = typeof value === 'object' ? value.id : value;
+      const selectedProduct = products.find(p => p.id === productId);
+      console.log('updateGroupItem - productId:', productId);
       console.log('updateGroupItem - selectedProduct:', selectedProduct);
       console.log('updateGroupItem - quantity:', newItems[index].quantity);
       
       if (selectedProduct) {
         newItems[index] = {
           ...newItems[index],
-          product_id: value,
+          product_id: productId,
           product_name: selectedProduct.name,
           unit_price: selectedProduct.price,
           total_price: newItems[index].quantity * selectedProduct.price
