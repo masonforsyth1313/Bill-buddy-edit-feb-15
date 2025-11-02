@@ -310,22 +310,14 @@ const ProductsPage = () => {
     try {
       const url = `${API}/products/export`;
       console.log('Downloading existing products:', url);
-      const response = await fetch(url);
-      if (response.ok) {
-        const blob = await response.blob();
-        const downloadUrl = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.style.display = 'none';
-        a.href = downloadUrl;
-        a.download = 'products_export.xlsx';
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(downloadUrl);
-        document.body.removeChild(a);
-        toast.success('Products exported successfully');
-      } else {
-        toast.error('Failed to export products');
-      }
+      
+      // Use direct navigation method (more reliable for Edge)
+      window.location.href = url;
+      
+      // Show success message after a short delay
+      setTimeout(() => {
+        toast.success('Products export started - check your Downloads folder');
+      }, 500);
     } catch (error) {
       console.error('Error exporting products:', error);
       toast.error('Error exporting products');
