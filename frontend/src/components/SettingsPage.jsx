@@ -149,9 +149,14 @@ const SettingsPage = () => {
 
   const handleDownloadBlankTemplate = async () => {
     try {
+      console.log('Fetching blank template from:', `${API}/templates/default`);
       const response = await fetch(`${API}/templates/default`);
+      console.log('Response status:', response.status);
+      
       if (response.ok) {
         const blob = await response.blob();
+        console.log('Blob size:', blob.size, 'bytes');
+        
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -160,11 +165,15 @@ const SettingsPage = () => {
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
-        toast.success('Blank template downloaded');
+        
+        toast.success('Blank template downloaded - check your Downloads folder');
+      } else {
+        console.error('Bad response:', response.status, response.statusText);
+        toast.error(`Failed to download: ${response.status} ${response.statusText}`);
       }
     } catch (error) {
       console.error('Error downloading blank template:', error);
-      toast.error('Failed to download blank template');
+      toast.error('Failed to download blank template. Try the direct link below.');
     }
   };
 
