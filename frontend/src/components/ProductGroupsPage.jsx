@@ -304,21 +304,25 @@ const ProductGroupsPage = () => {
                         <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
                           <div className="md:col-span-2">
                             <Label>Product/Service *</Label>
-                            <Select 
-                              value={item.product_id} 
-                              onValueChange={(value) => updateGroupItem(index, 'product_id', value)}
-                            >
-                              <SelectTrigger data-testid={`product-select-${index}`}>
-                                <SelectValue placeholder="Select product" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {products.map(product => (
-                                  <SelectItem key={product.id} value={product.id}>
-                                    {product.name} - {formatCurrency(product.price)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <ProductAutocomplete
+                              products={products}
+                              value={item.product_id}
+                              onSelect={(productId) => {
+                                const selectedProduct = products.find(p => p.id === productId);
+                                if (selectedProduct) {
+                                  const newItems = [...formData.items];
+                                  newItems[index] = {
+                                    ...newItems[index],
+                                    product_id: productId,
+                                    product_name: selectedProduct.name,
+                                    unit_price: selectedProduct.price,
+                                    total_price: newItems[index].quantity * selectedProduct.price
+                                  };
+                                  setFormData({ ...formData, items: newItems });
+                                }
+                              }}
+                              placeholder="Search products..."
+                            />
                           </div>
                           
                           <div>
