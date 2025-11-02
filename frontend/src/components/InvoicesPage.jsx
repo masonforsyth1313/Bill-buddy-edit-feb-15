@@ -226,10 +226,18 @@ const InvoicesPage = () => {
         <div className="flex space-x-2">
           <Button 
             variant="outline" 
-            onClick={handleDownloadIncomeTemplate}
+            onClick={handleDownloadIncome}
           >
             <Download className="h-4 w-4 mr-2" />
-            Download Income Template
+            Download Income Report
+          </Button>
+          <Button 
+            variant="outline" 
+            onClick={handleDownloadIncomeTemplate}
+            size="sm"
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            Blank Template
           </Button>
           <Button asChild data-testid="create-invoice-btn">
             <Link to="/invoices/create">
