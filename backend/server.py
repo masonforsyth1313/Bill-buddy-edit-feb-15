@@ -1767,7 +1767,7 @@ async def generate_products_template():
         headers={"Content-Disposition": "attachment; filename=products_template.xlsx"}
     )
 
-@api_router.get("/templates/income")
+@api_router.api_route("/templates/income", methods=["GET", "HEAD"])
 async def generate_income_template():
     from io import BytesIO
     import pandas as pd
