@@ -173,6 +173,45 @@ const InvoicesPage = () => {
     toast.info('Delete cancelled');
   };
 
+  const openPaymentDialog = (invoice) => {
+    setPaymentDialog(invoice);
+    setPaymentAmount((invoice.remaining_balance || invoice.total_amount).toString());
+  };
+
+  const recordPayment = async () => {
+    if (!paymentDialog) return;
+    
+    const amount = parseFloat(paymentAmount);
+    
+    if (isNaN(amount) || amount < 0) {
+      toast.error('Please enter a valid payment amount');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API}/invoices/${paymentDialog.id}/payment`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ amount }),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast.success(result.message || 'Payment recorded successfully!');
+        setPaymentDialog(null);
+        fetchInvoices(); // Refresh invoice list
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to record payment');
+      }
+    } catch (error) {
+      console.error('Error recording payment:', error);
+      toast.error('Error recording payment');
+    }
+  };
+
   const getStatusBadge = (status) => {
     const statusConfig = {
       draft: { color: 'bg-gray-500', label: 'Draft' },
