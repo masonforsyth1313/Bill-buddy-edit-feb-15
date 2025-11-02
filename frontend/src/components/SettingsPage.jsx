@@ -317,6 +317,34 @@ const SettingsPage = () => {
                   placeholder="123456789"
                 />
               </div>
+              
+              {/* Company Logo Upload */}
+              <div className="space-y-2 md:col-span-2">
+                <Label>Company Logo</Label>
+                <div className="flex items-center space-x-4">
+                  {logoPreview && (
+                    <div className="flex-shrink-0">
+                      <img 
+                        src={logoPreview} 
+                        alt="Company Logo" 
+                        className="h-16 w-16 object-contain border rounded"
+                      />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <Input
+                      type="file"
+                      accept="image/png,image/jpeg,image/jpg,image/gif"
+                      onChange={handleLogoUpload}
+                      disabled={uploadingLogo}
+                      className="cursor-pointer"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      PNG, JPEG, or GIF (max 2MB) - Will appear on generated invoices
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
