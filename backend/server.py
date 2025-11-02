@@ -2038,6 +2038,20 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                 run.text = ''
             first_run.text = full_text
     
+    # Calculate labour hours and parts total
+    labour_hours = 0
+    labour_total = 0
+    parts_total = 0
+    
+    for item in invoice['items']:
+        # Check if item name contains "journeyman", "labour", or "labor"
+        item_name_lower = item['product_name'].lower()
+        if any(word in item_name_lower for word in ['journeyman', 'labour', 'labor', 'hour']):
+            labour_hours += item['quantity']
+            labour_total += item['total']
+        else:
+            parts_total += item['total']
+    
     # Create replacement dictionary
     replacements = {
         # Company/sender info
@@ -2055,6 +2069,11 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         "(Billing information)": invoice.get('client_address', '') or '',
         "(Tax information)": settings.get('gst_registration', ''),
         "(Note from invoice applied to here)": invoice.get('notes', ''),
+        
+        # Labour and parts
+        "(total labour hours)": f"{labour_hours:.1f}",
+        "($ total)": f"${labour_total:.2f}",
+        "(remaining total $)": f"${parts_total:.2f}",
         
         # Financial values
         "($ subtotal)": f"${invoice['subtotal']:.2f}",
