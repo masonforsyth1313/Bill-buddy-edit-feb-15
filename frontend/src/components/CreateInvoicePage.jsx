@@ -531,8 +531,8 @@ const CreateInvoicePage = () => {
                           </Button>
                           <Input
                             type="number"
-                            min="1"
-                            step="1"
+                            min="0.1"
+                            step="0.1"
                             value={item.quantity}
                             onChange={(e) => {
                               const newQuantity = parseFloat(e.target.value) || 1;
