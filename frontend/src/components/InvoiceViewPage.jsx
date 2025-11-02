@@ -281,6 +281,13 @@ const InvoiceViewPage = () => {
         <div className="flex items-center space-x-2">
           {getStatusBadge(invoice.status)}
           
+          <Button variant="outline" asChild>
+            <Link to={`/invoices/edit/${invoice.id}`}>
+              <Edit className="h-4 w-4 mr-2" />
+              Edit
+            </Link>
+          </Button>
+          
           {invoice.status !== 'paid' && (
             <Dialog open={isPaymentDialogOpen} onOpenChange={setIsPaymentDialogOpen}>
               <DialogTrigger asChild>
