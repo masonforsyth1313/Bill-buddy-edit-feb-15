@@ -607,7 +607,6 @@ const ProductsPage = () => {
             </DialogContent>
           </Dialog>
           </div>
-          </div>
         </div>
       </div>
       
