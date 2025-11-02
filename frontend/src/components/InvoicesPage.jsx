@@ -25,13 +25,8 @@ const InvoicesPage = () => {
   }, [statusFilter, startDate, endDate]);
 
   const handleDownloadIncomeTemplate = () => {
-    const link = document.createElement('a');
-    link.href = `${API}/templates/income`;
-    link.setAttribute('download', 'income_template.xlsx');
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    // Direct navigation approach
+    window.location.href = `${API}/templates/income`;
   };
 
   const fetchInvoices = async () => {
