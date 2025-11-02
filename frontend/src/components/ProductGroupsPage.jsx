@@ -505,6 +505,37 @@ const ProductGroupsPage = () => {
           ))
         )}
       </div>
+      
+      {/* Delete Confirmation Modal */}
+      {deleteConfirmation && (
+        <Dialog open={true} onOpenChange={() => setDeleteConfirmation(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete Product Group</DialogTitle>
+            </DialogHeader>
+            <div className="py-4">
+              <p className="text-sm text-gray-600">
+                Are you sure you want to delete <strong>"{deleteConfirmation.name}"</strong>?
+              </p>
+              <p className="text-sm text-red-600 mt-2">
+                This will remove the group association from all products. This action cannot be undone.
+              </p>
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button variant="outline" onClick={cancelDelete}>
+                Cancel
+              </Button>
+              <Button 
+                variant="destructive" 
+                onClick={confirmDelete}
+                disabled={deletingId === deleteConfirmation.id}
+              >
+                {deletingId === deleteConfirmation.id ? 'Deleting...' : 'Delete'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
