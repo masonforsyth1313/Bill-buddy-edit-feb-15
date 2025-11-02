@@ -1940,7 +1940,7 @@ async def download_current_template(user_id: str = "default"):
         headers={"Content-Disposition": f"attachment; filename={template['filename']}"}
     )
 
-@api_router.get("/templates/default")
+@api_router.api_route("/templates/default", methods=["GET", "HEAD"])
 async def download_default_template():
     """Download blank default template"""
     # Create a default template document
