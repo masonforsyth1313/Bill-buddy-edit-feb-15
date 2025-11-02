@@ -2382,6 +2382,37 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             spacing_para = doc.add_paragraph()
             doc._element.body.insert(1, spacing_para._element)
             
+            # Remove duplicate company info and invoice header from template
+            # This removes paragraphs that would duplicate the header table content
+            paragraphs_to_remove = []
+            for i, para in enumerate(doc.paragraphs):
+                text = para.text.strip()
+                # Remove company name/contact paragraphs
+                if any(x in text for x in [
+                    settings.get('business_name', ''),
+                    settings.get('phone', ''),
+                    'Mason Forsyth',
+                    '(306)774-6406',
+                    'Box 712',
+                    'Herbert SK',
+                    'mason_forsyth@yahoo.com',
+                    'GST Registration No.',
+                    '77528 8095'
+                ]) and i > 2:  # Keep header table (first 2 elements)
+                    paragraphs_to_remove.append(para)
+                # Remove duplicate invoice header info
+                elif any(x in text for x in [
+                    'INVOICE (#)',
+                    'DATE:',
+                    'DUE UPON RECEIPT'
+                ]) and i > 2:
+                    paragraphs_to_remove.append(para)
+            
+            # Remove the identified paragraphs
+            for para in paragraphs_to_remove:
+                p = para._element
+                p.getparent().remove(p)
+            
         except Exception as e:
             print(f"Error adding logo and invoice info: {e}")
             import traceback
