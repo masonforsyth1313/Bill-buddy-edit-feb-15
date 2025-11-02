@@ -565,10 +565,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Invoice Document Header Format Fix - Testing needed to verify single-line format matches user's attachment"
-    - "Test blank template download to verify new placeholder format"
-    - "Test invoice document generation with and without logo"
-    - "Verify header format: Line 1 (company info), Line 2 (invoice details), Line 3 (invoice to customer)"
+    - "All high priority backend tasks completed and tested successfully"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
