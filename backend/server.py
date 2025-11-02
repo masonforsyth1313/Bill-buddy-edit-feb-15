@@ -2335,6 +2335,10 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     # Format address line 2+3 to match common template format "City Province, Postal"
     address_line2_3 = f"{address_line2}, {address_line3_formatted}" if address_line2 and address_line3 else (address_line2 or address_line3 or '')
     
+    # Format address for single-line display (no commas, no space in postal code for compact format)
+    # Example: "Box 712 Herbert SK S0H2A0"
+    address_single_line = ' '.join([address_line1, address_line2, address_line3]).strip() if address_lines else ''
+    
     # Create replacement dictionary
     replacements = {
         # Company/sender info - hardcoded values for backward compatibility with existing templates
