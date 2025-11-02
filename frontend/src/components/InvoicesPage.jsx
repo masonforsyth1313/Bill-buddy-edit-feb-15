@@ -175,6 +175,7 @@ const InvoicesPage = () => {
     const statusConfig = {
       draft: { color: 'bg-gray-500', label: 'Draft' },
       sent: { color: 'bg-blue-500', label: 'Sent' },
+      partially_paid: { color: 'bg-yellow-500', label: 'Partially Paid' },
       paid: { color: 'bg-green-500', label: 'Paid' },
       overdue: { color: 'bg-red-500', label: 'Overdue' },
       cancelled: { color: 'bg-orange-500', label: 'Cancelled' },
