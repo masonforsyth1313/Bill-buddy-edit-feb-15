@@ -2152,7 +2152,7 @@ async def get_invoice_documents(invoice_id: str):
         "generated_at": doc['generated_at']
     } for doc in documents]
 
-@api_router.get("/documents/{doc_id}/download")
+@api_router.api_route("/documents/{doc_id}/download", methods=["GET", "HEAD"])
 async def download_generated_document(doc_id: str):
     """Download a generated document"""
     document = await db.generated_documents.find_one({"id": doc_id})
