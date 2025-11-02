@@ -209,6 +209,9 @@ class InvoiceUpdate(BaseModel):
 class StatusUpdate(BaseModel):
     status: PaymentStatus
 
+class PaymentRecord(BaseModel):
+    amount: float  # Amount being paid
+
 # Estimate Models
 class Estimate(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
