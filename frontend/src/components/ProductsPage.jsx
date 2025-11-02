@@ -394,6 +394,14 @@ const ProductsPage = () => {
             <Download className="h-4 w-4 mr-2" />
             Download Template
           </Button>
+
+          <Button 
+            variant="outline" 
+            onClick={downloadExistingData}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Download Existing Products
+          </Button>
           
           <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
             <DialogTrigger asChild>
