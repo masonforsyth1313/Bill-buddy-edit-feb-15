@@ -452,7 +452,7 @@ const ClientsPage = () => {
             Add Customer
           </Button>
         </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
                   {editingClient ? 'Edit Customer' : 'Add New Customer'}
