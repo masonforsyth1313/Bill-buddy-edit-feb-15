@@ -3784,6 +3784,15 @@ def main():
     if not result:
         all_tests_passed = False
     
+    # PRIORITY TEST: Partial Payment Functionality (as requested in review)
+    print("\n" + "🎯" * 80)
+    print("PRIORITY TEST: PARTIAL PAYMENT FUNCTIONALITY")
+    print("🎯" * 80)
+    result = test_partial_payment_functionality()
+    test_results.append(("Partial Payment Functionality", result))
+    if not result:
+        all_tests_passed = False
+    
     # Print final summary
     print("\n" + "=" * 80)
     print("📊 FINAL TEST SUMMARY")
