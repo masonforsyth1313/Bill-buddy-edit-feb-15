@@ -22,6 +22,8 @@ const InvoicesPage = () => {
   const [endDate, setEndDate] = useState('');
   const [deletingId, setDeletingId] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null); // {id, number}
+  const [paymentDialog, setPaymentDialog] = useState(null); // {id, invoice}
+  const [paymentAmount, setPaymentAmount] = useState('');
 
   useEffect(() => {
     fetchInvoices();
