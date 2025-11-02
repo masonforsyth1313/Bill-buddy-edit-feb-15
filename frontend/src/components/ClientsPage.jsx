@@ -436,11 +436,14 @@ const ClientsPage = () => {
             <Download className="h-4 w-4 mr-2" />
             Download Existing Clients
           </Button>
+          </div>
           
           {/* Troubleshooting note for download issues */}
-          <div className="text-xs text-gray-500 mt-2">
-            Having download issues? Try <a href={`${API}/clients/export`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">direct download link</a>
+          <div className="text-xs text-gray-500">
+            Download not working? Try this <a href={`${API}/clients/export`} download="clients_export.xlsx" className="text-blue-600 hover:underline font-medium">direct link</a> or press Ctrl+J in Edge to check downloads
           </div>
+        </div>
+      </div>
           
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
