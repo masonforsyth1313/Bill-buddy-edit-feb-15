@@ -334,6 +334,32 @@ const ClientsPage = () => {
     }
   };
 
+  const downloadExistingData = async () => {
+    try {
+      const url = `${API}/clients/export`;
+      console.log('Downloading existing clients:', url);
+      const response = await fetch(url);
+      if (response.ok) {
+        const blob = await response.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = downloadUrl;
+        a.download = 'clients_export.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(downloadUrl);
+        document.body.removeChild(a);
+        toast.success('Clients exported successfully');
+      } else {
+        toast.error('Failed to export clients');
+      }
+    } catch (error) {
+      console.error('Error exporting clients:', error);
+      toast.error('Error exporting clients');
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-6">
