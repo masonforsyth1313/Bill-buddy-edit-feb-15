@@ -306,6 +306,32 @@ const ProductsPage = () => {
     }
   };
 
+  const downloadExistingData = async () => {
+    try {
+      const url = `${API}/products/export`;
+      console.log('Downloading existing products:', url);
+      const response = await fetch(url);
+      if (response.ok) {
+        const blob = await response.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = downloadUrl;
+        a.download = 'products_export.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(downloadUrl);
+        document.body.removeChild(a);
+        toast.success('Products exported successfully');
+      } else {
+        toast.error('Failed to export products');
+      }
+    } catch (error) {
+      console.error('Error exporting products:', error);
+      toast.error('Error exporting products');
+    }
+  };
+
   const deleteGroup = async (groupName) => {
     if (!window.confirm(`Are you sure you want to delete the group "${groupName}"? This will remove the group association from all products.`)) {
       return;
