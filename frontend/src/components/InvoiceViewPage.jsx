@@ -269,7 +269,7 @@ const InvoiceViewPage = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
           <Button variant="outline" size="sm" asChild>
-            <Link to="/invoices">
+            <Link to={isEstimate ? "/estimates" : "/invoices"}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back
             </Link>
