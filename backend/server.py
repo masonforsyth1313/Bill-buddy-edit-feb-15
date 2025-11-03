@@ -2518,6 +2518,8 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         for paragraph in section.footer.paragraphs:
             replace_text_in_paragraph(paragraph, replacements)
     
+    print(f"DEBUG: After replacements, doc has {len(doc.tables)} tables")
+    
     # Add payment information section if invoice has payments
     # DISABLED - payment info should be in template already
     amount_paid = float(invoice.get('amount_paid', 0.0))
