@@ -2250,87 +2250,82 @@ async def download_current_template(user_id: str = "default"):
 
 @api_router.api_route("/templates/default", methods=["GET", "HEAD"])
 async def download_default_template():
-    """Download blank default template with placeholders - optimized for single page"""
+    """Download blank default template with placeholders - ultra-compact single page format"""
     from docx.shared import Pt, Inches
     
-    # Create a default template document with PLACEHOLDERS
-    # Format: Single line with all company info, then invoice details on next line
     doc = Document()
     
-    # Reduce margins for more space
+    # Set very tight margins for maximum space
     sections = doc.sections
     for section in sections:
-        section.top_margin = Inches(0.5)
-        section.bottom_margin = Inches(0.5)
-        section.left_margin = Inches(0.75)
-        section.right_margin = Inches(0.75)
+        section.top_margin = Inches(0.4)
+        section.bottom_margin = Inches(0.4)
+        section.left_margin = Inches(0.6)
+        section.right_margin = Inches(0.6)
     
-    # Line 1: Company info all in one line
+    # Line 1: Company info - single line, no breaks
     header = doc.add_paragraph()
-    run = header.add_run("(Company Name) (company phone number) (mailing address) (E-mail address) GST #: (Tax information)")
-    run.font.size = Pt(9)  # Smaller font
-    header.paragraph_format.space_after = Pt(3)
+    run = header.add_run("(Company Name) (company phone number)  (mailing address) (E-mail address) GST Registration No.: (Tax information)")
+    run.font.size = Pt(9)
+    header.paragraph_format.space_after = Pt(0)
+    header.paragraph_format.line_spacing = 1.0
     
     # Line 2: Invoice details
     invoice_header = doc.add_paragraph()
     run = invoice_header.add_run("INVOICE (#) DATE: (date sent) DUE UPON RECEIPT")
     run.font.size = Pt(9)
-    invoice_header.paragraph_format.space_after = Pt(3)
+    invoice_header.paragraph_format.space_after = Pt(0)
+    invoice_header.paragraph_format.line_spacing = 1.0
     
-    # Line 3: Customer info
+    # Line 3: Customer info - no extra spacing
     customer = doc.add_paragraph()
     run = customer.add_run("INVOICE TO (Customer Name)")
     run.font.size = Pt(9)
-    customer.paragraph_format.space_after = Pt(6)
+    customer.paragraph_format.space_after = Pt(3)
+    customer.paragraph_format.line_spacing = 1.0
     
-    # Add line items table with minimal spacing
-    table = doc.add_table(rows=4, cols=4)
-    table.style = 'Light Grid Accent 1'
+    # Activity table - ultra compact
+    table = doc.add_table(rows=3, cols=4)
     
-    # Set compact row heights
+    # Remove all table spacing
     for row in table.rows:
-        row.height = Inches(0.25)
+        row.height = Inches(0.18)
+        for cell in row.cells:
+            cell.vertical_alignment = 1  # Center
     
     # Header row
-    hdr_cells = table.rows[0].cells
-    hdr_cells[0].text = 'ACTIVITY'
-    hdr_cells[1].text = 'QTY'
-    hdr_cells[2].text = 'TAX'
-    hdr_cells[3].text = 'AMOUNT'
+    table.rows[0].cells[0].text = 'ACTIVITY'
+    table.rows[0].cells[1].text = 'QTY'
+    table.rows[0].cells[2].text = 'TAX'
+    table.rows[0].cells[3].text = 'AMOUNT'
     
     # Labour row
-    labour_cells = table.rows[1].cells
-    labour_cells[0].text = 'Labour (total labour hours)'
-    labour_cells[1].text = ''
-    labour_cells[2].text = 'GST+PST'
-    labour_cells[3].text = '($ total)'
+    table.rows[1].cells[0].text = 'Labour'
+    table.rows[1].cells[1].text = ''
+    table.rows[1].cells[2].text = 'GST+PST'
+    table.rows[1].cells[3].text = '($ total)'
     
     # Material row
-    material_cells = table.rows[2].cells
-    material_cells[0].text = 'Material'
-    material_cells[1].text = ''
-    material_cells[2].text = 'GST+PST'
-    material_cells[3].text = '(remaining total $)'
+    table.rows[2].cells[0].text = 'Material'
+    table.rows[2].cells[1].text = ''
+    table.rows[2].cells[2].text = 'GST+PST'
+    table.rows[2].cells[3].text = '(remaining total $)'
     
-    # Apply compact font to all cells
+    # Apply ultra-compact formatting to all table cells
     for row in table.rows:
         for cell in row.cells:
             for paragraph in cell.paragraphs:
-                paragraph.paragraph_format.space_before = Pt(1)
-                paragraph.paragraph_format.space_after = Pt(1)
+                paragraph.paragraph_format.space_before = Pt(0)
+                paragraph.paragraph_format.space_after = Pt(0)
+                paragraph.paragraph_format.line_spacing = 1.0
                 for run in paragraph.runs:
                     run.font.size = Pt(9)
     
-    # Add financial summary table with minimal spacing
-    summary_para = doc.add_paragraph()
-    summary_para.paragraph_format.space_before = Pt(6)
-    summary_para.paragraph_format.space_after = Pt(3)
-    
+    # Financial summary - no extra spacing before
     summary_table = doc.add_table(rows=4, cols=2)
     
-    # Set compact row heights
     for row in summary_table.rows:
-        row.height = Inches(0.22)
+        row.height = Inches(0.18)
     
     summary_table.rows[0].cells[0].text = 'SUBTOTAL'
     summary_table.rows[0].cells[1].text = '($ subtotal)'
@@ -2344,30 +2339,30 @@ async def download_default_template():
     summary_table.rows[3].cells[0].text = 'TOTAL DUE'
     summary_table.rows[3].cells[1].text = '($ total owing)'
     
-    # Apply compact formatting to summary table
+    # Apply ultra-compact formatting
     for row in summary_table.rows:
         for cell in row.cells:
             for paragraph in cell.paragraphs:
-                paragraph.paragraph_format.space_before = Pt(1)
-                paragraph.paragraph_format.space_after = Pt(1)
+                paragraph.paragraph_format.space_before = Pt(0)
+                paragraph.paragraph_format.space_after = Pt(0)
+                paragraph.paragraph_format.line_spacing = 1.0
                 for run in paragraph.runs:
                     run.font.size = Pt(9)
-                    if row == summary_table.rows[3]:  # Total row
+                    if row == summary_table.rows[3]:
                         run.bold = True
     
-    # Add payment information section (will show if invoice has payments)
+    # Payment information - minimal spacing
     payment_heading = doc.add_paragraph()
-    payment_heading.paragraph_format.space_before = Pt(6)
-    payment_heading.paragraph_format.space_after = Pt(3)
+    payment_heading.paragraph_format.space_before = Pt(3)
+    payment_heading.paragraph_format.space_after = Pt(0)
+    payment_heading.paragraph_format.line_spacing = 1.0
     run = payment_heading.add_run("PAYMENT INFORMATION")
     run.font.size = Pt(9)
-    run.bold = True
     
     payment_table = doc.add_table(rows=2, cols=2)
     
-    # Set compact row heights
     for row in payment_table.rows:
-        row.height = Inches(0.22)
+        row.height = Inches(0.18)
     
     payment_table.rows[0].cells[0].text = 'AMOUNT PAID'
     payment_table.rows[0].cells[1].text = '($ amount paid)'
@@ -2375,15 +2370,16 @@ async def download_default_template():
     payment_table.rows[1].cells[0].text = 'REMAINING BALANCE'
     payment_table.rows[1].cells[1].text = '($ remaining balance)'
     
-    # Apply compact formatting to payment table
+    # Apply ultra-compact formatting
     for row in payment_table.rows:
         for cell in row.cells:
             for paragraph in cell.paragraphs:
-                paragraph.paragraph_format.space_before = Pt(1)
-                paragraph.paragraph_format.space_after = Pt(1)
+                paragraph.paragraph_format.space_before = Pt(0)
+                paragraph.paragraph_format.space_after = Pt(0)
+                paragraph.paragraph_format.line_spacing = 1.0
                 for run in paragraph.runs:
                     run.font.size = Pt(9)
-                    if row == payment_table.rows[1]:  # Remaining balance row
+                    if row == payment_table.rows[1]:
                         run.bold = True
     
     # Save to bytes
