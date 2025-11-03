@@ -4097,9 +4097,16 @@ def test_payment_information_in_generated_documents():
                     # Generate document with partial payment
                     gen_response = requests.post(f"{API_BASE}/invoices/{test_invoice_id}/generate", timeout=30)
                     if gen_response.status_code == 200:
-                        gen_result = gen_response.json()
                         print(f"✅ Document generated successfully for invoice with partial payment")
-                        print(f"   Message: {gen_result.get('message', 'Generated')}")
+                        print(f"   Content-Type: {gen_response.headers.get('content-type', 'N/A')}")
+                        print(f"   Content-Length: {len(gen_response.content)} bytes")
+                        
+                        # Verify it's a Word document
+                        if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in gen_response.headers.get('content-type', ''):
+                            print("✅ Generated document is proper Word format")
+                        else:
+                            print(f"❌ Generated document has incorrect content type")
+                            all_passed = False
                     else:
                         print(f"❌ Failed to generate document with partial payment: HTTP {gen_response.status_code}")
                         all_passed = False
