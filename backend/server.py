@@ -1628,6 +1628,9 @@ async def clear_invoice_payment(invoice_id: str):
     
     total_amount = float(invoice['total_amount'])
     
+    print(f"DEBUG: Clearing payment for invoice {invoice_id}")
+    print(f"DEBUG: Current amount_paid: {invoice.get('amount_paid', 0)}")
+    
     # Reset payment to zero
     result = await db.invoices.update_one(
         {"id": invoice_id},
@@ -1635,14 +1638,20 @@ async def clear_invoice_payment(invoice_id: str):
             "$set": {
                 "amount_paid": 0.0,
                 "remaining_balance": total_amount,
-                "status": "sent",  # Reset to sent status
+                "status": "sent",
                 "updated_at": datetime.utcnow()
             }
         }
     )
     
-    if result.modified_count == 0:
-        raise HTTPException(status_code=500, detail="Failed to clear payment")
+    print(f"DEBUG: Update result - matched: {result.matched_count}, modified: {result.modified_count}")
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    # Verify the update
+    updated_invoice = await db.invoices.find_one({"id": invoice_id})
+    print(f"DEBUG: After update, amount_paid: {updated_invoice.get('amount_paid', 'NOT FOUND')}")
     
     return {
         "message": "Payment cleared successfully",
