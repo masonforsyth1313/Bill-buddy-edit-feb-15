@@ -4319,6 +4319,15 @@ def main():
     if not result:
         all_tests_passed = False
     
+    # Test: Payment Information in Generated Documents
+    print("\n" + "🎯" * 80)
+    print("PRIORITY TEST: PAYMENT INFORMATION IN GENERATED DOCUMENTS")
+    print("🎯" * 80)
+    result = test_payment_information_in_generated_documents()
+    test_results.append(("Payment Information in Generated Documents", result))
+    if not result:
+        all_tests_passed = False
+    
     # Print final summary
     print("\n" + "=" * 80)
     print("📊 FINAL TEST SUMMARY")
