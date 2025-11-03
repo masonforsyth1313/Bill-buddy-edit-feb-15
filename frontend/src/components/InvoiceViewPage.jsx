@@ -224,9 +224,10 @@ const InvoiceViewPage = () => {
         const result = await response.json();
         console.log('Clear payment response:', result);
         toast.success(result.message || 'Payment cleared successfully!');
-        console.log('Fetching updated invoice data...');
-        await fetchInvoice(); // Refresh invoice data
-        console.log('Invoice data refreshed');
+        
+        // Force complete page reload to ensure fresh data
+        console.log('Reloading page to show updated data...');
+        window.location.reload();
       } else {
         const error = await response.json();
         toast.error(error.detail || 'Failed to clear payment');
