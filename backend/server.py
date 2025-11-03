@@ -2331,11 +2331,6 @@ async def download_default_template():
     p.paragraph_format.space_after = Pt(0)
     
     # Save to bytes
-        for paragraph in cell.paragraphs:
-            for run in paragraph.runs:
-                run.bold = True
-    
-    # Save to bytes
     file_stream = io.BytesIO()
     doc.save(file_stream)
     file_stream.seek(0)
