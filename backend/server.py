@@ -2426,17 +2426,6 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     # Example: "Box 712 Herbert SK S0H2A0"
     address_single_line = ' '.join([address_line1, address_line2, address_line3]).strip() if address_lines else ''
     
-    # Create placeholders for invoice line items (first 2 items)
-    if len(invoice['items']) > 0:
-        item1 = invoice['items'][0]
-        replacements["Labour"] = item1['product_name']
-        replacements["Labour  1.5"] = f"{item1['product_name']}  {item1['quantity']}"
-        # For amount column in Labour row, we need a specific placeholder
-        
-    if len(invoice['items']) > 1:
-        item2 = invoice['items'][1]
-        replacements["Material"] = item2['product_name']
-    
     # Create replacement dictionary
     replacements = {
         # Company/sender info - hardcoded values for backward compatibility with existing templates
