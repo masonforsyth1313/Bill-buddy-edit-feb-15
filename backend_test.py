@@ -4956,7 +4956,7 @@ def test_custom_template_document_generation():
     print("  📋 Step 5: Verifying template structure and placeholders...")
     try:
         # Check if we can get user settings (for company info placeholders)
-        response = requests.get(f"{API_BASE}/user-settings", timeout=10)
+        response = requests.get(f"{API_BASE}/settings", timeout=10)
         if response.status_code == 200:
             settings = response.json()
             print("✅ User settings accessible for placeholder replacement")
