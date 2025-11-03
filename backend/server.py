@@ -2525,61 +2525,30 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     
     if amount_paid > 0:
         try:
-            from docx.shared import Pt, Inches
-            from docx.oxml.ns import qn
-            from docx.oxml import OxmlElement
+            from docx.shared import Pt
             
             print(f"DEBUG: Adding payment section - amount_paid: ${amount_paid:.2f}")
             
-            # Minimal spacing (just 3pt)
-            spacing_para = doc.add_paragraph()
-            spacing_para_format = spacing_para.paragraph_format
-            spacing_para_format.space_before = Pt(3)
-            spacing_para_format.space_after = Pt(0)
-            spacing_para_format.line_spacing = 1.0
+            # Blank line before payment section
+            p = doc.add_paragraph()
+            p.paragraph_format.space_after = Pt(0)
             
-            # Payment heading - no extra spacing
-            payment_heading = doc.add_paragraph("PAYMENT INFORMATION")
-            payment_heading.runs[0].font.size = Pt(9)
-            payment_heading_format = payment_heading.paragraph_format
-            payment_heading_format.space_before = Pt(0)
-            payment_heading_format.space_after = Pt(0)
-            payment_heading_format.line_spacing = 1.0
+            # Payment Information heading
+            p = doc.add_paragraph("PAYMENT INFORMATION")
+            p.runs[0].font.size = Pt(9)
+            p.paragraph_format.space_after = Pt(0)
             
-            # Ultra-compact payment table
-            payment_table = doc.add_table(rows=2, cols=2)
+            # Amount Paid
+            p = doc.add_paragraph(f"AMOUNT PAID ${amount_paid:.2f}")
+            p.runs[0].font.size = Pt(9)
+            p.paragraph_format.space_after = Pt(0)
             
-            # Set ultra-compact row heights
-            for row in payment_table.rows:
-                row.height = Inches(0.18)
-            
-            # Amount Paid row
-            payment_table.rows[0].cells[0].text = 'AMOUNT PAID'
-            payment_table.rows[0].cells[1].text = f"${amount_paid:.2f}"
-            
-            # Remaining Balance row
+            # Remaining Balance
             remaining_balance = float(invoice.get('remaining_balance', invoice['total_amount'] - amount_paid))
-            payment_table.rows[1].cells[0].text = 'REMAINING BALANCE'
-            payment_table.rows[1].cells[1].text = f"${remaining_balance:.2f}"
-            
-            # Apply ultra-compact formatting to all cells
-            for row in payment_table.rows:
-                for cell in row.cells:
-                    for paragraph in cell.paragraphs:
-                        para_format = paragraph.paragraph_format
-                        para_format.space_before = Pt(0)
-                        para_format.space_after = Pt(0)
-                        para_format.line_spacing = 1.0
-                        for run in paragraph.runs:
-                            run.font.size = Pt(9)
-            
-            # Make remaining balance row bold
-            for paragraph in payment_table.rows[1].cells[0].paragraphs:
-                for run in paragraph.runs:
-                    run.bold = True
-            for paragraph in payment_table.rows[1].cells[1].paragraphs:
-                for run in paragraph.runs:
-                    run.bold = True
+            p = doc.add_paragraph(f"REMAINING BALANCE ${remaining_balance:.2f}")
+            p.runs[0].font.size = Pt(9)
+            p.runs[0].bold = True
+            p.paragraph_format.space_after = Pt(0)
             
             print(f"DEBUG: Payment section added successfully!")
             
