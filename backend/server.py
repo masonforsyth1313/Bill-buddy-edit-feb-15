@@ -2455,6 +2455,10 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         "(GST if applied)": f"${invoice['tax_breakdown']['gst_amount']:.2f}",
         "(PST if applied)": f"${invoice['tax_breakdown']['pst_amount']:.2f}",
         "($ total owing)": f"${invoice['total_amount']:.2f}",
+        
+        # Payment information (if any payments recorded)
+        "($ amount paid)": f"${invoice.get('amount_paid', 0.0):.2f}",
+        "($ remaining balance)": f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}",
     }
     
     # Helper function to replace text in paragraph (handles text split across runs)
