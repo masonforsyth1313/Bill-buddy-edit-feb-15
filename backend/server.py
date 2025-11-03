@@ -2360,6 +2360,9 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     if not template:
         raise HTTPException(status_code=404, detail="No template found. Please upload a template first.")
     
+    print(f"DEBUG: Retrieved template ID: {template['id']}, filename: {template['filename']}")
+    print(f"DEBUG: Base64 data length: {len(template['file_data'])} chars")
+    
     # Decode template
     template_data = base64.b64decode(template['file_data'])
     
