@@ -7,7 +7,7 @@ import requests
 import json
 
 # Backend URL from environment
-BACKEND_URL = "https://docgen-invoice.preview.emergentagent.com"
+BACKEND_URL = "https://invoice-manager-177.preview.emergentagent.com"
 API_BASE = f"{BACKEND_URL}/api"
 
 def test_estimate_update_fix():

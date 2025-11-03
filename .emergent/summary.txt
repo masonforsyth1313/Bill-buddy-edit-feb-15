@@ -1,89 +1,95 @@
 <analysis>
-The previous AI engineer successfully transformed a basic Swift Invoice application into a feature-rich system. Key work included implementing predictive typing for products and clients across various frontend pages, which required extensive modifications to both React components and FastAPI backend search logic. Critical bug fixes were addressed, such as product group price synchronization, invoice date filtering, and status action functionality, alongside resolving a significant UI bug in  that prevented typing.
+The AI engineer's trajectory involved enhancing the Swift Invoice application through several iterative feature developments and bug fixes. Initially, work focused on improving invoice document generation, including template management, dynamic content population, and logo integration. A major challenge was ensuring the generated Word document exactly matched user-provided layouts, which led to extensive debugging around  behavior, database template caching, and critical identification of a database mismatch ( vs. ). This was a significant hurdle, consuming many turns.
 
-Major feature additions involved creating a Net 30 days invoice due date automation and a comprehensive Estimates module, complete with dedicated backend models, API endpoints, and frontend components, deeply integrated into the existing application structure and dashboard. Furthermore, robust Excel template upload and download functionality was integrated, requiring the unification of disparate template structures, enhanced data validation, and debugging of browser download issues. Towards the end, client data management was refined, allowing flexible column headers and prioritizing first names in alphabetical sorting. The trajectory concludes with a new product search feature causing a runtime error, and the user requesting a deployment health check.
+Following successful document generation, the engineer implemented a partial payment system, requiring updates to both backend models and frontend components to track  and . This involved adding new API endpoints and updating UI for recording payments and displaying payment status. The latest phase has been debugging frontend issues where Clear Payment and Delete actions complete successfully on the backend but fail to update the UI, indicating a client-side state management or data refresh problem.
 </analysis>
 
 <product_requirements>
-The Swift Invoice application needs to provide comprehensive invoicing capabilities with enhanced usability and data management. Initial requirements focused on improving data entry with predictive typing for products/services (flexible partial matching) and clients (by name or company). Subsequently, core functionality issues were addressed: ensuring product group prices sync upon product updates, enabling invoice filtering by date, and fixing invoice status update actions. A new feature mandated automatic net 30 days due dates for all invoices. A major addition was a full Estimates module, mirroring invoice structure, editable, and convertible to invoices. Data import/export was critical, requiring downloadable Excel templates for customers, products, and income, with robust upload validation supporting flexible column names (e.g., Name only required for customers). Client sorting was changed to first name for alphabetical lists. Finally, a search function for products/services was requested, and a future requirement for monthly revenue tracking of fully paid invoices.
+The Swift Invoice application aims to provide robust invoicing features. Key requirements included predictive typing, auto-due dates, an Estimates module, and fixes for various functionalities. Recent explicit requirements and their implementation status are:
+1.  **GST/PST Exemptions**: Implemented.
+2.  **Product Search & Deletion**: Implemented with custom modal.
+3.  **Invoice Template Automation**: Users can upload custom  templates, auto-fill, generate, and download. Significant effort ensured the generated document precisely matches user-provided layouts, including company logo placement, specific font colors (black except for red DUE UPON RECEIPT), and a compact, single-page format. Blank template generation was updated.
+4.  **Client Sorting**: Implemented alphabetical sorting by first name.
+5.  **Income Template Download**: Implemented with date filters and direct link fallback.
+6.  **Editable Quantity**: Quantity field supports decimal inputs (e.g., 6.5 hours).
+7.  **Dashboard Shortcuts**: Stat cards link to respective pages.
+8.  **Delete All Documents (Generalized Delete)**: Product deletion uses custom modal; other entities were being updated.
+9.  **Monthly Revenue Tracking**: Implemented via Download Income Report with date filtering.
+10. **Export/Import Existing Data**: Functionality for clients and products, including upsert logic and Edge download fixes.
+11. **Legacy Group Enhancements**: Predictive typing for product group items, custom delete confirmation, Add Item button repositioning, and price auto-fill.
+12. **Company Logo Integration**: Ability to upload, display, and dynamically place logo in top-right of generated invoices, with invoice details below it, and duplicate info removed. Logo size adjustable.
+13. **Re-opening/Editing Invoices/Estimates**: Edit button implemented on view pages.
+14. **Partial Payments**: Ability to record partial payments on invoices, track  and , and display these on the invoice view and generated documents. Auto-update status to partially_paid.
+15. **Clear Payment**: Ability to reset payment to zero for an invoice.
+16. **Delete Invoice**: Ability to completely delete an invoice, even if it has payments.
 </product_requirements>
 
 <key_technical_concepts>
-- **FastAPI**: Backend RESTful API development.
-- **React**: Frontend UI development.
-- **MongoDB**: NoSQL database for data persistence.
-- **Tailwind CSS**: UI styling framework.
-- ****: React component for combobox/autocomplete.
-- **Pandas/Openpyxl**: Python libraries for Excel file handling.
-- **Environment Variables**: For configuration management.
+-   **FastAPI**: Backend RESTful API, handles business logic, data, and document generation.
+-   **React**: Frontend UI development for interactive components.
+-   **MongoDB**: NoSQL database for data storage, with a key issue identified around multiple database instances.
+-   ****: Python library for Word document manipulation, heavily used for template parsing and content insertion.
+-   ** / **: For Excel export/import.
+-   **Environment Variables**: , , .
+-   **FastAPI Route Ordering**: Additive payment logic.
 </key_technical_concepts>
 
 <code_architecture>
-The application consists of a React frontend and a FastAPI backend interacting with a MongoDB database.
-
-**Detailed Directory Structure:**
+The application uses a React frontend and a FastAPI backend with MongoDB.
 
 
--   ****:
-    -   **Importance:** Contains all API endpoints, Pydantic models, and database interaction logic.
-    -   **Changes:**
-        -   Added invoice date filtering parameters.
-        -   Implemented product group price synchronization on product updates.
-        -   Refactored invoice status update endpoint to use JSON body.
-        -   Automated Net 30 days due date calculation for invoices.
-        -   Introduced models and CRUD endpoints for Estimates, plus a convert-to-invoice endpoint.
-        -   Updated dashboard stats to include estimates.
-        -   Modified product search to include product groups.
-        -   Added template generation endpoints.
-        -   Refactored Excel upload validation for clients and products, making client fields flexible (only 'Name' required).
-        -   Updated client sorting logic to use .
--   ****:
-    -   **Importance:** Handles creation of new invoices.
-    -   **Changes:** Replaced manual product/client selection with  and . Integrated automatic due date calculation and expanded product groups.
--   ****:
-    -   **Importance:** Manages products and services.
-    -   **Changes:** Integrated , added template download buttons, enhanced upload error display, and implemented product/service search (currently causing a runtime error).
--   ****:
-    -   **Importance:** Manages client data.
-    -   **Changes:** Integrated , added template download buttons, enhanced upload error display, and updated alphabetical grouping to use . Fixed header download button logic.
--   ****:
-    -   **Importance:** Displays and manages invoices.
-    -   **Changes:** Added UI for date filtering, updated status update mechanism, and included income template download button.
--   ****:
-    -   **Importance:** Provides an overview of business metrics.
-    -   **Changes:** Integrated estimate statistics and quick actions.
--   ****:
-    -   **Importance:** Provides global navigation.
-    -   **Changes:** Added a navigation link for Estimates.
--   ****:
-    -   **Importance:** Defines the main React application routes.
-    -   **Changes:** Added new routes for  and .
--   ****:
-    -   **Importance:** New reusable component for predictive product selection.
-    -   **Changes:** Implemented search, display, and selection logic for products and product groups. Fixed an issue with input losing focus by removing an incorrect  wrapper and improved event handling.
--   ****:
-    -   **Importance:** New reusable component for predictive client selection.
-    -   **Changes:** Implemented search, display, and selection logic for clients.
--   ** & **:
-    -   **Importance:** New components for managing estimates.
-    -   **Changes:** Initial creation, replicating invoice functionality.
--   ****:
-    -   **Importance:** Directory for downloadable Excel templates.
-    -   **Changes:** Created to house templates generated by the backend for bulk data operations.
 
+-   ****:
+    -   **Importance**: Centralizes all API logic, data models, and database interactions, including critical invoice generation logic.
+    -   **Changes**:
+        -   **Models**:  model updated with  and  fields.  enum extended with .
+        -   **Endpoints**: New  for recording payments (additive logic, updates status). New  for resetting payments.
+        -   **Invoice Generation**:
+            -   Initial header generation logic was refactored from a table-based structure to a simple, single-line text format to match user's explicit request.
+            -   Blank template generation logic was updated to reflect this new simple format.
+            -   Company logo insertion was adjusted to be a floating image, then later specifically placed within the correct table cell of the user's uploaded template. Logo size was also made configurable.
+            -   Address formatting for placeholders was updated to a compact, single-line style.
+            -   Logic was added to dynamically insert payment information (amount paid, remaining balance) into generated documents, including placeholders in the default template.
+            -   Extensive debugging and refactoring to preserve the user's complex, multi-table, colored template structure, preventing the system from generating new tables. This involved fixing issues where the  object loaded from MongoDB appeared to have fewer tables or incorrect data due to a  environment variable mismatch ( was the correct one, not ).
+            -   Font color adjustments (all white to black, DUE UPON RECEIPT to red) were implemented by updating the template.
+-   ****:
+    -   **Importance**: Displays individual invoice/estimate details and allows actions.
+    -   **Changes**:
+        -   Added state management for a payment dialog, .
+        -   Implemented , , and  functions that interact with the new backend endpoints.
+        -   Updated the UI to display Amount Paid and Remaining Balance.
+        -   Added Record Payment, Clear Payment, and Delete buttons.
+        -   The status badge rendering was updated to support Partially Paid status.
+        -   Fixes for runtime errors due to duplicated JSX elements and incorrect button rendering.
+-   ****:
+    -   **Importance**: Lists all invoices and allows general actions.
+    -   **Changes**: Added payment dialog state and functionality (similar to ), including a Record Payment button within the invoice list. Updated status dropdown to include partially_paid.
+-   ****:
+    -   **Importance**: Manages application settings and templates.
+    -   **Changes**: Updated placeholder instructions to include new payment-related fields.
 </code_architecture>
 
 <pending_tasks>
--   **Fix Runtime Error:** Resolve the uncaught runtime error on the Products & Services page, likely caused by the newly implemented search feature.
--   **Revenue Tracking System:** Implement a monthly revenue tracking system with Excel export for fully paid invoices, excluding partial payments until completed.
+-   **Product Group Deletion UI Consistency**: Fully implement the custom confirmation modal for deleting Product Groups, consistent with ProductsPage.
+-   **Monthly Revenue Tracking System**: While a report download was implemented, a full tracking system with Excel export for fully paid invoices, excluding partial payments might require more explicit definition or a dedicated UI for tracking progress.
+-   **Fix Clear Payment and Delete Invoice Frontend Refresh**: The Clear Payment and Delete actions are not correctly refreshing the UI on  despite backend success.
 </pending_tasks>
 
 <current_work>
-The AI engineer was most recently working on implementing a search function for products and services on the . This involved adding a  state variable, creating filtering logic, and integrating a search input field into the component's UI. Specifically, changes were made to  to filter  based on the .
+The AI engineer is currently debugging an issue with the Clear Payment and Delete functionalities on the frontend, specifically within .
 
-However, immediately after these changes, the user reported an uncaught runtime error when opening the app, clarifying that the issue was in products and services. The AI acknowledged this and planned to investigate and fix the error. Before it could proceed with the fix, the user diverted the conversation, first asking how to access the app on a phone, and then explicitly requesting to Call Deployer Agent and Run Health Check to Check for Readiness for Deployment. Therefore, the product search feature is partially implemented but currently broken, and the immediate next step from the user is a deployment health check.
+The problem manifests as follows:
+1.  **Clear Payment**: When the Clear Payment button is clicked, the backend API call () returns a 200 OK status, and backend debug logs confirm  is reset to 0.0 and the invoice status is updated in the database. However, the frontend UI (the  and  display, and the visibility of the Clear Payment button) does not update, continuing to show the old payment amount. A toast message incorrectly states Payment cleared successfully.
+2.  **Delete Invoice**: Similarly, the Delete functionality is also reported as not working, likely due to a related frontend refresh issue.
+
+Previous debugging attempts included:
+-   Checking backend logic and debug logs for the  endpoint, which confirmed successful database updates.
+-   Fixing several frontend JavaScript syntax errors (, ) in  that were preventing click handlers from executing. This involved removing duplicate JSX code for dialog content and action buttons.
+-   Verifying that  is called after the  API call in .
+
+The immediate task is to identify why the  is not refreshing its data or state after the  and  backend calls, even though  is supposedly being triggered. The AI engineer is at the point of re-examining the  function to understand the refresh failure.
 </current_work>
 
 <optional_next_step>
-Call the Deployer Agent and Run Health Check to Check for Readiness for Deployment.
+Investigate the  function in  to ensure it correctly fetches and updates the component's state, resolving the UI refresh issue.
 </optional_next_step>
