@@ -2364,6 +2364,10 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     template_data = base64.b64decode(template['file_data'])
     doc = Document(io.BytesIO(template_data))
     
+    print(f"DEBUG: Loaded template with {len(doc.tables)} tables")
+    for i, table in enumerate(doc.tables):
+        print(f"DEBUG: Template table {i}: {len(table.rows)} rows x {len(table.columns)} cols")
+    
     # Add logo at top-right if available
     if settings.get('logo'):
         try:
