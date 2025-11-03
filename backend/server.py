@@ -2520,10 +2520,10 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     
     print(f"DEBUG: After replacements, doc has {len(doc.tables)} tables")
     
-    # Add payment information section if invoice has payments
-    # DISABLED - payment info should be in template already
+    # Payment info is already in template, just make sure placeholders are replaced
+    # No need to add dynamic section - it's in the template
     amount_paid = float(invoice.get('amount_paid', 0.0))
-    print(f"DEBUG: Invoice amount_paid = {amount_paid} (payment section in template)")
+    print(f"DEBUG: Invoice amount_paid = {amount_paid}")
     
     # Save generated document
     output = io.BytesIO()
