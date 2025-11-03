@@ -2377,7 +2377,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     for i, table in enumerate(doc.tables):
         print(f"DEBUG: Template table {i}: {len(table.rows)} rows x {len(table.columns)} cols")
     
-    # Add logo at top-right if available
+    # Add logo to the header table (table 0, right cell) if available
     if settings.get('logo'):
         try:
             from docx.shared import Inches
@@ -2386,12 +2386,23 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             logo_data = base64.b64decode(settings['logo'])
             logo_stream = io.BytesIO(logo_data)
             
-            # Insert logo at the very beginning, right-aligned
-            # Larger logo (2.5 inches) to be equal/prominent with company information
-            logo_para = doc.paragraphs[0].insert_paragraph_before()
-            logo_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-            logo_run = logo_para.add_run()
-            logo_run.add_picture(logo_stream, width=Inches(2.5))
+            # Find the header table (first table with company info)
+            if len(doc.tables) > 0:
+                header_table = doc.tables[0]
+                if len(header_table.rows) > 0 and len(header_table.rows[0].cells) > 1:
+                    # Get the right cell (where logo should go)
+                    logo_cell = header_table.rows[0].cells[1]
+                    
+                    # Clear the placeholder text
+                    logo_cell.text = ""
+                    
+                    # Add logo to the cell
+                    logo_para = logo_cell.paragraphs[0]
+                    logo_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+                    logo_run = logo_para.add_run()
+                    logo_run.add_picture(logo_stream, width=Inches(2.5))
+                    
+                    print("DEBUG: Logo inserted into header table")
             
         except Exception as e:
             print(f"Error adding logo: {e}")
