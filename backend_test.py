@@ -4002,6 +4002,15 @@ def main():
     if not result:
         all_tests_passed = False
     
+    # PRIORITY TEST: Partial Payment Fixes (as requested in review)
+    print("\n" + "🎯" * 80)
+    print("PRIORITY TEST: PARTIAL PAYMENT FIXES")
+    print("🎯" * 80)
+    result = test_partial_payment_fixes()
+    test_results.append(("Partial Payment Fixes", result))
+    if not result:
+        all_tests_passed = False
+    
     # PRIORITY TEST: Invoice Document Header Format Fix (as requested in review)
     print("\n" + "🎯" * 80)
     print("PRIORITY TEST: INVOICE DOCUMENT HEADER FORMAT FIX")
