@@ -452,37 +452,6 @@ const InvoiceViewPage = () => {
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-wrap gap-3 mb-6">
-        <Button variant="outline" asChild>
-          <Link to={isEstimate ? "/estimates" : "/invoices"}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to {isEstimate ? "Estimates" : "Invoices"}
-          </Link>
-        </Button>
-          
-          <Button 
-            variant="default" 
-            onClick={generateDocument}
-            disabled={generating}
-          >
-            <FileText className="h-4 w-4 mr-2" />
-            {generating ? 'Generating...' : 'Generate & Download Invoice'}
-          </Button>
-          
-          {downloadUrl && (
-            <a
-              href={downloadUrl.url}
-              download={downloadUrl.filename}
-              className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              Click Here to Download (or Right-Click → Save As)
-            </a>
-          )}
-        </div>
-      </div>
-
       {/* Invoice Details */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Client Information */}
