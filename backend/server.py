@@ -2515,44 +2515,9 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             replace_text_in_paragraph(paragraph, replacements)
     
     # Add payment information section if invoice has payments
+    # DISABLED - payment info should be in template already
     amount_paid = float(invoice.get('amount_paid', 0.0))
-    print(f"DEBUG: Invoice amount_paid = {amount_paid}")
-    
-    if amount_paid > 0:
-        try:
-            from docx.shared import Pt
-            
-            print(f"DEBUG: Adding payment section - amount_paid: ${amount_paid:.2f}")
-            
-            # Blank line before payment section
-            p = doc.add_paragraph()
-            p.paragraph_format.space_after = Pt(0)
-            
-            # Payment Information heading
-            p = doc.add_paragraph("PAYMENT INFORMATION")
-            p.runs[0].font.size = Pt(9)
-            p.paragraph_format.space_after = Pt(0)
-            
-            # Amount Paid
-            p = doc.add_paragraph(f"AMOUNT PAID ${amount_paid:.2f}")
-            p.runs[0].font.size = Pt(9)
-            p.paragraph_format.space_after = Pt(0)
-            
-            # Remaining Balance
-            remaining_balance = float(invoice.get('remaining_balance', invoice['total_amount'] - amount_paid))
-            p = doc.add_paragraph(f"REMAINING BALANCE ${remaining_balance:.2f}")
-            p.runs[0].font.size = Pt(9)
-            p.runs[0].bold = True
-            p.paragraph_format.space_after = Pt(0)
-            
-            print(f"DEBUG: Payment section added successfully!")
-            
-        except Exception as e:
-            print(f"ERROR adding payment section: {e}")
-            import traceback
-            traceback.print_exc()
-    else:
-        print(f"DEBUG: No payment section added - amount_paid is {amount_paid}")
+    print(f"DEBUG: Invoice amount_paid = {amount_paid} (payment section in template)")
     
     # Save generated document
     output = io.BytesIO()
