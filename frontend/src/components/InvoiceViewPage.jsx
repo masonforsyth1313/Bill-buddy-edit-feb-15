@@ -450,55 +450,16 @@ const InvoiceViewPage = () => {
             Delete
           </Button>
         </div>
-                        {formatCurrency(invoice.total_amount)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-blue-900">Amount Paid:</span>
-                      <span className="font-medium text-blue-900">
-                        {formatCurrency(invoice.amount_paid || 0)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm pt-2 border-t border-blue-200">
-                      <span className="text-blue-900 font-semibold">Remaining Balance:</span>
-                      <span className="font-semibold text-blue-900">
-                        {formatCurrency(invoice.remaining_balance || invoice.total_amount)}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Payment Amount</label>
-                    <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={paymentAmount}
-                        onChange={(e) => setPaymentAmount(e.target.value)}
-                        placeholder="Enter payment amount"
-                        className="pl-10"
-                      />
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      You can enter any amount (partial or full payment)
-                    </p>
-                  </div>
-                  
-                  <div className="flex justify-end space-x-2">
-                    <Button variant="outline" onClick={() => setIsPaymentDialogOpen(false)}>
-                      Cancel
-                    </Button>
-                    <Button onClick={recordPayment} data-testid="confirm-payment-btn">
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Record Payment
-                    </Button>
-                  </div>
-                </div>
-              </DialogContent>
-            </Dialog>
-          )}
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex flex-wrap gap-3 mb-6">
+        <Button variant="outline" asChild>
+          <Link to={isEstimate ? "/estimates" : "/invoices"}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to {isEstimate ? "Estimates" : "Invoices"}
+          </Link>
+        </Button>
           
           <Button 
             variant="default" 
