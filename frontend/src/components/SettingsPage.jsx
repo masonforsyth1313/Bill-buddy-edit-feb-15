@@ -474,6 +474,8 @@ const SettingsPage = () => {
               <li><code>(GST if applied)</code> - GST amount</li>
               <li><code>(PST if applied)</code> - PST amount</li>
               <li><code>($ total owing)</code> - Total amount due</li>
+              <li><code>($ amount paid)</code> - Amount paid (shows $0.00 if no payment)</li>
+              <li><code>($ remaining balance)</code> - Remaining balance (shows total if no payment)</li>
             </ul>
           </div>
         </CardContent>
