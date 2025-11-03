@@ -4837,6 +4837,15 @@ def main():
     if not result:
         all_tests_passed = False
     
+    # PRIORITY TEST: Payment Section Debug for INV-01036 (as requested in review)
+    print("\n" + "🎯" * 80)
+    print("PRIORITY TEST: PAYMENT SECTION DEBUG FOR INV-01036")
+    print("🎯" * 80)
+    result = test_payment_section_debug()
+    test_results.append(("Payment Section Debug (INV-01036)", result))
+    if not result:
+        all_tests_passed = False
+    
     # Test 2: Create test data
     print("\n" + "=" * 80)
     products_created, products_success = create_test_products()
