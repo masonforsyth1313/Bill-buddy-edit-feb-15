@@ -4233,6 +4233,7 @@ def test_payment_information_in_generated_documents():
                         gen_response = requests.post(f"{API_BASE}/invoices/{test_invoice_id}/generate", timeout=30)
                         if gen_response.status_code == 200:
                             print(f"   ✅ Document generated for {scenario['description']}")
+                            print(f"      Content-Length: {len(gen_response.content)} bytes")
                         else:
                             print(f"   ❌ Failed to generate document for {scenario['description']}")
                             all_passed = False
