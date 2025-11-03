@@ -1618,6 +1618,39 @@ async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
         "status": new_status
     }
 
+@api_router.put("/invoices/{invoice_id}/clear-payment")
+async def clear_invoice_payment(invoice_id: str):
+    """Clear/reset payment on an invoice"""
+    # Get the invoice
+    invoice = await db.invoices.find_one({"id": invoice_id})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    total_amount = float(invoice['total_amount'])
+    
+    # Reset payment to zero
+    result = await db.invoices.update_one(
+        {"id": invoice_id},
+        {
+            "$set": {
+                "amount_paid": 0.0,
+                "remaining_balance": total_amount,
+                "status": "sent",  # Reset to sent status
+                "updated_at": datetime.utcnow()
+            }
+        }
+    )
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=500, detail="Failed to clear payment")
+    
+    return {
+        "message": "Payment cleared successfully",
+        "amount_paid": 0.0,
+        "remaining_balance": total_amount,
+        "status": "sent"
+    }
+
 # Moved to correct position above
 
 @api_router.delete("/invoices/{invoice_id}")
