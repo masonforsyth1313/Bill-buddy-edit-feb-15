@@ -198,7 +198,9 @@ const InvoiceViewPage = () => {
         const result = await response.json();
         toast.success(result.message || 'Payment recorded successfully!');
         setIsPaymentDialogOpen(false);
-        await fetchInvoice(); // Refresh invoice data
+        
+        // Force complete page reload to ensure fresh data
+        window.location.reload();
       } else {
         const error = await response.json();
         toast.error(error.detail || 'Failed to record payment');
