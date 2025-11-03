@@ -2498,12 +2498,82 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     for paragraph in doc.paragraphs:
         replace_text_in_paragraph(paragraph, replacements)
     
-    # Replace in all tables
+    # Handle tables - special logic for the main invoice table
     for table in doc.tables:
-        for row in table.rows:
-            for cell in row.cells:
-                for paragraph in cell.paragraphs:
-                    replace_text_in_paragraph(paragraph, replacements)
+        # Check if this is the main activity table (has ACTIVITY, QTY, TAX, AMOUNT headers)
+        is_activity_table = False
+        if len(table.rows) > 0 and len(table.rows[0].cells) >= 4:
+            first_row_text = [cell.text.strip() for cell in table.rows[0].cells[:4]]
+            if first_row_text == ['ACTIVITY', 'QTY', 'TAX', 'AMOUNT']:
+                is_activity_table = True
+        
+        if is_activity_table:
+            print(f"DEBUG: Found activity table with {len(table.rows)} rows")
+            
+            # Find where the totals section starts (look for SUBTOTAL)
+            totals_start_row = None
+            for row_idx, row in enumerate(table.rows):
+                cell_text = ' '.join([cell.text for cell in row.cells])
+                if 'SUBTOTAL' in cell_text.upper():
+                    totals_start_row = row_idx
+                    break
+            
+            if totals_start_row:
+                print(f"DEBUG: Totals start at row {totals_start_row}")
+                
+                # Delete existing item rows (between header and totals)
+                rows_to_delete = []
+                for row_idx in range(1, totals_start_row):
+                    rows_to_delete.append(table.rows[row_idx])
+                
+                # Delete in reverse order to avoid index issues
+                for row in reversed(rows_to_delete):
+                    try:
+                        tbl = table._element
+                        tr = row._element
+                        tbl.remove(tr)
+                    except:
+                        pass
+                
+                # Insert actual invoice items
+                for item_idx, item in enumerate(invoice['items']):
+                    # Insert new row after header
+                    new_row = table.add_row()
+                    
+                    # Move the new row to correct position (after header, before totals)
+                    tbl = table._element
+                    new_row_element = new_row._element
+                    tbl.remove(new_row_element)
+                    tbl.insert(1 + item_idx, new_row_element)
+                    
+                    # Fill in the cells
+                    cells = table.rows[1 + item_idx].cells
+                    cells[0].text = item['product_name']
+                    cells[1].text = str(item['quantity'])
+                    
+                    # Tax column
+                    tax_labels = []
+                    if not item.get('gst_exempt', False):
+                        tax_labels.append('GST')
+                    if not item.get('pst_exempt', False):
+                        tax_labels.append('PST')
+                    cells[2].text = '+'.join(tax_labels) if tax_labels else 'N/A'
+                    
+                    cells[3].text = f"${item['total']:.2f}"
+                
+                print(f"DEBUG: Inserted {len(invoice['items'])} items")
+            
+            # Now replace placeholders in the totals section
+            for row in table.rows:
+                for cell in row.cells:
+                    for paragraph in cell.paragraphs:
+                        replace_text_in_paragraph(paragraph, replacements)
+        else:
+            # For other tables, just replace placeholders
+            for row in table.rows:
+                for cell in row.cells:
+                    for paragraph in cell.paragraphs:
+                        replace_text_in_paragraph(paragraph, replacements)
     
     # Replace in headers and footers
     for section in doc.sections:
