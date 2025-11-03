@@ -2320,6 +2320,23 @@ async def download_default_template():
             for run in paragraph.runs:
                 run.bold = True
     
+    # Add payment information section (will show if invoice has payments)
+    doc.add_paragraph()
+    doc.add_paragraph("PAYMENT INFORMATION")
+    payment_table = doc.add_table(rows=2, cols=2)
+    
+    payment_table.rows[0].cells[0].text = 'AMOUNT PAID'
+    payment_table.rows[0].cells[1].text = '($ amount paid)'
+    
+    payment_table.rows[1].cells[0].text = 'REMAINING BALANCE'
+    payment_table.rows[1].cells[1].text = '($ remaining balance)'
+    
+    # Make remaining balance row bold
+    for cell in payment_table.rows[1].cells:
+        for paragraph in cell.paragraphs:
+            for run in paragraph.runs:
+                run.bold = True
+    
     # Save to bytes
     file_stream = io.BytesIO()
     doc.save(file_stream)
