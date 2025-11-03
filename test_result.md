@@ -607,8 +607,10 @@ frontend:
 
 test_plan:
   current_focus:
-    - "All high priority backend tasks completed and tested successfully"
-  stuck_tasks: []
+    - "Payment Information in Generated Invoice Documents - COMPLETED"
+    - "Partial Payment Functionality - STILL HAS ISSUES"
+  stuck_tasks:
+    - "Partial Payment Functionality - payment calculations using replacement instead of additive behavior"
   test_all: false
   test_priority: "high_first"
 
