@@ -4517,6 +4517,273 @@ def test_payment_information_in_invoice_documents():
     
     return all_passed
 
+def test_payment_section_debug():
+    """Debug Payment Section in Document Generation - Specific test for INV-01036"""
+    print("\n🔍 DEBUG PAYMENT SECTION IN DOCUMENT GENERATION")
+    print("Testing specific invoice INV-01036 as requested in review...")
+    
+    all_passed = True
+    target_invoice_number = "INV-01036"
+    target_invoice_id = None
+    
+    # Step 1: Find Invoice INV-01036
+    print("  🔍 Step 1: Finding Invoice INV-01036...")
+    try:
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            print(f"✅ Retrieved {len(invoices)} total invoices")
+            
+            # Find INV-01036
+            target_invoice = None
+            for invoice in invoices:
+                if invoice.get('invoice_number') == target_invoice_number:
+                    target_invoice = invoice
+                    target_invoice_id = invoice['id']
+                    break
+            
+            if target_invoice:
+                print(f"✅ Found target invoice: {target_invoice_number}")
+                print(f"   Invoice ID: {target_invoice['id']}")
+                print(f"   Client: {target_invoice.get('client_name', 'N/A')}")
+                print(f"   Total Amount: ${target_invoice.get('total_amount', 0):.2f}")
+                print(f"   Amount Paid: ${target_invoice.get('amount_paid', 0):.2f}")
+                print(f"   Remaining Balance: ${target_invoice.get('remaining_balance', 0):.2f}")
+                print(f"   Status: {target_invoice.get('status', 'N/A')}")
+            else:
+                print(f"❌ CRITICAL: Invoice {target_invoice_number} not found!")
+                print("   Available invoices:")
+                for inv in invoices[:5]:
+                    print(f"     - {inv.get('invoice_number', 'N/A')} (Status: {inv.get('status', 'N/A')})")
+                return False
+        else:
+            print(f"❌ Failed to get invoices: HTTP {response.status_code}")
+            return False
+    except Exception as e:
+        print(f"❌ Error finding invoice: {e}")
+        return False
+    
+    # Step 2: Record a Test Payment (if amount_paid = 0)
+    print("  💰 Step 2: Recording test payment if needed...")
+    if target_invoice_id and target_invoice:
+        try:
+            current_amount_paid = float(target_invoice.get('amount_paid', 0))
+            
+            if current_amount_paid == 0:
+                print("   📝 Recording $100.00 test payment...")
+                payment_data = {"amount": 100.00}
+                
+                response = requests.put(
+                    f"{API_BASE}/invoices/{target_invoice_id}/payment",
+                    json=payment_data,
+                    timeout=10
+                )
+                
+                if response.status_code == 200:
+                    payment_result = response.json()
+                    print(f"   ✅ Payment recorded successfully")
+                    print(f"      Response: {payment_result.get('message', 'Payment recorded')}")
+                    print(f"      New Amount Paid: ${payment_result.get('amount_paid', 0):.2f}")
+                    print(f"      Remaining Balance: ${payment_result.get('remaining_balance', 0):.2f}")
+                    print(f"      New Status: {payment_result.get('status', 'N/A')}")
+                else:
+                    print(f"   ❌ Failed to record payment: HTTP {response.status_code}")
+                    print(f"      Response: {response.text}")
+                    all_passed = False
+            else:
+                print(f"   ℹ️ Invoice already has payment recorded: ${current_amount_paid:.2f}")
+                
+            # Get updated invoice data
+            response = requests.get(f"{API_BASE}/invoices/{target_invoice_id}", timeout=10)
+            if response.status_code == 200:
+                updated_invoice = response.json()
+                print(f"   📊 Updated invoice data:")
+                print(f"      Amount Paid: ${updated_invoice.get('amount_paid', 0):.2f}")
+                print(f"      Remaining Balance: ${updated_invoice.get('remaining_balance', 0):.2f}")
+                print(f"      Status: {updated_invoice.get('status', 'N/A')}")
+            else:
+                print(f"   ❌ Failed to get updated invoice: HTTP {response.status_code}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"   ❌ Error recording payment: {e}")
+            all_passed = False
+    
+    # Step 3: Generate Document with Debug Logging
+    print("  📄 Step 3: Generating document with debug logging...")
+    if target_invoice_id:
+        try:
+            print(f"   🔧 Generating document for invoice {target_invoice_number}...")
+            
+            response = requests.post(
+                f"{API_BASE}/invoices/{target_invoice_id}/generate",
+                timeout=30  # Longer timeout for document generation
+            )
+            
+            if response.status_code == 200:
+                print(f"   ✅ Document generation successful")
+                print(f"      Content-Type: {response.headers.get('content-type', 'N/A')}")
+                print(f"      Content-Length: {len(response.content)} bytes")
+                
+                # Check if it's a proper Word document
+                if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in response.headers.get('content-type', ''):
+                    print(f"      ✅ Proper Word document format detected")
+                else:
+                    print(f"      ⚠️ Unexpected content type: {response.headers.get('content-type', 'N/A')}")
+                    
+            else:
+                print(f"   ❌ Document generation failed: HTTP {response.status_code}")
+                print(f"      Response: {response.text}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"   ❌ Error generating document: {e}")
+            all_passed = False
+    
+    # Step 4: Check Backend Logs
+    print("  📋 Step 4: Checking backend logs for debug messages...")
+    try:
+        print("   🔍 Searching for debug messages in backend logs...")
+        
+        # Check supervisor logs for backend
+        import subprocess
+        result = subprocess.run(
+            ["tail", "-n", "100", "/var/log/supervisor/backend.err.log"],
+            capture_output=True,
+            text=True,
+            timeout=10
+        )
+        
+        if result.returncode == 0:
+            log_content = result.stdout
+            print(f"   📄 Backend error log (last 100 lines):")
+            
+            # Look for debug messages
+            debug_lines = []
+            payment_lines = []
+            error_lines = []
+            
+            for line in log_content.split('\n'):
+                if 'DEBUG' in line.upper():
+                    debug_lines.append(line.strip())
+                if 'payment' in line.lower():
+                    payment_lines.append(line.strip())
+                if 'ERROR' in line.upper():
+                    error_lines.append(line.strip())
+            
+            print(f"      🔍 Found {len(debug_lines)} DEBUG messages")
+            for debug_line in debug_lines[-5:]:  # Show last 5 debug messages
+                print(f"         DEBUG: {debug_line}")
+                
+            print(f"      💰 Found {len(payment_lines)} payment-related messages")
+            for payment_line in payment_lines[-3:]:  # Show last 3 payment messages
+                print(f"         PAYMENT: {payment_line}")
+                
+            print(f"      ❌ Found {len(error_lines)} ERROR messages")
+            for error_line in error_lines[-3:]:  # Show last 3 error messages
+                print(f"         ERROR: {error_line}")
+                
+            # Look for specific debug messages mentioned in review
+            specific_messages = [
+                "DEBUG: Invoice amount_paid",
+                "DEBUG: Adding payment section",
+                "DEBUG: No payment section added",
+                "ERROR adding payment section"
+            ]
+            
+            found_specific = []
+            for message in specific_messages:
+                for line in log_content.split('\n'):
+                    if message.lower() in line.lower():
+                        found_specific.append(line.strip())
+            
+            if found_specific:
+                print(f"      🎯 Found specific debug messages:")
+                for msg in found_specific:
+                    print(f"         SPECIFIC: {msg}")
+            else:
+                print(f"      ⚠️ No specific debug messages found (may indicate debug logging not active)")
+                
+        else:
+            print(f"   ❌ Failed to read backend logs: {result.stderr}")
+            
+        # Also check stdout log
+        result_out = subprocess.run(
+            ["tail", "-n", "50", "/var/log/supervisor/backend.out.log"],
+            capture_output=True,
+            text=True,
+            timeout=10
+        )
+        
+        if result_out.returncode == 0:
+            out_content = result_out.stdout
+            print(f"   📄 Backend output log (last 50 lines):")
+            
+            # Look for recent activity
+            recent_lines = []
+            for line in out_content.split('\n')[-10:]:
+                if line.strip():
+                    recent_lines.append(line.strip())
+            
+            if recent_lines:
+                print(f"      📝 Recent output:")
+                for line in recent_lines:
+                    print(f"         OUT: {line}")
+            else:
+                print(f"      ℹ️ No recent output in stdout log")
+                
+    except Exception as e:
+        print(f"   ❌ Error checking backend logs: {e}")
+        all_passed = False
+    
+    # Step 5: Download and Verify Document
+    print("  📥 Step 5: Downloading and verifying generated document...")
+    if target_invoice_id:
+        try:
+            response = requests.get(
+                f"{API_BASE}/invoices/{target_invoice_id}/download-latest",
+                timeout=30
+            )
+            
+            if response.status_code == 200:
+                print(f"   ✅ Document download successful")
+                print(f"      Content-Type: {response.headers.get('content-type', 'N/A')}")
+                print(f"      Content-Length: {len(response.content)} bytes")
+                
+                # Check Content-Disposition header for filename
+                content_disposition = response.headers.get('content-disposition', '')
+                if 'filename=' in content_disposition:
+                    filename = content_disposition.split('filename=')[1].strip('"')
+                    print(f"      Filename: {filename}")
+                
+                # Verify it's a reasonable file size for a Word document
+                if len(response.content) > 10000:  # At least 10KB
+                    print(f"      ✅ Document has reasonable size ({len(response.content)} bytes)")
+                else:
+                    print(f"      ⚠️ Document seems small ({len(response.content)} bytes)")
+                    
+                # Check if document contains payment information (basic check)
+                # Note: This is a basic check since we can't easily parse Word docs in this context
+                print(f"      ℹ️ Document verification complete - manual review needed for payment section")
+                
+            else:
+                print(f"   ❌ Document download failed: HTTP {response.status_code}")
+                print(f"      Response: {response.text}")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"   ❌ Error downloading document: {e}")
+            all_passed = False
+    
+    # Summary of findings
+    print("  📊 Step 6: Summary of debug findings...")
+    print(f"   🎯 Target Invoice: {target_invoice_number}")
+    print(f"   💰 Payment Status: {'Recorded' if target_invoice and target_invoice.get('amount_paid', 0) > 0 else 'No payment'}")
+    print(f"   📄 Document Generation: {'Success' if all_passed else 'Issues detected'}")
+    print(f"   📋 Debug Logging: Check logs above for specific debug messages")
+    
+    return all_passed
+
 def main():
     """Main test execution"""
     print("🚀 Starting Swift Invoice Backend Testing...")
