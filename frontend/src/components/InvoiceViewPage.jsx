@@ -219,7 +219,7 @@ const InvoiceViewPage = () => {
       if (response.ok) {
         const result = await response.json();
         toast.success(result.message || 'Payment cleared successfully!');
-        fetchInvoice(); // Refresh invoice data
+        await fetchInvoice(); // Refresh invoice data
       } else {
         const error = await response.json();
         toast.error(error.detail || 'Failed to clear payment');
