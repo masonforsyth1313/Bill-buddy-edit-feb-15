@@ -266,7 +266,7 @@ const InvoiceViewPage = () => {
 
       if (response.ok) {
         toast.success('Invoice status updated successfully');
-        fetchInvoice(); // Refresh invoice data
+        await fetchInvoice(); // Refresh invoice data
       } else {
         toast.error('Failed to update invoice status');
       }
