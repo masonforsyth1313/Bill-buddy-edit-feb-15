@@ -4784,6 +4784,244 @@ def test_payment_section_debug():
     
     return all_passed
 
+def test_custom_template_document_generation():
+    """Test Custom Template Document Generation - User's Custom Invoice Template"""
+    print("\n🔍 Testing Custom Template Document Generation...")
+    
+    all_passed = True
+    test_invoice_id = None
+    
+    # Step 1: Find an invoice to test with
+    print("  📋 Step 1: Finding an invoice to test with...")
+    try:
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            if len(invoices) > 0:
+                # Prefer an invoice with payment recorded for comprehensive testing
+                test_invoice = None
+                for invoice in invoices:
+                    if invoice.get('amount_paid', 0) > 0:
+                        test_invoice = invoice
+                        break
+                
+                # If no invoice with payment, use the first one
+                if not test_invoice:
+                    test_invoice = invoices[0]
+                
+                test_invoice_id = test_invoice['id']
+                print(f"✅ Found test invoice: {test_invoice['invoice_number']}")
+                print(f"   Client: {test_invoice['client_name']}")
+                print(f"   Total: ${test_invoice['total_amount']:.2f}")
+                print(f"   Amount Paid: ${test_invoice.get('amount_paid', 0):.2f}")
+                print(f"   Status: {test_invoice['status']}")
+                
+                # Show placeholders that should be filled
+                print(f"   Expected placeholders to be filled:")
+                print(f"     - Company info: (company name), (company phone number), etc.")
+                print(f"     - Invoice details: (#) = {test_invoice['invoice_number']}, (date sent) = {test_invoice['issue_date']}")
+                print(f"     - Financial: ($ subtotal) = ${test_invoice['subtotal']:.2f}, ($ total owing) = ${test_invoice['total_amount']:.2f}")
+                if test_invoice.get('amount_paid', 0) > 0:
+                    print(f"     - Payment info: ($ amount paid) = ${test_invoice['amount_paid']:.2f}, ($ remaining balance) = ${test_invoice.get('remaining_balance', 0):.2f}")
+            else:
+                print("❌ No invoices found to test with")
+                return False
+        else:
+            print(f"❌ Failed to get invoices: HTTP {response.status_code}")
+            return False
+    except Exception as e:
+        print(f"❌ Error getting invoices: {e}")
+        return False
+    
+    # Step 2: Generate document with user's custom template
+    print("  📄 Step 2: Generating document with user's custom template...")
+    try:
+        if test_invoice_id:
+            response = requests.post(f"{API_BASE}/invoices/{test_invoice_id}/generate", timeout=30)
+            if response.status_code == 200:
+                print("✅ Document generation successful!")
+                
+                # Check response headers
+                content_type = response.headers.get('content-type', '')
+                content_disposition = response.headers.get('content-disposition', '')
+                
+                print(f"   Content-Type: {content_type}")
+                print(f"   Content-Disposition: {content_disposition}")
+                
+                # Verify it's a Word document
+                if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in content_type:
+                    print("✅ Correct Word document content type")
+                else:
+                    print(f"❌ Unexpected content type: {content_type}")
+                    all_passed = False
+                
+                # Check file size
+                content_length = len(response.content)
+                print(f"   Document size: {content_length} bytes")
+                
+                if content_length > 1000:  # Should be substantial for a real document
+                    print("✅ Document has reasonable size")
+                else:
+                    print(f"❌ Document seems too small: {content_length} bytes")
+                    all_passed = False
+                    
+            else:
+                print(f"❌ Document generation failed: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+    except Exception as e:
+        print(f"❌ Error generating document: {e}")
+        all_passed = False
+    
+    # Step 3: Download and verify the generated document
+    print("  📥 Step 3: Downloading and verifying the generated document...")
+    try:
+        if test_invoice_id:
+            response = requests.get(f"{API_BASE}/invoices/{test_invoice_id}/download-latest", timeout=30)
+            if response.status_code == 200:
+                print("✅ Document download successful!")
+                
+                # Check response headers
+                content_type = response.headers.get('content-type', '')
+                content_disposition = response.headers.get('content-disposition', '')
+                
+                print(f"   Content-Type: {content_type}")
+                print(f"   Content-Disposition: {content_disposition}")
+                
+                # Verify it's a Word document
+                if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in content_type:
+                    print("✅ Downloaded document has correct Word format")
+                else:
+                    print(f"❌ Downloaded document has unexpected content type: {content_type}")
+                    all_passed = False
+                
+                # Check filename in Content-Disposition
+                if 'filename=' in content_disposition and test_invoice['invoice_number'] in content_disposition:
+                    print(f"✅ Filename contains invoice number: {test_invoice['invoice_number']}")
+                else:
+                    print(f"❌ Filename doesn't contain invoice number or is missing")
+                    all_passed = False
+                
+                # Check file size
+                content_length = len(response.content)
+                print(f"   Downloaded document size: {content_length} bytes")
+                
+                if content_length > 1000:
+                    print("✅ Downloaded document has reasonable size")
+                else:
+                    print(f"❌ Downloaded document seems too small: {content_length} bytes")
+                    all_passed = False
+                    
+            else:
+                print(f"❌ Document download failed: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+    except Exception as e:
+        print(f"❌ Error downloading document: {e}")
+        all_passed = False
+    
+    # Step 4: Check for any backend errors or issues
+    print("  🔍 Step 4: Checking for backend errors or issues...")
+    try:
+        # Test the template endpoint to ensure custom template is available
+        response = requests.get(f"{API_BASE}/templates/default", timeout=10)
+        if response.status_code == 200:
+            print("✅ Default template endpoint accessible")
+            
+            content_type = response.headers.get('content-type', '')
+            if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in content_type:
+                print("✅ Default template returns Word document")
+            else:
+                print(f"❌ Default template returns unexpected content type: {content_type}")
+                all_passed = False
+                
+            template_size = len(response.content)
+            print(f"   Template size: {template_size} bytes")
+            
+            if template_size > 1000:
+                print("✅ Template has reasonable size")
+            else:
+                print(f"❌ Template seems too small: {template_size} bytes")
+                all_passed = False
+                
+        else:
+            print(f"❌ Cannot access default template: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error checking template: {e}")
+        all_passed = False
+    
+    # Step 5: Verify template structure and placeholders
+    print("  📋 Step 5: Verifying template structure and placeholders...")
+    try:
+        # Check if we can get user settings (for company info placeholders)
+        response = requests.get(f"{API_BASE}/user-settings", timeout=10)
+        if response.status_code == 200:
+            settings = response.json()
+            print("✅ User settings accessible for placeholder replacement")
+            
+            # Show what company info should be filled
+            company_fields = ['business_name', 'phone', 'address', 'email', 'gst_registration']
+            for field in company_fields:
+                value = settings.get(field, 'Not set')
+                print(f"   {field}: {value}")
+                
+            # Check if logo is available
+            if settings.get('logo'):
+                print("✅ Company logo available for template")
+            else:
+                print("⚠️ No company logo set (logo placeholder may be empty)")
+                
+        else:
+            print(f"❌ Cannot access user settings: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error checking user settings: {e}")
+        all_passed = False
+    
+    # Step 6: Test with different invoice scenarios
+    print("  🔄 Step 6: Testing with different invoice scenarios...")
+    try:
+        # Find invoices with different statuses/payment states
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            
+            # Test scenarios
+            scenarios = [
+                ("No payment", lambda inv: inv.get('amount_paid', 0) == 0),
+                ("Partial payment", lambda inv: 0 < inv.get('amount_paid', 0) < inv.get('total_amount', 0)),
+                ("Full payment", lambda inv: inv.get('amount_paid', 0) >= inv.get('total_amount', 0))
+            ]
+            
+            for scenario_name, condition in scenarios:
+                matching_invoices = [inv for inv in invoices if condition(inv)]
+                if matching_invoices:
+                    test_inv = matching_invoices[0]
+                    print(f"   Testing {scenario_name} scenario with {test_inv['invoice_number']}")
+                    
+                    # Quick generation test
+                    gen_response = requests.post(f"{API_BASE}/invoices/{test_inv['id']}/generate", timeout=20)
+                    if gen_response.status_code == 200:
+                        print(f"   ✅ {scenario_name} document generation successful")
+                    else:
+                        print(f"   ❌ {scenario_name} document generation failed: HTTP {gen_response.status_code}")
+                        all_passed = False
+                else:
+                    print(f"   ℹ️ No invoices found for {scenario_name} scenario")
+                    
+        else:
+            print(f"❌ Cannot get invoices for scenario testing: HTTP {response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error testing scenarios: {e}")
+        all_passed = False
+    
+    return all_passed
+
 def main():
     """Main test execution"""
     print("🚀 Starting Swift Invoice Backend Testing...")
