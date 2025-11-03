@@ -625,7 +625,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Payment Information in Generated Invoice Documents - COMPLETED ✅"
+    - "Custom Template Document Generation - COMPLETED ✅"
     - "Partial Payment Functionality - STILL HAS ISSUES ❌"
   stuck_tasks:
     - "Partial Payment Functionality - payment calculations using replacement instead of additive behavior"
