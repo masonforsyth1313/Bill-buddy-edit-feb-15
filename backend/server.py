@@ -2502,8 +2502,32 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     for paragraph in doc.paragraphs:
         replace_text_in_paragraph(paragraph, replacements)
     
-    # Replace in all tables - DO NOT modify structure, just replace text
-    for table in doc.tables:
+    # Replace in all tables AND fill in invoice line items
+    for table_idx, table in enumerate(doc.tables):
+        # Check if this is the main activity table (8 rows with headers)
+        if len(table.rows) == 8 and len(table.rows[0].cells) == 4:
+            # Check if first row has activity headers
+            first_row_text = ''.join([cell.text for cell in table.rows[0].cells])
+            if 'ACTIVITY' in first_row_text and 'QTY' in first_row_text:
+                print(f"DEBUG: Found main activity table, filling with {len(invoice['items'])} items")
+                
+                # Fill rows 1-2 with actual invoice items
+                for item_idx, item in enumerate(invoice['items'][:2]):  # Max 2 items
+                    row = table.rows[1 + item_idx]
+                    row.cells[0].text = item['product_name']
+                    row.cells[1].text = str(item['quantity'])
+                    
+                    # Tax column
+                    tax_labels = []
+                    if not item.get('gst_exempt', False):
+                        tax_labels.append('GST')
+                    if not item.get('pst_exempt', False):
+                        tax_labels.append('PST')
+                    row.cells[2].text = '+'.join(tax_labels) if tax_labels else 'N/A'
+                    
+                    row.cells[3].text = f"${item['total']:.2f}"
+        
+        # Replace placeholders in all cells
         for row in table.rows:
             for cell in row.cells:
                 for paragraph in cell.paragraphs:
