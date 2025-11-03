@@ -215,14 +215,18 @@ const InvoiceViewPage = () => {
     }
 
     try {
+      console.log('Clearing payment for invoice:', id);
       const response = await fetch(`${API}/invoices/${id}/clear-payment`, {
         method: 'PUT',
       });
 
       if (response.ok) {
         const result = await response.json();
+        console.log('Clear payment response:', result);
         toast.success(result.message || 'Payment cleared successfully!');
+        console.log('Fetching updated invoice data...');
         await fetchInvoice(); // Refresh invoice data
+        console.log('Invoice data refreshed');
       } else {
         const error = await response.json();
         toast.error(error.detail || 'Failed to clear payment');
