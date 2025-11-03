@@ -2521,21 +2521,17 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         for paragraph in section.footer.paragraphs:
             replace_text_in_paragraph(paragraph, replacements)
     
-    # Add payment information section if invoice has payments (and template doesn't already have it)
-    amount_paid = invoice.get('amount_paid', 0.0)
+    # Add payment information section if invoice has payments
+    amount_paid = float(invoice.get('amount_paid', 0.0))
+    print(f"DEBUG: Invoice amount_paid = {amount_paid}")
+    
     if amount_paid > 0:
-        # Check if template already has payment information placeholders
-        has_payment_section = False
-        for paragraph in doc.paragraphs:
-            if '($ amount paid)' in paragraph.text.lower() or 'amount paid' in paragraph.text.lower():
-                has_payment_section = True
-                break
-        
-        # If template doesn't have payment section, add it dynamically
-        if not has_payment_section:
+        try:
             from docx.shared import Pt
             from docx.oxml.ns import qn
             from docx.oxml import OxmlElement
+            
+            print(f"DEBUG: Adding payment section - amount_paid: ${amount_paid:.2f}")
             
             # Add spacing
             doc.add_paragraph()
@@ -2561,7 +2557,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             payment_table.rows[0].cells[1].text = f"${amount_paid:.2f}"
             
             # Remaining Balance row
-            remaining_balance = invoice.get('remaining_balance', invoice['total_amount'] - amount_paid)
+            remaining_balance = float(invoice.get('remaining_balance', invoice['total_amount'] - amount_paid))
             payment_table.rows[1].cells[0].text = 'REMAINING BALANCE'
             payment_table.rows[1].cells[1].text = f"${remaining_balance:.2f}"
             
@@ -2570,6 +2566,15 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                 for paragraph in cell.paragraphs:
                     for run in paragraph.runs:
                         run.bold = True
+            
+            print(f"DEBUG: Payment section added successfully!")
+            
+        except Exception as e:
+            print(f"ERROR adding payment section: {e}")
+            import traceback
+            traceback.print_exc()
+    else:
+        print(f"DEBUG: No payment section added - amount_paid is {amount_paid}")
     
     # Save generated document
     output = io.BytesIO()
