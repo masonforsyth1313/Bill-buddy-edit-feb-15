@@ -4054,15 +4054,16 @@ def test_payment_information_in_generated_documents():
             # Generate document
             response = requests.post(f"{API_BASE}/invoices/{test_invoice_id}/generate", timeout=30)
             if response.status_code == 200:
-                result = response.json()
                 print(f"✅ Document generated successfully for invoice with no payment")
-                print(f"   Message: {result.get('message', 'Generated')}")
+                print(f"   Content-Type: {response.headers.get('content-type', 'N/A')}")
+                print(f"   Content-Length: {len(response.content)} bytes")
                 
-                # Verify document was created
-                if 'document_id' in result or 'filename' in result:
-                    print("✅ Document creation confirmed")
+                # Verify it's a Word document
+                if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in response.headers.get('content-type', ''):
+                    print("✅ Generated document is proper Word format")
                 else:
-                    print("⚠️ Document creation response unclear")
+                    print(f"❌ Generated document has incorrect content type: {response.headers.get('content-type', 'N/A')}")
+                    all_passed = False
             else:
                 print(f"❌ Failed to generate document: HTTP {response.status_code}")
                 print(f"   Response: {response.text}")
