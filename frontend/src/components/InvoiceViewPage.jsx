@@ -19,7 +19,8 @@ import {
   ArrowLeft,
   CreditCard,
   Download,
-  File
+  File,
+  Trash2
 } from 'lucide-react';
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
