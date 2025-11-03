@@ -441,6 +441,16 @@ const InvoiceViewPage = () => {
             </Button>
           )}
           
+          {/* Generate Document Button */}
+          <Button 
+            variant="default" 
+            onClick={generateDocument}
+            disabled={generating}
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            {generating ? 'Generating...' : `Generate & Download ${isEstimate ? 'Estimate' : 'Invoice'}`}
+          </Button>
+          
           {/* Delete Button */}
           <Button 
             variant="destructive" 
