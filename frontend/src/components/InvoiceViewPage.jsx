@@ -200,6 +200,54 @@ const InvoiceViewPage = () => {
     }
   };
 
+  const clearPayment = async () => {
+    if (!window.confirm('Are you sure you want to clear all payments on this invoice?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API}/invoices/${id}/clear-payment`, {
+        method: 'PUT',
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast.success(result.message || 'Payment cleared successfully!');
+        fetchInvoice(); // Refresh invoice data
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to clear payment');
+      }
+    } catch (error) {
+      console.error('Error clearing payment:', error);
+      toast.error('Error clearing payment');
+    }
+  };
+
+  const deleteInvoice = async () => {
+    if (!window.confirm(`Are you sure you want to delete this ${isEstimate ? 'estimate' : 'invoice'}? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      const endpoint = isEstimate ? 'estimates' : 'invoices';
+      const response = await fetch(`${API}/${endpoint}/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        toast.success(`${isEstimate ? 'Estimate' : 'Invoice'} deleted successfully!`);
+        navigate(isEstimate ? '/estimates' : '/invoices');
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || `Failed to delete ${isEstimate ? 'estimate' : 'invoice'}`);
+      }
+    } catch (error) {
+      console.error('Error deleting:', error);
+      toast.error(`Error deleting ${isEstimate ? 'estimate' : 'invoice'}`);
+    }
+  };
+
   const updateStatus = async (status) => {
     try {
       const response = await fetch(`${API}/invoices/${id}/status`, {
