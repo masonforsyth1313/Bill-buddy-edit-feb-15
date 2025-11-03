@@ -1562,14 +1562,18 @@ async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     
-    # Get total amount
+    # Get current amount paid and total amount
+    current_amount_paid = float(invoice.get('amount_paid', 0.0))
     total_amount = float(invoice['total_amount'])
-    new_amount_paid = float(payment.amount)
+    payment_amount = float(payment.amount)
+    
+    # Calculate NEW total amount paid (ADDITIVE behavior)
+    new_amount_paid = current_amount_paid + payment_amount
     
     # Calculate remaining balance
     remaining_balance = total_amount - new_amount_paid
     
-    # Determine new status based on payment
+    # Determine new status based on total amount paid
     # Use small epsilon for floating point comparison
     epsilon = 0.01  # 1 cent tolerance
     
@@ -1582,7 +1586,7 @@ async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
         # Partial payment
         new_status = "partially_paid"
     else:
-        # Zero payment - keep existing status or set to sent
+        # Zero total payment - keep existing status or set to sent
         current_status = invoice.get('status', 'sent')
         if current_status in ['paid', 'partially_paid']:
             new_status = "sent"
