@@ -554,7 +554,7 @@ frontend:
     implemented: true
     working: false
     file: "backend/server.py, frontend/src/components/InvoiceViewPage.jsx, frontend/src/components/InvoicesPage.jsx"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
     needs_retesting: false
     status_history:
@@ -564,6 +564,9 @@ frontend:
         - working: false
           agent: "testing"
           comment: "🔍 COMPREHENSIVE PARTIAL PAYMENT TESTING COMPLETED - MIXED RESULTS. WORKING FEATURES: ✅ Invoice model has amount_paid and remaining_balance fields, ✅ New invoices have correct initial values (amount_paid=0.0, remaining_balance=total_amount), ✅ PUT /api/invoices/{id}/payment endpoint works, ✅ Partial payments correctly set status to 'partially_paid', ✅ Partial payment amounts calculated correctly ($50 payment on $36537.87 invoice = amount_paid:$50, remaining:$36487.87), ✅ Values persist correctly in database, ✅ Overpayment handling works (amount capped at total, status='paid', remaining=0), ✅ Multiple payments use REPLACEMENT behavior (not additive), ✅ $0 payments don't change status to partially_paid. CRITICAL ISSUES FOUND: ❌ Full payment logic broken - when paying remaining balance ($36487.87), status stayed 'partially_paid' instead of changing to 'paid', remaining balance was $50.0 instead of 0.0, ❌ Remaining balance calculations inconsistent in multiple payment scenarios (first $50 payment on $150 invoice showed remaining=$116.50 instead of $100.00), ❌ Negative payments accepted and create negative amount_paid values (should be rejected with 400/422 error). CORE FUNCTIONALITY: The basic partial payment feature works but has calculation and status update bugs that prevent full payments from being properly recognized."
+        - working: false
+          agent: "testing"
+          comment: "🚨 RETESTED PARTIAL PAYMENT FIXES - STILL CRITICAL ISSUES! Tested the specific fixes mentioned in review request. RESULTS: 1) ✅ FIXED: Negative payment validation now working - returns 400 error with message 'Payment amount cannot be negative', 2) ❌ STILL BROKEN: Payment calculations are incorrect - $50 payment on $879.67 invoice shows remaining=$926.43 instead of expected $829.67, 3) ❌ STILL BROKEN: Full payment logic fails - when paying remaining balance ($926.43), status stays 'partially_paid' instead of changing to 'paid', remaining shows $50.00 instead of 0.0, 4) ❌ STILL BROKEN: Multiple payments workflow broken - $50 payment on $150 invoice shows remaining=$116.50 instead of $100.00, second $100 payment shows remaining=$66.50 instead of 0.0. ROOT CAUSE: The payment endpoint appears to be using REPLACEMENT behavior (new_amount_paid = payment.amount) instead of ADDITIVE behavior (new_amount_paid = current_amount_paid + payment.amount). The epsilon comparison for full payment detection may also be incorrect. CRITICAL: The fixes mentioned in the review request have NOT resolved the core calculation issues."
 
 metadata:
   created_by: "testing_agent"
