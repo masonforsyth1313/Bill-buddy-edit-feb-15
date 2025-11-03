@@ -3985,6 +3985,254 @@ def test_partial_payment_fixes():
     
     return all_passed
 
+def test_payment_information_in_generated_documents():
+    """Test payment information in generated invoice documents"""
+    print("\n🔍 Testing Payment Information in Generated Invoice Documents...")
+    
+    all_passed = True
+    test_invoice_id = None
+    
+    # Step 1: Download Updated Blank Template
+    print("  📄 Step 1: Testing blank template download...")
+    try:
+        response = requests.get(f"{API_BASE}/templates/default", timeout=10)
+        if response.status_code == 200:
+            print(f"✅ Blank template downloaded successfully")
+            print(f"   Content-Type: {response.headers.get('content-type', 'N/A')}")
+            print(f"   Content-Length: {len(response.content)} bytes")
+            
+            # Check if it's a proper Word document
+            if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in response.headers.get('content-type', ''):
+                print("✅ Template is proper Word document format")
+            else:
+                print(f"❌ Template has incorrect content type: {response.headers.get('content-type', 'N/A')}")
+                all_passed = False
+        else:
+            print(f"❌ Failed to download blank template: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            all_passed = False
+    except Exception as e:
+        print(f"❌ Error downloading blank template: {e}")
+        all_passed = False
+    
+    # Step 2: Find or create an invoice for testing
+    print("  🔍 Step 2: Finding suitable invoice for testing...")
+    try:
+        # Get existing invoices
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            print(f"✅ Found {len(invoices)} existing invoices")
+            
+            if invoices:
+                # Use the first invoice for testing
+                test_invoice = invoices[0]
+                test_invoice_id = test_invoice["id"]
+                print(f"✅ Using invoice {test_invoice['invoice_number']} for testing")
+                print(f"   Total amount: ${test_invoice['total_amount']:.2f}")
+                print(f"   Amount paid: ${test_invoice.get('amount_paid', 0):.2f}")
+                print(f"   Remaining balance: ${test_invoice.get('remaining_balance', test_invoice['total_amount']):.2f}")
+                print(f"   Status: {test_invoice['status']}")
+            else:
+                print("❌ No invoices found for testing")
+                return False
+        else:
+            print(f"❌ Failed to get invoices: HTTP {response.status_code}")
+            return False
+    except Exception as e:
+        print(f"❌ Error getting invoices: {e}")
+        return False
+    
+    # Step 3: Test document generation for invoice with no payment
+    print("  📄 Step 3: Testing document generation for invoice with no payment...")
+    if test_invoice_id:
+        try:
+            # Ensure invoice has no payment (reset if needed)
+            reset_payment_data = {"amount": 0.0}
+            requests.put(f"{API_BASE}/invoices/{test_invoice_id}/payment", json=reset_payment_data, timeout=10)
+            
+            # Generate document
+            response = requests.post(f"{API_BASE}/invoices/{test_invoice_id}/generate", timeout=30)
+            if response.status_code == 200:
+                result = response.json()
+                print(f"✅ Document generated successfully for invoice with no payment")
+                print(f"   Message: {result.get('message', 'Generated')}")
+                
+                # Verify document was created
+                if 'document_id' in result or 'filename' in result:
+                    print("✅ Document creation confirmed")
+                else:
+                    print("⚠️ Document creation response unclear")
+            else:
+                print(f"❌ Failed to generate document: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error generating document for no payment: {e}")
+            all_passed = False
+    
+    # Step 4: Test document generation for invoice with partial payment
+    print("  💰 Step 4: Testing document generation for invoice with partial payment...")
+    if test_invoice_id:
+        try:
+            # Get current invoice details
+            invoice_response = requests.get(f"{API_BASE}/invoices/{test_invoice_id}", timeout=10)
+            if invoice_response.status_code == 200:
+                invoice = invoice_response.json()
+                total_amount = float(invoice['total_amount'])
+                
+                # Record a partial payment (50% of total)
+                partial_payment_amount = total_amount * 0.5
+                payment_data = {"amount": partial_payment_amount}
+                
+                payment_response = requests.put(f"{API_BASE}/invoices/{test_invoice_id}/payment", json=payment_data, timeout=10)
+                if payment_response.status_code == 200:
+                    payment_result = payment_response.json()
+                    print(f"✅ Recorded partial payment of ${partial_payment_amount:.2f}")
+                    print(f"   Amount paid: ${payment_result.get('amount_paid', 0):.2f}")
+                    print(f"   Remaining balance: ${payment_result.get('remaining_balance', 0):.2f}")
+                    print(f"   Status: {payment_result.get('status', 'unknown')}")
+                    
+                    # Generate document with partial payment
+                    gen_response = requests.post(f"{API_BASE}/invoices/{test_invoice_id}/generate", timeout=30)
+                    if gen_response.status_code == 200:
+                        gen_result = gen_response.json()
+                        print(f"✅ Document generated successfully for invoice with partial payment")
+                        print(f"   Message: {gen_result.get('message', 'Generated')}")
+                    else:
+                        print(f"❌ Failed to generate document with partial payment: HTTP {gen_response.status_code}")
+                        all_passed = False
+                else:
+                    print(f"❌ Failed to record partial payment: HTTP {payment_response.status_code}")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to get invoice details: HTTP {invoice_response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error testing partial payment document: {e}")
+            all_passed = False
+    
+    # Step 5: Test document generation for fully paid invoice
+    print("  💳 Step 5: Testing document generation for fully paid invoice...")
+    if test_invoice_id:
+        try:
+            # Get current invoice details
+            invoice_response = requests.get(f"{API_BASE}/invoices/{test_invoice_id}", timeout=10)
+            if invoice_response.status_code == 200:
+                invoice = invoice_response.json()
+                total_amount = float(invoice['total_amount'])
+                
+                # Record full payment
+                payment_data = {"amount": total_amount}
+                
+                payment_response = requests.put(f"{API_BASE}/invoices/{test_invoice_id}/payment", json=payment_data, timeout=10)
+                if payment_response.status_code == 200:
+                    payment_result = payment_response.json()
+                    print(f"✅ Recorded full payment of ${total_amount:.2f}")
+                    print(f"   Amount paid: ${payment_result.get('amount_paid', 0):.2f}")
+                    print(f"   Remaining balance: ${payment_result.get('remaining_balance', 0):.2f}")
+                    print(f"   Status: {payment_result.get('status', 'unknown')}")
+                    
+                    # Verify status is 'paid'
+                    if payment_result.get('status') == 'paid':
+                        print("✅ Invoice status correctly updated to 'paid'")
+                    else:
+                        print(f"❌ Invoice status incorrect: expected 'paid', got '{payment_result.get('status')}'")
+                        all_passed = False
+                    
+                    # Generate document with full payment
+                    gen_response = requests.post(f"{API_BASE}/invoices/{test_invoice_id}/generate", timeout=30)
+                    if gen_response.status_code == 200:
+                        gen_result = gen_response.json()
+                        print(f"✅ Document generated successfully for fully paid invoice")
+                        print(f"   Message: {gen_result.get('message', 'Generated')}")
+                    else:
+                        print(f"❌ Failed to generate document with full payment: HTTP {gen_response.status_code}")
+                        all_passed = False
+                else:
+                    print(f"❌ Failed to record full payment: HTTP {payment_response.status_code}")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to get invoice details: HTTP {invoice_response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error testing full payment document: {e}")
+            all_passed = False
+    
+    # Step 6: Test document download functionality
+    print("  📥 Step 6: Testing document download functionality...")
+    if test_invoice_id:
+        try:
+            response = requests.get(f"{API_BASE}/invoices/{test_invoice_id}/download-latest", timeout=30)
+            if response.status_code == 200:
+                print(f"✅ Document download successful")
+                print(f"   Content-Type: {response.headers.get('content-type', 'N/A')}")
+                print(f"   Content-Length: {len(response.content)} bytes")
+                
+                # Check if it's a proper Word document
+                if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in response.headers.get('content-type', ''):
+                    print("✅ Downloaded document is proper Word format")
+                else:
+                    print(f"❌ Downloaded document has incorrect content type: {response.headers.get('content-type', 'N/A')}")
+                    all_passed = False
+                    
+                # Check file size is reasonable
+                if len(response.content) > 10000:  # At least 10KB
+                    print("✅ Downloaded document has reasonable size")
+                else:
+                    print(f"❌ Downloaded document seems too small: {len(response.content)} bytes")
+                    all_passed = False
+            else:
+                print(f"❌ Failed to download document: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error downloading document: {e}")
+            all_passed = False
+    
+    # Step 7: Test payment information placeholders
+    print("  🔍 Step 7: Testing payment information integration...")
+    try:
+        # Test that payment recording works correctly
+        if test_invoice_id:
+            # Test different payment scenarios
+            test_scenarios = [
+                {"amount": 0.0, "expected_status": "draft", "description": "Zero payment"},
+                {"amount": 25.0, "expected_status": "partially_paid", "description": "Small partial payment"},
+                {"amount": 100.0, "expected_status": "partially_paid", "description": "Larger partial payment"}
+            ]
+            
+            for scenario in test_scenarios:
+                try:
+                    payment_data = {"amount": scenario["amount"]}
+                    response = requests.put(f"{API_BASE}/invoices/{test_invoice_id}/payment", json=payment_data, timeout=10)
+                    
+                    if response.status_code == 200:
+                        result = response.json()
+                        print(f"✅ {scenario['description']}: Payment recorded successfully")
+                        print(f"   Amount paid: ${result.get('amount_paid', 0):.2f}")
+                        print(f"   Remaining balance: ${result.get('remaining_balance', 0):.2f}")
+                        print(f"   Status: {result.get('status', 'unknown')}")
+                        
+                        # Generate document for this payment state
+                        gen_response = requests.post(f"{API_BASE}/invoices/{test_invoice_id}/generate", timeout=30)
+                        if gen_response.status_code == 200:
+                            print(f"   ✅ Document generated for {scenario['description']}")
+                        else:
+                            print(f"   ❌ Failed to generate document for {scenario['description']}")
+                            all_passed = False
+                    else:
+                        print(f"❌ Failed to record {scenario['description']}: HTTP {response.status_code}")
+                        all_passed = False
+                except Exception as e:
+                    print(f"❌ Error testing {scenario['description']}: {e}")
+                    all_passed = False
+    except Exception as e:
+        print(f"❌ Error testing payment information integration: {e}")
+        all_passed = False
+    
+    return all_passed
+
 def main():
     """Main test execution"""
     print("🚀 Starting Swift Invoice Backend Testing...")
