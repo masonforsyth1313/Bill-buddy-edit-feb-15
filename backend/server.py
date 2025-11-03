@@ -2345,6 +2345,7 @@ async def download_default_template():
 @api_router.post("/invoices/{invoice_id}/generate")
 async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     """Generate invoice document from template"""
+    print(f"DEBUG: generate_invoice_document called with user_id='{user_id}'")
     # Get invoice
     invoice = await db.invoices.find_one({"id": invoice_id})
     if not invoice:
