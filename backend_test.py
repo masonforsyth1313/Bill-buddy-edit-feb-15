@@ -4293,6 +4293,15 @@ def main():
     if not result:
         all_tests_passed = False
     
+    # PRIORITY TEST: Payment Information in Invoice Documents (as requested in review)
+    print("\n" + "🎯" * 80)
+    print("PRIORITY TEST: PAYMENT INFORMATION IN INVOICE DOCUMENTS")
+    print("🎯" * 80)
+    result = test_payment_information_in_invoice_documents()
+    test_results.append(("Payment Information in Invoice Documents", result))
+    if not result:
+        all_tests_passed = False
+    
     # Test 2: Create test data
     print("\n" + "=" * 80)
     products_created, products_success = create_test_products()
