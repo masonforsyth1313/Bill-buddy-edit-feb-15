@@ -152,7 +152,12 @@ const InvoiceViewPage = () => {
 
   const fetchInvoice = async () => {
     try {
-      const response = await fetch(`${API}/invoices/${id}`);
+      const response = await fetch(`${API}/invoices/${id}`, {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache'
+        }
+      });
       if (response.ok) {
         const data = await response.json();
         setInvoice(data);
