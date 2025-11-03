@@ -152,10 +152,13 @@ const InvoiceViewPage = () => {
 
   const fetchInvoice = async () => {
     try {
-      const response = await fetch(`${API}/invoices/${id}`, {
+      // Add timestamp to URL to prevent caching
+      const timestamp = new Date().getTime();
+      const response = await fetch(`${API}/invoices/${id}?t=${timestamp}`, {
         headers: {
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
       if (response.ok) {
