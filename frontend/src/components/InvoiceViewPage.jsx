@@ -91,8 +91,8 @@ const InvoiceViewPage = () => {
         // Show success message
         toast.success(result.message);
         
-        // Create direct download link (remove leading slash to avoid double /api/)
-        const downloadUrl = `${API}${result.download_url.startsWith('/') ? result.download_url.slice(1) : result.download_url}`;
+        // Create direct download link using backend URL directly
+        const downloadUrl = `${BACKEND_URL}${result.download_url}`;
         console.log('Download URL:', downloadUrl);
         
         // Trigger immediate download
