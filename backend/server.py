@@ -2791,65 +2791,8 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                     for placeholder, value in replacements.items():
                         replace_in_paragraph(paragraph, placeholder, value)
     
-    # Fill invoice items summary into Table 2 (Labour row 1, Materials row 2)
-    if len(doc.tables) >= 3 and invoice.get('items'):
-        items_table = doc.tables[2]
-        items = invoice.get('items', [])
-        
-        print(f"Calculating labour and materials from {len(items)} items...")
-        
-        # Calculate labour (items with "journeyman" or labour-related keywords)
-        labour_hours = 0
-        labour_amount = 0
-        materials_amount = 0
-        
-        for item in items:
-            product_name = item.get('product_name', '').lower()
-            quantity = item.get('quantity', 0)
-            unit_price = item.get('unit_price', 0)
-            total = quantity * unit_price
-            
-            # Check if this is a labour item (journeyman, labour, etc.)
-            if 'journeyman' in product_name or 'labour' in product_name or 'labor' in product_name:
-                labour_hours += quantity
-                labour_amount += total
-            else:
-                # Everything else is materials
-                materials_amount += total
-        
-        print(f"Labour: {labour_hours} hours, ${labour_amount:.2f}")
-        print(f"Materials: ${materials_amount:.2f}")
-        
-        # Fill Row 1 (Labour) - assuming it exists
-        if len(items_table.rows) > 1:
-            row1 = items_table.rows[1]
-            if len(row1.cells) >= 4:
-                # Use the replace function for each cell
-                for para in row1.cells[0].paragraphs:
-                    replace_in_paragraph(para, '', '')  # Clear if needed
-                for para in row1.cells[1].paragraphs:
-                    replace_in_paragraph(para, '', '')
-                for para in row1.cells[2].paragraphs:
-                    replace_in_paragraph(para, '', '')
-                for para in row1.cells[3].paragraphs:
-                    replace_in_paragraph(para, '', '')
-                
-                # Set labour data
-                row1.cells[0].text = 'Labour'
-                row1.cells[1].text = str(labour_hours)
-                row1.cells[2].text = 'GST+PST'
-                row1.cells[3].text = f"${labour_amount:.2f}"
-        
-        # Fill Row 2 (Materials)
-        if len(items_table.rows) > 2:
-            row2 = items_table.rows[2]
-            if len(row2.cells) >= 4:
-                row2.cells[0].text = 'Materials'
-                row2.cells[1].text = ''  # No qty for materials summary
-                row2.cells[2].text = 'GST+PST'
-                row2.cells[3].text = f"${materials_amount:.2f}"
-        
-        print(f"Successfully filled labour and materials rows")
+    print(f"Labour: {labour_hours} hours, ${labour_amount:.2f}")
+    print(f"Materials: ${materials_amount:.2f}")
     
     # Save document to server
     filename = f"Invoice_{invoice['invoice_number']}_{invoice_id[:8]}.docx"
