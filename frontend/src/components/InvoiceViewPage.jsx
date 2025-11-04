@@ -95,9 +95,21 @@ const InvoiceViewPage = () => {
         // Save URL for manual download fallback
         setDownloadUrl({ url, filename: `Invoice_${invoice.invoice_number}.docx` });
         
-        // Try automatic download using window.open (better browser compatibility)
-        console.log('Opening download URL...');
-        window.open(url, '_blank');
+        // Try automatic download using direct blob download
+        console.log('Creating direct download link...');
+        
+        // Create a temporary download link and click it immediately
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Invoice_${invoice.invoice_number}.docx`;
+        link.style.display = 'none';
+        
+        // Add to body, click, and remove immediately
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        console.log('Direct download triggered');
         
         // Also set up the fallback download URL for the blue button
         setDownloadUrl({ url, filename: `Invoice_${invoice.invoice_number}.docx` });
