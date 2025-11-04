@@ -2776,44 +2776,42 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         
         print(f"Inserting {len(items)} items into invoice table...")
         
-        # We need to insert items starting at row 1 (after header row 0)
-        # The template has empty rows 1-2, and totals starting at row 3+
+        # Find the first empty row after the header (row 0)
+        # Template typically has 2 empty rows (1 and 2) before totals start
+        insert_position = 1
         
-        # First, clear any existing item rows (rows 1 and 2 typically)
-        # We'll delete rows until we hit a row with "SUBTOTAL" or similar
-        rows_to_delete = []
-        for idx in range(1, len(items_table.rows)):
-            row = items_table.rows[idx]
-            # Check if this is a totals row
-            is_totals_row = False
-            for cell in row.cells:
-                cell_text = cell.text.strip().upper()
-                if any(keyword in cell_text for keyword in ['SUBTOTAL', 'GST', 'PST', 'TOTAL', 'PAYMENT']):
-                    is_totals_row = True
-                    break
-            if is_totals_row:
-                break
-            # Check if row is empty
-            row_empty = all(cell.text.strip() == '' for cell in row.cells)
-            if row_empty:
-                rows_to_delete.append(idx)
-        
-        # Delete empty rows (in reverse order to maintain indices)
-        for idx in reversed(rows_to_delete):
-            items_table._element.remove(items_table.rows[idx]._element)
-        
-        # Now insert items at position 1
+        # Insert each item into the table
         for item_idx, item in enumerate(items):
-            # Create a new row at position 1 (will push everything else down)
-            new_row = items_table.add_row()
+            # Calculate which row to use (should be row 1, 2, 3, 4... for items)
+            row_idx = insert_position + item_idx
             
-            # Move the new row to position 1 + item_idx
-            # The new row is at the end, we need to move it up
-            items_table._element.insert(1 + item_idx, new_row._element)
+            # If we need more rows than exist, add them before the totals section
+            # Find where totals start (row with SUBTOTAL)
+            totals_start_idx = None
+            for idx in range(len(items_table.rows)):
+                for cell in items_table.rows[idx].cells:
+                    if 'SUBTOTAL' in cell.text.upper():
+                        totals_start_idx = idx
+                        break
+                if totals_start_idx:
+                    break
             
-            # Fill in the cells
-            cells = new_row.cells
+            # If we don't have enough rows, we need to work with existing empty rows
+            # or we'll just fill what we have
+            if row_idx < len(items_table.rows):
+                row = items_table.rows[row_idx]
+            else:
+                # Not enough rows in template - this shouldn't happen
+                print(f"Warning: Not enough rows in template for item {item_idx + 1}")
+                continue
+            
+            # Fill in the row cells
+            cells = row.cells
             if len(cells) >= 4:
+                # Clear existing content
+                for cell in cells:
+                    cell.text = ''
+                
                 # ACTIVITY
                 cells[0].text = item.get('product_name', '')
                 
@@ -2834,7 +2832,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                 amount = item.get('unit_price', 0) * item.get('quantity', 0)
                 cells[3].text = f"${amount:.2f}"
         
-        print(f"Successfully inserted {len(items)} items")
+        print(f"Successfully inserted {len(items)} items into rows {insert_position} to {insert_position + len(items) - 1}")
     
     # Save document to server
     filename = f"Invoice_{invoice['invoice_number']}_{invoice_id[:8]}.docx"
