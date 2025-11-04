@@ -195,6 +195,9 @@ const InvoiceViewPage = () => {
   };
 
   const fetchPaymentTransactions = async () => {
+    // Temporarily disable to prevent request abortion errors
+    return;
+    
     try {
       const response = await fetch(`${API}/invoices/${id}/transactions`);
       if (response.ok) {
