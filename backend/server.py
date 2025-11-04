@@ -542,7 +542,7 @@ async def export_clients():
     return StreamingResponse(
         BytesIO(excel_buffer.read()),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename=clients_export.xlsx"}
+        headers={"Content-Disposition": "attachment; filename=clients_export.xlsx"}
     )
 
 @api_router.get("/clients/{client_id}", response_model=Client)
@@ -914,7 +914,7 @@ async def export_products():
     return StreamingResponse(
         BytesIO(excel_buffer.read()),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f"attachment; filename=products_export.xlsx"}
+        headers={"Content-Disposition": "attachment; filename=products_export.xlsx"}
     )
 
 @api_router.get("/products/{product_id}", response_model=Product)
@@ -1829,7 +1829,7 @@ async def apply_credit_to_invoice(invoice_id: str, credit_request: CreditApplica
         amount=requested_amount,
         transaction_type=TransactionType.CREDIT_APPLIED,
         payment_method="credit",
-        notes=credit_request.notes or f"Credit applied from client balance"
+        notes=credit_request.notes or "Credit applied from client balance"
     )
     
     await db.payment_transactions.insert_one(transaction.dict())
@@ -2495,7 +2495,6 @@ async def download_current_template(user_id: str = "default"):
 @api_router.api_route("/templates/default", methods=["GET", "HEAD"])
 async def download_default_template():
     """Download blank default template - simple text format, no tables"""
-    from docx.shared import Pt, Inches
     
     doc = Document()
     
