@@ -2808,11 +2808,29 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             # Fill in the row cells
             cells = row.cells
             if len(cells) >= 4:
+                # Helper to safely set cell text
+                def set_cell_text(cell, text):
+                    # Clear all paragraphs except the first
+                    while len(cell.paragraphs) > 1:
+                        p = cell.paragraphs[-1]
+                        p._element.getparent().remove(p._element)
+                    
+                    # Clear all runs in first paragraph
+                    p = cell.paragraphs[0]
+                    for run in p.runs:
+                        run.text = ''
+                    
+                    # Add text in first run or create new run
+                    if p.runs:
+                        p.runs[0].text = text
+                    else:
+                        p.add_run(text)
+                
                 # ACTIVITY
-                cells[0].paragraphs[0].text = item.get('product_name', '')
+                set_cell_text(cells[0], item.get('product_name', ''))
                 
                 # QTY  
-                cells[1].paragraphs[0].text = str(item.get('quantity', 0))
+                set_cell_text(cells[1], str(item.get('quantity', 0)))
                 
                 # TAX
                 tax_info = []
@@ -2822,11 +2840,11 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                     tax_info.append('PST Exempt')
                 if not tax_info:
                     tax_info.append('GST+PST')
-                cells[2].paragraphs[0].text = ', '.join(tax_info)
+                set_cell_text(cells[2], ', '.join(tax_info))
                 
                 # AMOUNT
                 amount = item.get('unit_price', 0) * item.get('quantity', 0)
-                cells[3].paragraphs[0].text = f"${amount:.2f}"
+                set_cell_text(cells[3], f"${amount:.2f}")
         
         print(f"Successfully inserted {len(items)} items into rows {insert_position} to {insert_position + len(items) - 1}")
     
