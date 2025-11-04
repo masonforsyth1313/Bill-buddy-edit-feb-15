@@ -1787,6 +1787,17 @@ async def clear_invoice_payment(invoice_id: str):
 async def get_invoice_transactions(invoice_id: str):
     """Get all payment transactions for an invoice"""
     transactions = await db.payment_transactions.find({"invoice_id": invoice_id}).sort("transaction_date", -1).to_list(1000)
+    
+    # Convert datetime objects to ISO strings for JSON serialization
+    for transaction in transactions:
+        if 'transaction_date' in transaction and transaction['transaction_date']:
+            transaction['transaction_date'] = transaction['transaction_date'].isoformat()
+        if 'created_at' in transaction and transaction['created_at']:
+            transaction['created_at'] = transaction['created_at'].isoformat()
+        # Remove _id field if present
+        if '_id' in transaction:
+            del transaction['_id']
+    
     return transactions
 
 @api_router.get("/clients/{client_id}/credits")
@@ -1795,6 +1806,16 @@ async def get_client_credits(client_id: str):
     credit_balance = await db.credit_balances.find_one({"client_id": client_id})
     if not credit_balance:
         return {"client_id": client_id, "total_credit": 0.0, "available_credit": 0.0, "applied_credit": 0.0}
+    
+    # Convert datetime objects to ISO strings for JSON serialization
+    if 'created_at' in credit_balance and credit_balance['created_at']:
+        credit_balance['created_at'] = credit_balance['created_at'].isoformat()
+    if 'updated_at' in credit_balance and credit_balance['updated_at']:
+        credit_balance['updated_at'] = credit_balance['updated_at'].isoformat()
+    # Remove _id field if present
+    if '_id' in credit_balance:
+        del credit_balance['_id']
+    
     return credit_balance
 
 @api_router.put("/invoices/{invoice_id}/apply-credit")
