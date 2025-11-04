@@ -10,7 +10,7 @@ import sys
 from datetime import datetime, date
 
 # Backend URL from environment
-BACKEND_URL = "https://invoice-manager-177.preview.emergentagent.com"
+BACKEND_URL = "https://invoice-hub-64.preview.emergentagent.com"
 API_BASE = f"{BACKEND_URL}/api"
 
 def test_api_health():
