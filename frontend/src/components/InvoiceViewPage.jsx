@@ -997,9 +997,15 @@ const InvoiceViewPage = () => {
               <Button
                 className="bg-blue-600 hover:bg-blue-700 text-white"
                 onClick={() => {
-                  // Use direct download URL
-                  window.location.href = downloadUrl.url;
-                  toast.success('Download started');
+                  // Open download URL in new tab
+                  const downloadWindow = window.open(downloadUrl.url, '_blank');
+                  
+                  if (!downloadWindow) {
+                    toast.error('Pop-up blocked! Please allow pop-ups for this site.');
+                  } else {
+                    toast.success('Download opened in new tab. Right-click and Save As if needed.');
+                  }
+                  
                   setDownloadUrl(null); // Clear after download
                 }}
               >
