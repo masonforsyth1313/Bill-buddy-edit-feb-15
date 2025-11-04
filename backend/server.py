@@ -239,6 +239,20 @@ class StatusUpdate(BaseModel):
 
 class PaymentRecord(BaseModel):
     amount: float  # Amount being paid
+    payment_method: Optional[str] = "cash"
+    reference_number: Optional[str] = None
+    notes: Optional[str] = None
+
+class CreditApplication(BaseModel):
+    credit_amount: float
+    notes: Optional[str] = None
+
+class PaymentResponse(BaseModel):
+    message: str
+    invoice: Invoice
+    transaction: PaymentTransaction
+    credit_created: Optional[float] = None
+    new_credit_balance: Optional[float] = None
 
 # Estimate Models
 class Estimate(BaseModel):
