@@ -2756,7 +2756,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     return {
         "message": "Document generated successfully",
         "filename": filename,
-        "download_url": f"/api/download/{filename}",
+        "download_url": f"/download/{filename}",
         "file_size": file_path.stat().st_size
     }
 
