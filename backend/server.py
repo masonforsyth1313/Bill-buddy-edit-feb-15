@@ -2666,7 +2666,9 @@ DOWNLOADS_DIR.mkdir(exist_ok=True)
 
 @api_router.post("/invoices/{invoice_id}/generate")
 async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
-    """Generate invoice document and save to server for download"""
+    """Generate invoice document using docxtpl (Jinja2 template)"""
+    from docxtpl import DocxTemplate
+    
     print(f"Generating invoice document for: {invoice_id}")
     
     # Get invoice
@@ -2686,34 +2688,10 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     
     # Decode template
     template_data = base64.b64decode(template['file_data'])
-    doc = Document(io.BytesIO(template_data))
+    template_stream = io.BytesIO(template_data)
+    doc = DocxTemplate(template_stream)
     
-    print(f"Loaded template with {len(doc.tables)} tables")
-    
-    # Add logo to header if available
-    if settings.get('logo'):
-        try:
-            from docx.shared import Inches
-            logo_data = base64.b64decode(settings['logo'])
-            
-            if len(doc.tables) > 0:
-                header_table = doc.tables[0]
-                if len(header_table.rows) > 0 and len(header_table.rows[0].cells) >= 2:
-                    logo_cell = header_table.rows[0].cells[1]
-                    logo_cell.text = ""
-                    
-                    logo_paragraph = logo_cell.paragraphs[0]
-                    logo_run = logo_paragraph.runs[0] if logo_paragraph.runs else logo_paragraph.add_run()
-                    
-                    logo_stream = io.BytesIO(logo_data)
-                    logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 1.5)))
-                    
-                    print("Logo added to header")
-        except Exception as e:
-            print(f"Logo error: {e}")
-    
-    # Replace placeholders with invoice data (matching user's template format)
-    # First calculate labour and materials totals
+    # Calculate labour and materials
     labour_hours = 0
     labour_amount = 0
     materials_amount = 0
@@ -2724,82 +2702,60 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         unit_price = item.get('unit_price', 0)
         total = quantity * unit_price
         
-        # Check if this is a labour item
         if 'journeyman' in product_name or 'labour' in product_name or 'labor' in product_name:
             labour_hours += quantity
             labour_amount += total
         else:
             materials_amount += total
     
-    replacements = {
-        '(#)': invoice['invoice_number'],
-        '(Customer Name)': invoice['client_name'],
-        '(company name)': settings.get('business_name', 'Your Company'),
-        '(company phone number)': settings.get('phone', ''),
-        '(mailing address)': settings.get('address', ''),
-        '(E-mail address)': settings.get('email', ''),
-        '(Tax information)': f"GST #: {settings.get('gst_registration', '')}",
-        '(date sent)': invoice['issue_date'],
-        '($ subtotal)': f"${invoice['subtotal']:.2f}",
-        '(GST if applied)': f"${invoice['tax_breakdown']['gst_amount']:.2f}",
-        '(PST if applied)': f"${invoice['tax_breakdown']['pst_amount']:.2f}",
-        '($ total owing)': f"${invoice['total_amount']:.2f}",
-        '(Note from invoice applied to here)': invoice.get('notes', ''),
-        '($ amount paid)': f"${invoice.get('amount_paid', 0):.2f}",
-        '($ remaining balance)': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}",
-        # Labour and materials placeholders
-        '(labour hours)': str(labour_hours),
-        '(labour amount)': f"${labour_amount:.2f}",
-        '(materials amount)': f"${materials_amount:.2f}"
+    # Prepare context for Jinja2 template
+    context = {
+        # Company info
+        'company_name': settings.get('business_name', ''),
+        'company_phone_number': settings.get('phone', ''),
+        'mailing_address': settings.get('address', ''),
+        'E_mail_address': settings.get('email', ''),
+        'Tax_information': f"GST #: {settings.get('gst_registration', '')}",
+        
+        # Invoice info
+        '#': invoice['invoice_number'],
+        'Customer_Name': invoice['client_name'],
+        'date_sent': invoice['issue_date'],
+        
+        # Financial info
+        '$_subtotal': f"${invoice['subtotal']:.2f}",
+        'GST_if_applied': f"${invoice['tax_breakdown']['gst_amount']:.2f}",
+        'PST_if_applied': f"${invoice['tax_breakdown']['pst_amount']:.2f}",
+        '$_total_owing': f"${invoice['total_amount']:.2f}",
+        '$_amount_paid': f"${invoice.get('amount_paid', 0):.2f}",
+        '$_remaining_balance': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}",
+        
+        # Labour and materials
+        'labour_hours': str(labour_hours),
+        'labour_amount': f"${labour_amount:.2f}",
+        'materials_amount': f"${materials_amount:.2f}",
+        
+        # Notes
+        'Note_from_invoice_applied_to_here': invoice.get('notes', '')
     }
     
-    print(f"Replacing {len(replacements)} placeholders in document")
+    print(f"Rendering template with Labour: {labour_hours}hrs/${labour_amount:.2f}, Materials: ${materials_amount:.2f}")
     
-    # Helper function to replace text across all runs in a paragraph
-    def replace_in_paragraph(paragraph, search, replace_with):
-        """Replace text that may be split across multiple runs"""
-        if search in paragraph.text:
-            # Combine all runs into single text
-            inline = paragraph.runs
-            text = ''.join([run.text for run in inline])
-            
-            # Do the replacement
-            new_text = text.replace(search, str(replace_with))
-            
-            if text != new_text:
-                # Clear all runs
-                for run in inline:
-                    run.text = ''
-                
-                # Set the new text in the first run (preserves first run's formatting)
-                if inline:
-                    inline[0].text = new_text
-                    print(f"  Replaced '{search}' → '{replace_with}'")
-                return True
-        return False
+    # Render the template
+    doc.render(context)
     
-    # Replace in all paragraphs
-    for paragraph in doc.paragraphs:
-        for placeholder, value in replacements.items():
-            replace_in_paragraph(paragraph, placeholder, value)
+    # Save to BytesIO
+    output_stream = io.BytesIO()
+    doc.save(output_stream)
+    output_stream.seek(0)
     
-    # Replace in tables
-    for table_idx, table in enumerate(doc.tables):
-        for row_idx, row in enumerate(table.rows):
-            for cell_idx, cell in enumerate(row.cells):
-                for paragraph in cell.paragraphs:
-                    for placeholder, value in replacements.items():
-                        replace_in_paragraph(paragraph, placeholder, value)
-    
-    print(f"Labour: {labour_hours} hours, ${labour_amount:.2f}")
-    print(f"Materials: ${materials_amount:.2f}")
-    
-    # Save document to server
+    # Save to file
     filename = f"Invoice_{invoice['invoice_number']}_{invoice_id[:8]}.docx"
     file_path = DOWNLOADS_DIR / filename
     
-    # Save the document
-    doc.save(str(file_path))
+    with open(file_path, 'wb') as f:
+        f.write(output_stream.getvalue())
+    
     print(f"Document saved to: {file_path}")
     
     # Return download info
