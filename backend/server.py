@@ -200,8 +200,9 @@ class Invoice(BaseModel):
     subtotal: float
     tax_breakdown: TaxBreakdown = Field(default_factory=TaxBreakdown)
     total_amount: float
-    amount_paid: float = 0.0  # Track total amount paid
-    remaining_balance: float = 0.0  # Calculated field: total_amount - amount_paid
+    amount_paid: float = 0.0  # Calculated from transactions
+    remaining_balance: float = 0.0  # Calculated: total_amount - amount_paid
+    credit_applied: float = 0.0  # Total credits applied to this invoice
     status: PaymentStatus = PaymentStatus.DRAFT
     issue_date: date
     due_date: date
