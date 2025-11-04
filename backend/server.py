@@ -342,6 +342,92 @@ class GeneratedDocument(BaseModel):
     file_data: str  # Base64 encoded docx file
     generated_at: datetime = Field(default_factory=datetime.utcnow)
 
+# Payment System Helper Functions
+async def calculate_invoice_totals(invoice_id: str) -> dict:
+    """Calculate invoice payment totals from transaction history"""
+    transactions = await db.payment_transactions.find({"invoice_id": invoice_id}).to_list(1000)
+    
+    total_paid = 0.0
+    credit_applied = 0.0
+    
+    for transaction in transactions:
+        if transaction.get("transaction_type") == "payment":
+            total_paid += transaction.get("amount", 0.0)
+        elif transaction.get("transaction_type") == "credit_applied":
+            credit_applied += transaction.get("amount", 0.0)
+    
+    return {
+        "amount_paid": total_paid,
+        "credit_applied": credit_applied,
+        "total_received": total_paid + credit_applied
+    }
+
+async def update_invoice_payment_status(invoice_id: str):
+    """Update invoice payment status based on current totals"""
+    invoice = await db.invoices.find_one({"id": invoice_id})
+    if not invoice:
+        return None
+    
+    totals = await calculate_invoice_totals(invoice_id)
+    total_amount = invoice.get("total_amount", 0.0)
+    total_received = totals["total_received"]
+    
+    # Calculate new status
+    if total_received == 0:
+        status = "sent"
+    elif total_received < total_amount:
+        status = "partially_paid"
+    elif total_received == total_amount:
+        status = "paid"
+    elif total_received > total_amount:
+        status = "overpaid"
+    else:
+        status = invoice.get("status", "sent")
+    
+    # Update invoice
+    update_data = {
+        "amount_paid": totals["amount_paid"],
+        "credit_applied": totals["credit_applied"],
+        "remaining_balance": max(0, total_amount - total_received),
+        "status": status,
+        "updated_at": datetime.utcnow()
+    }
+    
+    await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
+    return await db.invoices.find_one({"id": invoice_id})
+
+async def create_or_update_credit_balance(client_id: str, credit_amount: float):
+    """Create or update client credit balance"""
+    existing_credit = await db.credit_balances.find_one({"client_id": client_id})
+    
+    if existing_credit:
+        new_total = existing_credit.get("total_credit", 0.0) + credit_amount
+        new_available = existing_credit.get("available_credit", 0.0) + credit_amount
+        
+        await db.credit_balances.update_one(
+            {"client_id": client_id},
+            {
+                "$set": {
+                    "total_credit": new_total,
+                    "available_credit": new_available,
+                    "updated_at": datetime.utcnow()
+                }
+            }
+        )
+        return new_available
+    else:
+        credit_balance = {
+            "id": str(uuid.uuid4()),
+            "client_id": client_id,
+            "total_credit": credit_amount,
+            "available_credit": credit_amount,
+            "applied_credit": 0.0,
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow()
+        }
+        await db.credit_balances.insert_one(credit_balance)
+        return credit_amount
+
 # Root endpoint
 @api_router.get("/")
 async def root():
