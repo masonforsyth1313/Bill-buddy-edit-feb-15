@@ -303,7 +303,6 @@ const InvoiceViewPage = () => {
   };
 
   const clearPayment = async () => {
-    // Remove the confirmation dialog temporarily to test core functionality
     try {
       console.log('Clearing payment for invoice:', id);
       const response = await fetch(`${API}/invoices/${id}/clear-payment`, {
@@ -317,11 +316,12 @@ const InvoiceViewPage = () => {
         console.log('Clear payment response:', result);
         toast.success(result.message || 'Payment cleared successfully!');
         
-        // Force complete page reload to ensure fresh data
-        console.log('Reloading page to show updated data...');
+        // Wait for toast to show, then reload
+        console.log('Waiting before page reload...');
         setTimeout(() => {
+          console.log('Reloading page to show updated data...');
           window.location.reload();
-        }, 1000);
+        }, 2000);
       } else {
         const error = await response.json();
         console.error('Clear payment error:', error);
