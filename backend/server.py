@@ -38,8 +38,15 @@ class PaymentStatus(str, Enum):
     SENT = "sent"
     PARTIALLY_PAID = "partially_paid"
     PAID = "paid"
+    OVERPAID = "overpaid"
     OVERDUE = "overdue"
     CANCELLED = "cancelled"
+
+class TransactionType(str, Enum):
+    PAYMENT = "payment"
+    CREDIT = "credit"
+    REFUND = "refund"
+    CREDIT_APPLIED = "credit_applied"
 
 class EstimateStatus(str, Enum):
     DRAFT = "draft"
