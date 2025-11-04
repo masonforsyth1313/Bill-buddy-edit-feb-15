@@ -5022,6 +5022,233 @@ def test_custom_template_document_generation():
     
     return all_passed
 
+def test_invoice_document_generation_and_download():
+    """Test invoice document generation and download functionality as requested in review"""
+    print("\n🔍 Testing Invoice Document Generation and Download Functionality...")
+    
+    all_passed = True
+    
+    # Step 1: Get the first invoice from the database
+    print("  📋 Step 1: Getting first invoice from database...")
+    try:
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            if len(invoices) == 0:
+                print("❌ No invoices found in database. Cannot test document generation.")
+                return False
+            
+            # Get the first invoice
+            invoice = invoices[0]
+            invoice_id = invoice["id"]
+            invoice_number = invoice["invoice_number"]
+            print(f"✅ Found invoice: {invoice_number} (ID: {invoice_id})")
+            print(f"   Client: {invoice.get('client_name', 'N/A')}")
+            print(f"   Total: ${invoice.get('total_amount', 0):.2f}")
+        else:
+            print(f"❌ Failed to get invoices: HTTP {response.status_code}")
+            return False
+    except Exception as e:
+        print(f"❌ Error getting invoices: {e}")
+        return False
+    
+    # Step 2: Test POST /api/invoices/{invoice_id}/generate endpoint
+    print("  🔧 Step 2: Testing POST /api/invoices/{invoice_id}/generate endpoint...")
+    try:
+        response = requests.post(f"{API_BASE}/invoices/{invoice_id}/generate", timeout=30)
+        
+        if response.status_code == 200:
+            result = response.json()
+            print("✅ Invoice document generation successful!")
+            
+            # Verify response structure
+            required_fields = ["message", "filename", "download_url", "file_size"]
+            missing_fields = []
+            
+            for field in required_fields:
+                if field not in result:
+                    missing_fields.append(field)
+            
+            if missing_fields:
+                print(f"❌ CRITICAL: Missing required fields in response: {missing_fields}")
+                all_passed = False
+            else:
+                print("✅ Response contains all required fields")
+                print(f"   Message: {result['message']}")
+                print(f"   Filename: {result['filename']}")
+                print(f"   Download URL: {result['download_url']}")
+                print(f"   File Size: {result['file_size']} bytes")
+                
+                # CRITICAL: Verify download_url format is /download/{filename} (NOT /api/download/{filename})
+                expected_download_url = f"/download/{result['filename']}"
+                actual_download_url = result['download_url']
+                
+                if actual_download_url == expected_download_url:
+                    print("✅ CRITICAL: Download URL format is correct (/download/{filename})")
+                else:
+                    print(f"❌ CRITICAL: Download URL format is INCORRECT!")
+                    print(f"   Expected: {expected_download_url}")
+                    print(f"   Actual: {actual_download_url}")
+                    print("   This will cause double /api/ prefix issue!")
+                    all_passed = False
+                
+                # Store for next step
+                filename = result['filename']
+                download_url = result['download_url']
+                file_size = result['file_size']
+        else:
+            print(f"❌ Invoice document generation failed: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ Error generating invoice document: {e}")
+        return False
+    
+    # Step 3: Test GET /api/download/{filename} endpoint
+    print("  📥 Step 3: Testing GET /api/download/{filename} endpoint...")
+    try:
+        # Use the filename from the generation response
+        download_response = requests.get(f"{API_BASE}/download/{filename}", timeout=30)
+        
+        if download_response.status_code == 200:
+            print("✅ Document download successful!")
+            
+            # Check content-type header
+            content_type = download_response.headers.get('content-type', '')
+            expected_content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            
+            if content_type == expected_content_type:
+                print("✅ Content-Type header is correct for Word document")
+            else:
+                print(f"❌ CRITICAL: Content-Type header is incorrect!")
+                print(f"   Expected: {expected_content_type}")
+                print(f"   Actual: {content_type}")
+                all_passed = False
+            
+            # Check Content-Disposition header
+            content_disposition = download_response.headers.get('content-disposition', '')
+            expected_disposition = f"attachment; filename={filename}"
+            
+            if content_disposition == expected_disposition:
+                print("✅ Content-Disposition header is correct")
+            else:
+                print(f"❌ CRITICAL: Content-Disposition header is incorrect!")
+                print(f"   Expected: {expected_disposition}")
+                print(f"   Actual: {content_disposition}")
+                all_passed = False
+            
+            # Check file size
+            actual_file_size = len(download_response.content)
+            print(f"   Downloaded file size: {actual_file_size} bytes")
+            
+            if actual_file_size > 0:
+                print("✅ Downloaded file has content")
+                
+                # Verify file size matches generation response
+                if actual_file_size == file_size:
+                    print("✅ Downloaded file size matches generation response")
+                else:
+                    print(f"⚠️ File size mismatch: generated={file_size}, downloaded={actual_file_size}")
+            else:
+                print("❌ CRITICAL: Downloaded file is empty!")
+                all_passed = False
+                
+        else:
+            print(f"❌ Document download failed: HTTP {download_response.status_code}")
+            print(f"   Response: {download_response.text}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error downloading document: {e}")
+        all_passed = False
+    
+    # Step 4: Verify the full download URL construction
+    print("  🔗 Step 4: Verifying full download URL construction...")
+    try:
+        # Get frontend environment to check REACT_APP_BACKEND_URL
+        frontend_env_path = "/app/frontend/.env"
+        try:
+            with open(frontend_env_path, 'r') as f:
+                env_content = f.read()
+                
+            backend_url = None
+            for line in env_content.split('\n'):
+                if line.startswith('REACT_APP_BACKEND_URL='):
+                    backend_url = line.split('=', 1)[1].strip()
+                    break
+            
+            if backend_url:
+                print(f"✅ Found REACT_APP_BACKEND_URL: {backend_url}")
+                
+                # Verify URL construction
+                backend_api_url = f"{backend_url}/api"
+                backend_returns = download_url  # Should be /download/{filename}
+                full_download_url = f"{backend_api_url}{backend_returns}"
+                
+                print(f"   Backend URL: {backend_url}")
+                print(f"   Backend API URL: {backend_api_url}")
+                print(f"   Backend returns: {backend_returns}")
+                print(f"   Full download URL: {full_download_url}")
+                
+                # CRITICAL: Verify no double /api/ prefix
+                if "/api/api/" in full_download_url:
+                    print("❌ CRITICAL: Double /api/ prefix detected in full URL!")
+                    print("   This indicates backend is returning /api/download/{filename} instead of /download/{filename}")
+                    all_passed = False
+                else:
+                    print("✅ CRITICAL: No double /api/ prefix - URL construction is correct")
+                
+                # Test the full URL construction
+                expected_full_url = f"{backend_url}/api/download/{filename}"
+                if full_download_url == expected_full_url:
+                    print("✅ Full download URL construction is correct")
+                else:
+                    print(f"❌ Full download URL construction issue:")
+                    print(f"   Expected: {expected_full_url}")
+                    print(f"   Actual: {full_download_url}")
+                    all_passed = False
+                    
+            else:
+                print("❌ Could not find REACT_APP_BACKEND_URL in frontend .env file")
+                all_passed = False
+                
+        except Exception as e:
+            print(f"❌ Error reading frontend .env file: {e}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error verifying URL construction: {e}")
+        all_passed = False
+    
+    # Step 5: Additional verification - test direct API call to verify endpoint behavior
+    print("  🔍 Step 5: Additional verification of endpoint behavior...")
+    try:
+        # Test that the download endpoint works with direct API call
+        test_response = requests.get(f"{API_BASE}/download/{filename}", timeout=10)
+        
+        if test_response.status_code == 200:
+            print("✅ Direct API call to download endpoint successful")
+            
+            # Verify it's actually a Word document by checking first few bytes
+            content = test_response.content
+            if len(content) > 4:
+                # Word documents start with PK (ZIP signature)
+                if content[:2] == b'PK':
+                    print("✅ Downloaded file appears to be a valid Word document (ZIP signature)")
+                else:
+                    print("⚠️ Downloaded file may not be a valid Word document (no ZIP signature)")
+            
+        else:
+            print(f"❌ Direct API call failed: HTTP {test_response.status_code}")
+            all_passed = False
+            
+    except Exception as e:
+        print(f"❌ Error in additional verification: {e}")
+        all_passed = False
+    
+    return all_passed
+
 def main():
     """Main test execution"""
     print("🚀 Starting Swift Invoice Backend Testing...")
