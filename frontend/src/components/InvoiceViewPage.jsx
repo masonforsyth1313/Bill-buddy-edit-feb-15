@@ -311,25 +311,30 @@ const InvoiceViewPage = () => {
   };
 
   const clearPayment = async () => {
+    if (!window.confirm('Are you sure you want to clear all payments on this invoice?')) {
+      return;
+    }
+
     try {
       console.log('Clearing payment for invoice:', id);
       const response = await fetch(`${API}/invoices/${id}/clear-payment`, {
         method: 'PUT',
       });
 
-      console.log('Clear payment response status:', response.status);
-
       if (response.ok) {
         const result = await response.json();
         console.log('Clear payment response:', result);
         toast.success(result.message || 'Payment cleared successfully!');
         
-        // Wait for toast to show, then reload
-        console.log('Waiting before page reload...');
-        setTimeout(() => {
-          console.log('Reloading page to show updated data...');
-          window.location.reload();
-        }, 2000);
+        // Update invoice state directly instead of page reload
+        setInvoice(prevInvoice => ({
+          ...prevInvoice,
+          amount_paid: 0.0,
+          remaining_balance: prevInvoice.total_amount,
+          status: 'sent'
+        }));
+        
+        console.log('Invoice state updated directly');
       } else {
         const error = await response.json();
         console.error('Clear payment error:', error);
