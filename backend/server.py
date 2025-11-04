@@ -2733,31 +2733,41 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     
     print(f"Replacing {len(replacements)} placeholders in document")
     
-    # Helper function to replace text in runs while preserving formatting
-    def replace_text_in_paragraph(paragraph, replacements):
-        """Replace text in paragraph runs to preserve formatting"""
-        # Get full text to check if placeholder exists
-        full_text = paragraph.text
-        for placeholder, value in replacements.items():
-            if placeholder in full_text:
-                # Replace in each run
-                for run in paragraph.runs:
-                    if placeholder in run.text:
-                        run.text = run.text.replace(placeholder, str(value))
-                        print(f"  Replaced '{placeholder}' with '{value}'")
-                # Update full_text for next iteration
-                full_text = paragraph.text
+    # Helper function to replace text across all runs in a paragraph
+    def replace_in_paragraph(paragraph, search, replace_with):
+        """Replace text that may be split across multiple runs"""
+        if search in paragraph.text:
+            # Combine all runs into single text
+            inline = paragraph.runs
+            text = ''.join([run.text for run in inline])
+            
+            # Do the replacement
+            new_text = text.replace(search, str(replace_with))
+            
+            if text != new_text:
+                # Clear all runs
+                for run in inline:
+                    run.text = ''
+                
+                # Set the new text in the first run (preserves first run's formatting)
+                if inline:
+                    inline[0].text = new_text
+                    print(f"  Replaced '{search}' → '{replace_with}'")
+                return True
+        return False
     
     # Replace in all paragraphs
     for paragraph in doc.paragraphs:
-        replace_text_in_paragraph(paragraph, replacements)
+        for placeholder, value in replacements.items():
+            replace_in_paragraph(paragraph, placeholder, value)
     
     # Replace in tables
     for table_idx, table in enumerate(doc.tables):
         for row_idx, row in enumerate(table.rows):
             for cell_idx, cell in enumerate(row.cells):
                 for paragraph in cell.paragraphs:
-                    replace_text_in_paragraph(paragraph, replacements)
+                    for placeholder, value in replacements.items():
+                        replace_in_paragraph(paragraph, placeholder, value)
     
     # Add invoice items to the items table (typically the 3rd table - index 2)
     if len(doc.tables) >= 3:
