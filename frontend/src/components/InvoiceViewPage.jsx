@@ -89,47 +89,16 @@ const InvoiceViewPage = () => {
         console.log('Document generation response:', result);
         
         // Show success message with instructions
-        toast.success(`Document generated! File: ${result.filename}`);
+        toast.success(`Document generated! Scroll down for download link.`);
         
-        // Create a simple, permanent download link and show it to the user
+        // Set the download URL for the blue section (simple approach)
         const downloadUrl = `${BACKEND_URL}${result.download_url}`;
+        setDownloadUrl({
+          url: downloadUrl,
+          filename: result.filename
+        });
         
-        // Create a temporary visible link on the page
-        const linkElement = document.createElement('a');
-        linkElement.href = downloadUrl;
-        linkElement.download = result.filename;
-        linkElement.textContent = `CLICK HERE TO DOWNLOAD: ${result.filename}`;
-        linkElement.style.cssText = `
-          position: fixed;
-          top: 50px;
-          left: 50px;
-          background: #1e40af;
-          color: white;
-          padding: 20px;
-          border-radius: 8px;
-          font-size: 16px;
-          font-weight: bold;
-          text-decoration: none;
-          z-index: 9999;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        `;
-        
-        // Add click handler
-        linkElement.onclick = () => {
-          // Remove the link after clicking
-          setTimeout(() => {
-            if (linkElement.parentNode) {
-              linkElement.parentNode.removeChild(linkElement);
-            }
-          }, 3000);
-        };
-        
-        document.body.appendChild(linkElement);
-        
-        // Also automatically try the download
-        setTimeout(() => {
-          linkElement.click();
-        }, 500);
+        console.log('Download URL set:', downloadUrl);
         
         // Refresh generated documents list
         fetchDocuments();
