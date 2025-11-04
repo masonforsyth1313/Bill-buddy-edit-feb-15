@@ -2769,6 +2769,73 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                     for placeholder, value in replacements.items():
                         replace_in_paragraph(paragraph, placeholder, value)
     
+    # Insert invoice items into the items table (Table 2)
+    if len(doc.tables) >= 3 and invoice.get('items'):
+        items_table = doc.tables[2]
+        items = invoice.get('items', [])
+        
+        print(f"Inserting {len(items)} items into invoice table...")
+        
+        # We need to insert items starting at row 1 (after header row 0)
+        # The template has empty rows 1-2, and totals starting at row 3+
+        
+        # First, clear any existing item rows (rows 1 and 2 typically)
+        # We'll delete rows until we hit a row with "SUBTOTAL" or similar
+        rows_to_delete = []
+        for idx in range(1, len(items_table.rows)):
+            row = items_table.rows[idx]
+            # Check if this is a totals row
+            is_totals_row = False
+            for cell in row.cells:
+                cell_text = cell.text.strip().upper()
+                if any(keyword in cell_text for keyword in ['SUBTOTAL', 'GST', 'PST', 'TOTAL', 'PAYMENT']):
+                    is_totals_row = True
+                    break
+            if is_totals_row:
+                break
+            # Check if row is empty
+            row_empty = all(cell.text.strip() == '' for cell in row.cells)
+            if row_empty:
+                rows_to_delete.append(idx)
+        
+        # Delete empty rows (in reverse order to maintain indices)
+        for idx in reversed(rows_to_delete):
+            items_table._element.remove(items_table.rows[idx]._element)
+        
+        # Now insert items at position 1
+        for item_idx, item in enumerate(items):
+            # Create a new row at position 1 (will push everything else down)
+            new_row = items_table.add_row()
+            
+            # Move the new row to position 1 + item_idx
+            # The new row is at the end, we need to move it up
+            items_table._element.insert(1 + item_idx, new_row._element)
+            
+            # Fill in the cells
+            cells = new_row.cells
+            if len(cells) >= 4:
+                # ACTIVITY
+                cells[0].text = item.get('product_name', '')
+                
+                # QTY  
+                cells[1].text = str(item.get('quantity', 0))
+                
+                # TAX
+                tax_info = []
+                if item.get('gst_exempt'):
+                    tax_info.append('GST Exempt')
+                if item.get('pst_exempt'):
+                    tax_info.append('PST Exempt')
+                if not tax_info:
+                    tax_info.append('GST+PST')
+                cells[2].text = ', '.join(tax_info)
+                
+                # AMOUNT
+                amount = item.get('unit_price', 0) * item.get('quantity', 0)
+                cells[3].text = f"${amount:.2f}"
+        
+        print(f"Successfully inserted {len(items)} items")
+    
     # Save document to server
     filename = f"Invoice_{invoice['invoice_number']}_{invoice_id[:8]}.docx"
     file_path = DOWNLOADS_DIR / filename
