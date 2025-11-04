@@ -2713,6 +2713,24 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             print(f"Logo error: {e}")
     
     # Replace placeholders with invoice data (matching user's template format)
+    # First calculate labour and materials totals
+    labour_hours = 0
+    labour_amount = 0
+    materials_amount = 0
+    
+    for item in invoice.get('items', []):
+        product_name = item.get('product_name', '').lower()
+        quantity = item.get('quantity', 0)
+        unit_price = item.get('unit_price', 0)
+        total = quantity * unit_price
+        
+        # Check if this is a labour item
+        if 'journeyman' in product_name or 'labour' in product_name or 'labor' in product_name:
+            labour_hours += quantity
+            labour_amount += total
+        else:
+            materials_amount += total
+    
     replacements = {
         '(#)': invoice['invoice_number'],
         '(Customer Name)': invoice['client_name'],
@@ -2728,7 +2746,11 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         '($ total owing)': f"${invoice['total_amount']:.2f}",
         '(Note from invoice applied to here)': invoice.get('notes', ''),
         '($ amount paid)': f"${invoice.get('amount_paid', 0):.2f}",
-        '($ remaining balance)': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}"
+        '($ remaining balance)': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}",
+        # Labour and materials placeholders
+        '(labour hours)': str(labour_hours),
+        '(labour amount)': f"${labour_amount:.2f}",
+        '(materials amount)': f"${materials_amount:.2f}"
     }
     
     print(f"Replacing {len(replacements)} placeholders in document")
