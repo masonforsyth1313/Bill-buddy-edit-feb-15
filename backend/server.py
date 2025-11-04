@@ -2715,15 +2715,14 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         'Company_Name': settings.get('business_name', ''),  # Alternative capitalization
         'company_phone_number': settings.get('phone', ''),
         'mailing_address': settings.get('address', ''),
-        'E-mail_address': settings.get('email', ''),
+        'email_address': settings.get('email', ''),  # Changed from E-mail_address
         'Tax_information': settings.get('gst_registration', ''),
         
         # Invoice info
         'invoice_number': invoice['invoice_number'],
         'Invoice_number': invoice['invoice_number'],  # Alternative capitalization
         'Customer_Name': invoice['client_name'],
-        'date-sent': invoice['issue_date'],
-        'date_sent': invoice['issue_date'],  # Alternative without hyphen
+        'date_sent': invoice['issue_date'],  # Changed from date-sent
         
         # Financial info (with and without $ signs)
         'subtotal': f"${invoice['subtotal']:.2f}",
