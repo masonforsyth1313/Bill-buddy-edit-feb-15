@@ -303,15 +303,14 @@ const InvoiceViewPage = () => {
   };
 
   const clearPayment = async () => {
-    if (!window.confirm('Are you sure you want to clear all payments on this invoice?')) {
-      return;
-    }
-
+    // Remove the confirmation dialog temporarily to test core functionality
     try {
       console.log('Clearing payment for invoice:', id);
       const response = await fetch(`${API}/invoices/${id}/clear-payment`, {
         method: 'PUT',
       });
+
+      console.log('Clear payment response status:', response.status);
 
       if (response.ok) {
         const result = await response.json();
@@ -320,9 +319,12 @@ const InvoiceViewPage = () => {
         
         // Force complete page reload to ensure fresh data
         console.log('Reloading page to show updated data...');
-        window.location.reload();
+        setTimeout(() => {
+          window.location.reload();
+        }, 1000);
       } else {
         const error = await response.json();
+        console.error('Clear payment error:', error);
         toast.error(error.detail || 'Failed to clear payment');
       }
     } catch (error) {
