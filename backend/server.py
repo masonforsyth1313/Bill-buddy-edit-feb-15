@@ -2708,6 +2708,13 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         else:
             materials_amount += total
     
+    # Get client details for business name
+    client_business_name = ''
+    if invoice.get('client_id'):
+        client = await db.clients.find_one({"id": invoice['client_id']})
+        if client and client.get('business_name'):
+            client_business_name = client['business_name']
+    
     # Prepare context for Jinja2 template (using simple variable names)
     context = {
         # Company info
@@ -2722,6 +2729,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         'invoice_number': invoice['invoice_number'],
         'Invoice_number': invoice['invoice_number'],  # Alternative capitalization
         'Customer_Name': invoice['client_name'],
+        'customer_business_name': client_business_name,  # Customer's company name
         'date_sent': invoice['issue_date'],  # Changed from date-sent
         
         # Financial info (with and without $ signs)
