@@ -503,10 +503,11 @@ const InvoiceViewPage = () => {
                   </div>
                   
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Payment Amount</label>
+                    <Label htmlFor="paymentAmount">Payment Amount</Label>
                     <div className="relative">
                       <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
                       <Input
+                        id="paymentAmount"
                         type="number"
                         step="0.01"
                         min="0"
@@ -517,15 +518,53 @@ const InvoiceViewPage = () => {
                       />
                     </div>
                     <p className="text-xs text-gray-500">
-                      You can enter any amount (partial or full payment)
+                      You can enter any amount (partial or full payment). Overpayments will create credit.
                     </p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="paymentMethod">Payment Method</Label>
+                    <select
+                      id="paymentMethod"
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-md"
+                    >
+                      <option value="cash">Cash</option>
+                      <option value="check">Check</option>
+                      <option value="card">Credit/Debit Card</option>
+                      <option value="transfer">Bank Transfer</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="referenceNumber">Reference Number (Optional)</Label>
+                    <Input
+                      id="referenceNumber"
+                      type="text"
+                      value={referenceNumber}
+                      onChange={(e) => setReferenceNumber(e.target.value)}
+                      placeholder="Check number, transaction ID, etc."
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="paymentNotes">Notes (Optional)</Label>
+                    <textarea
+                      id="paymentNotes"
+                      placeholder="Add any notes about this payment..."
+                      value={paymentNotes}
+                      onChange={(e) => setPaymentNotes(e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-md min-h-[60px]"
+                    />
                   </div>
                   
                   <div className="flex justify-end space-x-2">
                     <Button variant="outline" onClick={() => setIsPaymentDialogOpen(false)}>
                       Cancel
                     </Button>
-                    <Button onClick={recordPayment} data-testid="confirm-payment-btn">
+                    <Button onClick={recordPayment} disabled={!paymentAmount || parseFloat(paymentAmount) <= 0}>
                       <CheckCircle className="h-4 w-4 mr-2" />
                       Record Payment
                     </Button>
