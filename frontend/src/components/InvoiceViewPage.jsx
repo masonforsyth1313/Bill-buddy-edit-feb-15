@@ -37,6 +37,14 @@ const InvoiceViewPage = () => {
   const [loading, setLoading] = useState(true);
   const [isPaymentDialogOpen, setIsPaymentDialogOpen] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [referenceNumber, setReferenceNumber] = useState('');
+  const [paymentNotes, setPaymentNotes] = useState('');
+  const [isCreditDialogOpen, setIsCreditDialogOpen] = useState(false);
+  const [creditAmount, setCreditAmount] = useState('');
+  const [creditNotes, setCreditNotes] = useState('');
+  const [clientCredits, setClientCredits] = useState(null);
+  const [paymentTransactions, setPaymentTransactions] = useState([]);
   const [generatedDocs, setGeneratedDocs] = useState([]);
   const [generating, setGenerating] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState(null);
