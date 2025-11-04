@@ -677,21 +677,48 @@ const InvoiceViewPage = () => {
               <span className="font-bold text-lg">{formatCurrency(invoice.total_amount)}</span>
             </div>
             
-            {/* Payment Information - only show if there's payment tracking */}
-            {(invoice.amount_paid > 0 || invoice.status === 'partially_paid' || invoice.status === 'paid') && (
+            {/* Payment Information - Enhanced with transactions and credits */}
+            {(invoice.amount_paid > 0 || invoice.credit_applied > 0 || invoice.status === 'partially_paid' || invoice.status === 'paid' || invoice.status === 'overpaid') && (
               <>
                 <Separator />
                 <div className="bg-green-50 p-3 rounded-lg space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-green-900">Amount Paid:</span>
-                    <span className="font-medium text-green-900">
-                      {formatCurrency(invoice.amount_paid || 0)}
-                    </span>
-                  </div>
+                  {invoice.amount_paid > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-green-900">Amount Paid:</span>
+                      <span className="font-medium text-green-900">
+                        {formatCurrency(invoice.amount_paid || 0)}
+                      </span>
+                    </div>
+                  )}
+                  
+                  {invoice.credit_applied > 0 && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-blue-900">Credit Applied:</span>
+                      <span className="font-medium text-blue-900">
+                        {formatCurrency(invoice.credit_applied || 0)}
+                      </span>
+                    </div>
+                  )}
+                  
                   <div className="flex justify-between text-sm font-semibold">
                     <span className="text-green-900">Remaining Balance:</span>
                     <span className="text-green-900">
                       {formatCurrency(invoice.remaining_balance || 0)}
+                    </span>
+                  </div>
+                </div>
+              </>
+            )}
+            
+            {/* Client Credit Balance */}
+            {clientCredits && clientCredits.available_credit > 0 && (
+              <>
+                <Separator />
+                <div className="bg-blue-50 p-3 rounded-lg">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-blue-900">Available Client Credit:</span>
+                    <span className="font-medium text-blue-900">
+                      {formatCurrency(clientCredits.available_credit)}
                     </span>
                   </div>
                 </div>
