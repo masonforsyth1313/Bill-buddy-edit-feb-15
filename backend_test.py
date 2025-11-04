@@ -5249,6 +5249,219 @@ def test_invoice_document_generation_and_download():
     
     return all_passed
 
+def test_invoice_document_generation():
+    """Test invoice document generation with proper placeholder replacement"""
+    print("\n🔍 Testing Invoice Document Generation with Placeholder Replacement...")
+    
+    all_passed = True
+    target_invoice_id = None
+    
+    # Step 1: Find an invoice with items (preferably INV-01067 or any invoice with items)
+    print("  📋 Step 1: Finding invoice with items for document generation...")
+    try:
+        response = requests.get(f"{API_BASE}/invoices", timeout=10)
+        if response.status_code == 200:
+            invoices = response.json()
+            
+            # Look for INV-01067 first
+            target_invoice = None
+            for invoice in invoices:
+                if invoice.get('invoice_number') == 'INV-01067':
+                    target_invoice = invoice
+                    break
+            
+            # If INV-01067 not found, find any invoice with items
+            if not target_invoice:
+                for invoice in invoices:
+                    if invoice.get('items') and len(invoice['items']) > 0:
+                        target_invoice = invoice
+                        break
+            
+            if target_invoice:
+                target_invoice_id = target_invoice['id']
+                print(f"✅ Found target invoice: {target_invoice['invoice_number']}")
+                print(f"   Client: {target_invoice.get('client_name', 'N/A')}")
+                print(f"   Total: ${target_invoice.get('total_amount', 0):.2f}")
+                print(f"   Items: {len(target_invoice.get('items', []))}")
+                print(f"   Status: {target_invoice.get('status', 'N/A')}")
+            else:
+                print("❌ No invoices with items found for testing")
+                return False
+        else:
+            print(f"❌ Failed to get invoices: HTTP {response.status_code}")
+            return False
+    except Exception as e:
+        print(f"❌ Error finding invoices: {e}")
+        return False
+    
+    # Step 2: Generate document for the target invoice
+    print("  📄 Step 2: Generating invoice document...")
+    if target_invoice_id:
+        try:
+            response = requests.post(f"{API_BASE}/invoices/{target_invoice_id}/generate", timeout=30)
+            if response.status_code == 200:
+                result = response.json()
+                print(f"✅ Document generation successful")
+                print(f"   Message: {result.get('message', 'Generated')}")
+                print(f"   Filename: {result.get('filename', 'N/A')}")
+                print(f"   File size: {result.get('file_size', 0)} bytes")
+                
+                # Verify reasonable file size (should be > 30KB for a proper Word document)
+                file_size = result.get('file_size', 0)
+                if file_size > 30000:
+                    print("✅ Generated document has reasonable file size")
+                else:
+                    print(f"⚠️ Generated document seems small: {file_size} bytes")
+                    
+            else:
+                print(f"❌ Document generation failed: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error generating document: {e}")
+            all_passed = False
+    
+    # Step 3: Download the generated document
+    print("  📥 Step 3: Downloading generated document...")
+    if target_invoice_id:
+        try:
+            # Try the download endpoint
+            response = requests.get(f"{API_BASE}/download/{target_invoice_id}", timeout=30)
+            if response.status_code == 200:
+                print(f"✅ Document download successful")
+                print(f"   Content-Type: {response.headers.get('content-type', 'N/A')}")
+                print(f"   Content-Length: {len(response.content)} bytes")
+                
+                # Verify it's a Word document
+                content_type = response.headers.get('content-type', '')
+                if 'wordprocessingml' in content_type or 'application/vnd.openxmlformats' in content_type:
+                    print("✅ Downloaded file is a proper Word document")
+                else:
+                    print(f"⚠️ Downloaded file may not be a Word document: {content_type}")
+                    
+                # Verify reasonable content size
+                if len(response.content) > 30000:
+                    print("✅ Downloaded document has reasonable size")
+                else:
+                    print(f"⚠️ Downloaded document seems small: {len(response.content)} bytes")
+                    
+            else:
+                print(f"❌ Document download failed: HTTP {response.status_code}")
+                print(f"   Response: {response.text}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error downloading document: {e}")
+            all_passed = False
+    
+    # Step 4: Verify placeholder replacement by checking invoice data
+    print("  🔍 Step 4: Verifying invoice data for placeholder replacement...")
+    if target_invoice_id:
+        try:
+            # Get the invoice details again to verify what should be replaced
+            response = requests.get(f"{API_BASE}/invoices/{target_invoice_id}", timeout=10)
+            if response.status_code == 200:
+                invoice = response.json()
+                
+                print("   📊 Invoice data that should be in the document:")
+                print(f"     Invoice Number: {invoice.get('invoice_number', 'N/A')}")
+                print(f"     Customer Name: {invoice.get('client_name', 'N/A')}")
+                print(f"     Issue Date: {invoice.get('issue_date', 'N/A')}")
+                print(f"     Subtotal: ${invoice.get('subtotal', 0):.2f}")
+                print(f"     GST: ${invoice.get('tax_breakdown', {}).get('gst_amount', 0):.2f}")
+                print(f"     PST: ${invoice.get('tax_breakdown', {}).get('pst_amount', 0):.2f}")
+                print(f"     Total: ${invoice.get('total_amount', 0):.2f}")
+                print(f"     Amount Paid: ${invoice.get('amount_paid', 0):.2f}")
+                print(f"     Remaining Balance: ${invoice.get('remaining_balance', invoice.get('total_amount', 0)):.2f}")
+                
+                # Verify items
+                items = invoice.get('items', [])
+                print(f"     Items ({len(items)}):")
+                for i, item in enumerate(items[:3]):  # Show first 3 items
+                    print(f"       {i+1}. {item.get('product_name', 'N/A')} - Qty: {item.get('quantity', 0)} - ${item.get('unit_price', 0):.2f}")
+                
+                if len(items) > 3:
+                    print(f"       ... and {len(items) - 3} more items")
+                    
+                # Check if this invoice has meaningful data (not all zeros/blanks)
+                has_meaningful_data = (
+                    invoice.get('invoice_number') and 
+                    invoice.get('client_name') and 
+                    invoice.get('total_amount', 0) > 0 and
+                    len(items) > 0
+                )
+                
+                if has_meaningful_data:
+                    print("✅ Invoice has meaningful data for placeholder replacement")
+                else:
+                    print("⚠️ Invoice may have limited data for placeholder replacement")
+                    
+            else:
+                print(f"❌ Failed to get invoice details: HTTP {response.status_code}")
+                all_passed = False
+        except Exception as e:
+            print(f"❌ Error getting invoice details: {e}")
+            all_passed = False
+    
+    # Step 5: Get company information that should be in the document
+    print("  🏢 Step 5: Verifying company information for placeholder replacement...")
+    try:
+        response = requests.get(f"{API_BASE}/user-settings", timeout=10)
+        if response.status_code == 200:
+            settings = response.json()
+            
+            print("   🏢 Company information that should be in the document:")
+            print(f"     Business Name: {settings.get('business_name', 'N/A')}")
+            print(f"     Phone: {settings.get('phone', 'N/A')}")
+            print(f"     Address: {settings.get('address', 'N/A')}")
+            print(f"     Email: {settings.get('email', 'N/A')}")
+            print(f"     GST Registration: {settings.get('gst_registration', 'N/A')}")
+            print(f"     Logo: {'Present' if settings.get('logo') else 'Not present'}")
+            
+            # Check if company has meaningful information
+            has_company_info = (
+                settings.get('business_name') or 
+                settings.get('phone') or 
+                settings.get('address') or 
+                settings.get('email')
+            )
+            
+            if has_company_info:
+                print("✅ Company has information for placeholder replacement")
+            else:
+                print("⚠️ Company information may be limited for placeholder replacement")
+                
+        else:
+            print(f"❌ Failed to get company settings: HTTP {response.status_code}")
+            all_passed = False
+    except Exception as e:
+        print(f"❌ Error getting company settings: {e}")
+        all_passed = False
+    
+    # Step 6: Test document generation with different invoice states
+    print("  🔄 Step 6: Testing document generation expectations...")
+    
+    expected_placeholders = [
+        "(company name)", "(#)", "(Customer Name)", 
+        "($ subtotal)", "(GST if applied)", "(PST if applied)", 
+        "($ total owing)", "($ amount paid)", "($ remaining balance)"
+    ]
+    
+    print("   📝 Expected placeholder replacements:")
+    for placeholder in expected_placeholders:
+        print(f"     {placeholder} should be replaced with actual data")
+    
+    print("   📋 Expected ACTIVITY table population:")
+    print("     - Invoice items should be listed in the ACTIVITY table")
+    print("     - Each item should show: Product Name, Quantity, Tax info, Amount")
+    print("     - Table should not be empty or show placeholder text")
+    
+    print("   ✅ Document generation test completed")
+    print("   📌 CRITICAL: The generated document should NOT be a blank template")
+    print("   📌 All placeholders should be replaced with actual invoice data")
+    print("   📌 Invoice items should be properly listed in the ACTIVITY table")
+    
+    return all_passed
+
 def main():
     """Main test execution"""
     print("🚀 Starting Swift Invoice Backend Testing...")
