@@ -767,6 +767,51 @@ const InvoiceViewPage = () => {
         </CardContent>
       </Card>
 
+      {/* Payment History */}
+      {paymentTransactions && paymentTransactions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <CreditCard className="h-5 w-5" />
+              <span>Payment History</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {paymentTransactions.map((transaction, index) => (
+                <div key={transaction.id || index} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <div>
+                    <div className="font-medium">
+                      {transaction.transaction_type === 'payment' && '💳 Payment'}
+                      {transaction.transaction_type === 'credit' && '💰 Credit Created'}
+                      {transaction.transaction_type === 'credit_applied' && '🎯 Credit Applied'}
+                      {transaction.transaction_type === 'refund' && '↩️ Refund'}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      {new Date(transaction.transaction_date).toLocaleDateString()} • {transaction.payment_method || 'cash'}
+                    </div>
+                    {transaction.notes && (
+                      <div className="text-sm text-gray-500">{transaction.notes}</div>
+                    )}
+                    {transaction.reference_number && (
+                      <div className="text-xs text-gray-400">Ref: {transaction.reference_number}</div>
+                    )}
+                  </div>
+                  <div className={`font-bold ${
+                    transaction.transaction_type === 'payment' ? 'text-green-600' : 
+                    transaction.transaction_type === 'credit_applied' ? 'text-blue-600' :
+                    transaction.transaction_type === 'refund' ? 'text-red-600' : 'text-orange-600'
+                  }`}>
+                    {transaction.transaction_type === 'refund' ? '-' : '+'}
+                    {formatCurrency(transaction.amount)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Notes */}
       {invoice.notes && (
         <Card>
