@@ -2756,10 +2756,56 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     # Render the template
     doc.render(context)
     
-    # Save to BytesIO
-    output_stream = io.BytesIO()
-    doc.save(output_stream)
-    output_stream.seek(0)
+    # Add logo to header if available
+    if settings.get('logo'):
+        try:
+            from docx import Document as DocxDocument
+            from docx.shared import Inches
+            
+            # Save rendered doc to temp stream
+            temp_stream = io.BytesIO()
+            doc.save(temp_stream)
+            temp_stream.seek(0)
+            
+            # Reopen with python-docx to add logo
+            doc_with_logo = DocxDocument(temp_stream)
+            
+            # Add logo to header
+            logo_data = base64.b64decode(settings['logo'])
+            logo_stream = io.BytesIO(logo_data)
+            
+            section = doc_with_logo.sections[0]
+            header = section.header
+            
+            # Clear header and add logo
+            for para in header.paragraphs:
+                para.clear()
+            
+            # Add logo paragraph
+            logo_para = header.paragraphs[0] if header.paragraphs else header.add_paragraph()
+            logo_para.alignment = 2  # Right align
+            
+            logo_run = logo_para.add_run()
+            logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 1.5)))
+            
+            print("✅ Logo added to header")
+            
+            # Save with logo
+            output_stream = io.BytesIO()
+            doc_with_logo.save(output_stream)
+            output_stream.seek(0)
+            
+        except Exception as e:
+            print(f"Logo error: {e}")
+            # If logo fails, continue without it
+            output_stream = io.BytesIO()
+            doc.save(output_stream)
+            output_stream.seek(0)
+    else:
+        # Save to BytesIO
+        output_stream = io.BytesIO()
+        doc.save(output_stream)
+        output_stream.seek(0)
     
     # Save to file
     filename = f"Invoice_{invoice['invoice_number']}_{invoice_id[:8]}.docx"
