@@ -218,9 +218,7 @@ const InvoiceViewPage = () => {
   };
 
   const recordPayment = async () => {
-    const amount = parseFloat(paymentAmount);
-    
-    if (isNaN(amount) || amount < 0) {
+    if (!paymentAmount || parseFloat(paymentAmount) <= 0) {
       toast.error('Please enter a valid payment amount');
       return;
     }
@@ -231,13 +229,28 @@ const InvoiceViewPage = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ amount }),
+        body: JSON.stringify({
+          amount: parseFloat(paymentAmount),
+          payment_method: paymentMethod,
+          reference_number: referenceNumber || null,
+          notes: paymentNotes || null
+        }),
       });
 
       if (response.ok) {
         const result = await response.json();
         toast.success(result.message || 'Payment recorded successfully!');
+        
+        // Show overpayment credit info if applicable
+        if (result.credit_created) {
+          toast.info(`Overpayment of $${result.credit_created.toFixed(2)} added as credit`);
+        }
+        
         setIsPaymentDialogOpen(false);
+        setPaymentAmount('');
+        setPaymentMethod('cash');
+        setReferenceNumber('');
+        setPaymentNotes('');
         
         // Force complete page reload to ensure fresh data
         window.location.reload();
