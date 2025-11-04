@@ -210,6 +210,9 @@ const InvoiceViewPage = () => {
   };
 
   const fetchClientCredits = async (clientId) => {
+    // Temporarily disable to prevent request abortion errors
+    return;
+    
     try {
       const response = await fetch(`${API}/clients/${clientId}/credits`);
       if (response.ok) {
