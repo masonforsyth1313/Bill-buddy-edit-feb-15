@@ -5266,6 +5266,15 @@ def main():
     if not result:
         all_tests_passed = False
     
+    # PRIORITY TEST: Invoice Document Generation and Download (as requested in review)
+    print("\n" + "🎯" * 80)
+    print("PRIORITY TEST: INVOICE DOCUMENT GENERATION AND DOWNLOAD")
+    print("🎯" * 80)
+    result = test_invoice_document_generation_and_download()
+    test_results.append(("Invoice Document Generation and Download", result))
+    if not result:
+        all_tests_passed = False
+
     # PRIORITY TEST: Partial Payment Fixes (as requested in review)
     print("\n" + "🎯" * 80)
     print("PRIORITY TEST: PARTIAL PAYMENT FIXES")
