@@ -2759,6 +2759,21 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         "download_url": f"/api/download/{filename}",
         "file_size": file_path.stat().st_size
     }
+@api_router.get("/download/{filename}")
+async def download_file(filename: str):
+    """Download a generated document from server"""
+    file_path = DOWNLOADS_DIR / filename
+    
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    # Return file as response
+    from fastapi.responses import FileResponse
+    return FileResponse(
+        path=str(file_path),
+        filename=filename,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
 
 @api_router.api_route("/invoices/{invoice_id}/download-latest", methods=["GET", "HEAD"])
 async def download_latest_invoice_document(invoice_id: str):
