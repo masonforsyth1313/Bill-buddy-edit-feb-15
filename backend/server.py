@@ -2769,84 +2769,65 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                     for placeholder, value in replacements.items():
                         replace_in_paragraph(paragraph, placeholder, value)
     
-    # Insert invoice items into the items table (Table 2)
+    # Fill invoice items summary into Table 2 (Labour row 1, Materials row 2)
     if len(doc.tables) >= 3 and invoice.get('items'):
         items_table = doc.tables[2]
         items = invoice.get('items', [])
         
-        print(f"Inserting {len(items)} items into invoice table...")
+        print(f"Calculating labour and materials from {len(items)} items...")
         
-        # Find the first empty row after the header (row 0)
-        # Template typically has 2 empty rows (1 and 2) before totals start
-        insert_position = 1
+        # Calculate labour (items with "journeyman" or labour-related keywords)
+        labour_hours = 0
+        labour_amount = 0
+        materials_amount = 0
         
-        # Insert each item into the table
-        for item_idx, item in enumerate(items):
-            # Calculate which row to use (should be row 1, 2, 3, 4... for items)
-            row_idx = insert_position + item_idx
+        for item in items:
+            product_name = item.get('product_name', '').lower()
+            quantity = item.get('quantity', 0)
+            unit_price = item.get('unit_price', 0)
+            total = quantity * unit_price
             
-            # If we need more rows than exist, add them before the totals section
-            # Find where totals start (row with SUBTOTAL)
-            totals_start_idx = None
-            for idx in range(len(items_table.rows)):
-                for cell in items_table.rows[idx].cells:
-                    if 'SUBTOTAL' in cell.text.upper():
-                        totals_start_idx = idx
-                        break
-                if totals_start_idx:
-                    break
-            
-            # If we don't have enough rows, we need to work with existing empty rows
-            # or we'll just fill what we have
-            if row_idx < len(items_table.rows):
-                row = items_table.rows[row_idx]
+            # Check if this is a labour item (journeyman, labour, etc.)
+            if 'journeyman' in product_name or 'labour' in product_name or 'labor' in product_name:
+                labour_hours += quantity
+                labour_amount += total
             else:
-                # Not enough rows in template - this shouldn't happen
-                print(f"Warning: Not enough rows in template for item {item_idx + 1}")
-                continue
-            
-            # Fill in the row cells
-            cells = row.cells
-            if len(cells) >= 4:
-                # Helper to safely set cell text
-                def set_cell_text(cell, text):
-                    # Clear all paragraphs except the first
-                    while len(cell.paragraphs) > 1:
-                        p = cell.paragraphs[-1]
-                        p._element.getparent().remove(p._element)
-                    
-                    # Clear all runs in first paragraph
-                    p = cell.paragraphs[0]
-                    for run in p.runs:
-                        run.text = ''
-                    
-                    # Add text in first run or create new run
-                    if p.runs:
-                        p.runs[0].text = text
-                    else:
-                        p.add_run(text)
-                
-                # ACTIVITY
-                set_cell_text(cells[0], item.get('product_name', ''))
-                
-                # QTY  
-                set_cell_text(cells[1], str(item.get('quantity', 0)))
-                
-                # TAX
-                tax_info = []
-                if item.get('gst_exempt'):
-                    tax_info.append('GST Exempt')
-                if item.get('pst_exempt'):
-                    tax_info.append('PST Exempt')
-                if not tax_info:
-                    tax_info.append('GST+PST')
-                set_cell_text(cells[2], ', '.join(tax_info))
-                
-                # AMOUNT
-                amount = item.get('unit_price', 0) * item.get('quantity', 0)
-                set_cell_text(cells[3], f"${amount:.2f}")
+                # Everything else is materials
+                materials_amount += total
         
-        print(f"Successfully inserted {len(items)} items into rows {insert_position} to {insert_position + len(items) - 1}")
+        print(f"Labour: {labour_hours} hours, ${labour_amount:.2f}")
+        print(f"Materials: ${materials_amount:.2f}")
+        
+        # Fill Row 1 (Labour) - assuming it exists
+        if len(items_table.rows) > 1:
+            row1 = items_table.rows[1]
+            if len(row1.cells) >= 4:
+                # Use the replace function for each cell
+                for para in row1.cells[0].paragraphs:
+                    replace_in_paragraph(para, '', '')  # Clear if needed
+                for para in row1.cells[1].paragraphs:
+                    replace_in_paragraph(para, '', '')
+                for para in row1.cells[2].paragraphs:
+                    replace_in_paragraph(para, '', '')
+                for para in row1.cells[3].paragraphs:
+                    replace_in_paragraph(para, '', '')
+                
+                # Set labour data
+                row1.cells[0].text = 'Labour'
+                row1.cells[1].text = str(labour_hours)
+                row1.cells[2].text = 'GST+PST'
+                row1.cells[3].text = f"${labour_amount:.2f}"
+        
+        # Fill Row 2 (Materials)
+        if len(items_table.rows) > 2:
+            row2 = items_table.rows[2]
+            if len(row2.cells) >= 4:
+                row2.cells[0].text = 'Materials'
+                row2.cells[1].text = ''  # No qty for materials summary
+                row2.cells[2].text = 'GST+PST'
+                row2.cells[3].text = f"${materials_amount:.2f}"
+        
+        print(f"Successfully filled labour and materials rows")
     
     # Save document to server
     filename = f"Invoice_{invoice['invoice_number']}_{invoice_id[:8]}.docx"
