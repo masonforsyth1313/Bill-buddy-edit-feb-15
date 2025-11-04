@@ -2712,21 +2712,23 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         except Exception as e:
             print(f"Logo error: {e}")
     
-    # Replace placeholders with invoice data
+    # Replace placeholders with invoice data (matching user's template format)
     replacements = {
-        '[INVOICE_NUMBER]': invoice['invoice_number'],
-        '[CLIENT_NAME]': invoice['client_name'],
-        '[CLIENT_EMAIL]': invoice['client_email'],
-        '[CLIENT_ADDRESS]': invoice.get('client_address', ''),
-        '[ISSUE_DATE]': invoice['issue_date'],
-        '[DUE_DATE]': invoice['due_date'],
-        '[SUBTOTAL]': f"${invoice['subtotal']:.2f}",
-        '[GST]': f"${invoice['tax_breakdown']['gst_amount']:.2f}",
-        '[PST]': f"${invoice['tax_breakdown']['pst_amount']:.2f}", 
-        '[TOTAL]': f"${invoice['total_amount']:.2f}",
-        '[NOTES]': invoice.get('notes', ''),
-        '[AMOUNT_PAID]': f"${invoice.get('amount_paid', 0):.2f}",
-        '[REMAINING_BALANCE]': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}"
+        '(#)': invoice['invoice_number'],
+        '(Customer Name)': invoice['client_name'],
+        '(company name)': settings.get('business_name', 'Your Company'),
+        '(company phone number)': settings.get('phone', ''),
+        '(mailing address)': settings.get('address', ''),
+        '(E-mail address)': settings.get('email', ''),
+        '(Tax information)': f"GST #: {settings.get('gst_registration', '')}",
+        '(date sent)': invoice['issue_date'],
+        '($ subtotal)': f"${invoice['subtotal']:.2f}",
+        '(GST if applied)': f"${invoice['tax_breakdown']['gst_amount']:.2f}",
+        '(PST if applied)': f"${invoice['tax_breakdown']['pst_amount']:.2f}",
+        '($ total owing)': f"${invoice['total_amount']:.2f}",
+        '(Note from invoice applied to here)': invoice.get('notes', ''),
+        '($ amount paid)': f"${invoice.get('amount_paid', 0):.2f}",
+        '($ remaining balance)': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}"
     }
     
     # Replace in all paragraphs
