@@ -264,6 +264,43 @@ const InvoiceViewPage = () => {
     }
   };
 
+  const applyCredit = async () => {
+    if (!creditAmount || parseFloat(creditAmount) <= 0) {
+      toast.error('Please enter a valid credit amount');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API}/invoices/${id}/apply-credit`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          credit_amount: parseFloat(creditAmount),
+          notes: creditNotes || null
+        }),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast.success(result.message);
+        setIsCreditDialogOpen(false);
+        setCreditAmount('');
+        setCreditNotes('');
+        
+        // Force complete page reload to ensure fresh data
+        window.location.reload();
+      } else {
+        const error = await response.json();
+        toast.error(error.detail || 'Failed to apply credit');
+      }
+    } catch (error) {
+      console.error('Error applying credit:', error);
+      toast.error('Error applying credit');
+    }
+  };
+
   const clearPayment = async () => {
     if (!window.confirm('Are you sure you want to clear all payments on this invoice?')) {
       return;
