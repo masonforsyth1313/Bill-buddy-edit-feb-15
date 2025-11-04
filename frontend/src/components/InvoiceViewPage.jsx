@@ -334,7 +334,6 @@ const InvoiceViewPage = () => {
   };
 
   const deleteInvoice = async () => {
-    // Remove confirmation dialog temporarily to test core functionality
     try {
       console.log('Deleting invoice:', id);
       const endpoint = isEstimate ? 'estimates' : 'invoices';
@@ -349,10 +348,10 @@ const InvoiceViewPage = () => {
         console.log('Delete response:', result);
         toast.success(result.message || `${isEstimate ? 'Estimate' : 'Invoice'} deleted successfully!`);
         
-        // Navigate back to list
+        // Wait for toast to show, then navigate
         setTimeout(() => {
           navigate('/invoices');
-        }, 1000);
+        }, 2000);
       } else {
         const error = await response.json();
         console.error('Delete error:', error);
