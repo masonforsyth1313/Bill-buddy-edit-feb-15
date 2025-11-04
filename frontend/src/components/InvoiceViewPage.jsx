@@ -88,28 +88,48 @@ const InvoiceViewPage = () => {
         const result = await response.json();
         console.log('Document generation response:', result);
         
-        // Show success message
-        toast.success(result.message);
+        // Show success message with instructions
+        toast.success(`Document generated! File: ${result.filename}`);
         
-        // Create direct download link using backend URL directly
+        // Create a simple, permanent download link and show it to the user
         const downloadUrl = `${BACKEND_URL}${result.download_url}`;
-        console.log('Download URL:', downloadUrl);
         
-        // Try opening download in new tab so user can see what happens
-        const downloadWindow = window.open(downloadUrl, '_blank');
+        // Create a temporary visible link on the page
+        const linkElement = document.createElement('a');
+        linkElement.href = downloadUrl;
+        linkElement.download = result.filename;
+        linkElement.textContent = `CLICK HERE TO DOWNLOAD: ${result.filename}`;
+        linkElement.style.cssText = `
+          position: fixed;
+          top: 50px;
+          left: 50px;
+          background: #1e40af;
+          color: white;
+          padding: 20px;
+          border-radius: 8px;
+          font-size: 16px;
+          font-weight: bold;
+          text-decoration: none;
+          z-index: 9999;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        `;
         
-        if (!downloadWindow) {
-          // Pop-up blocked - show message
-          toast.error('Pop-up blocked! Please allow pop-ups or use the blue button below.');
-        } else {
-          toast.success('Download opened in new tab. If file doesn\'t download automatically, right-click and Save As.');
-        }
+        // Add click handler
+        linkElement.onclick = () => {
+          // Remove the link after clicking
+          setTimeout(() => {
+            if (linkElement.parentNode) {
+              linkElement.parentNode.removeChild(linkElement);
+            }
+          }, 3000);
+        };
         
-        // Also set up blue button for backup
-        setDownloadUrl({
-          url: downloadUrl,
-          filename: result.filename
-        });
+        document.body.appendChild(linkElement);
+        
+        // Also automatically try the download
+        setTimeout(() => {
+          linkElement.click();
+        }, 500);
         
         // Refresh generated documents list
         fetchDocuments();
