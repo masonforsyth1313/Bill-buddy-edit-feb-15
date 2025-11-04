@@ -76,58 +76,45 @@ const InvoiceViewPage = () => {
 
   const generateDocument = async () => {
     setGenerating(true);
-    setDownloadUrl(null);
     
     try {
-      const response = await fetch(`${API}/invoices/${id}/generate`, {
+      console.log('Generating document for invoice:', id);
+      const endpoint = isEstimate ? 'estimates' : 'invoices';
+      const response = await fetch(`${API}/${endpoint}/${id}/generate`, {
         method: 'POST',
       });
 
       if (response.ok) {
-        // Get the blob from the response
-        const blob = await response.blob();
-        console.log('Blob received, size:', blob.size);
+        const result = await response.json();
+        console.log('Document generation response:', result);
         
-        // Create download URL
-        const url = URL.createObjectURL(blob);
-        console.log('Object URL created:', url);
+        // Show success message
+        toast.success(result.message);
         
-        // Save URL for manual download fallback
-        setDownloadUrl({ url, filename: `Invoice_${invoice.invoice_number}.docx` });
+        // Create direct download link
+        const downloadUrl = `${API}${result.download_url}`;
+        console.log('Download URL:', downloadUrl);
         
-        // Try both methods - direct download AND new tab
-        console.log('Creating direct download link...');
+        // Trigger immediate download
+        window.location.href = downloadUrl;
         
-        // Method 1: Direct download
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `Invoice_${invoice.invoice_number}.docx`;
-        link.style.display = 'none';
+        // Also set up blue button for backup
+        setDownloadUrl({
+          url: downloadUrl,
+          filename: result.filename
+        });
         
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        // Refresh generated documents list
+        fetchDocuments();
         
-        // Method 2: Open in new tab as backup
-        setTimeout(() => {
-          window.open(url, '_blank');
-          console.log('Also opened in new tab as backup');
-        }, 1000);
-        
-        console.log('Direct download triggered');
-        
-        // Also set up the fallback download URL for the blue button
-        setDownloadUrl({ url, filename: `Invoice_${invoice.invoice_number}.docx` });
-        
-        toast.success('Document generated! Check your downloads folder or use the blue button below.');
-        fetchDocuments(); // Refresh document list
       } else {
-        const error = await response.json();
-        toast.error(error.detail || 'Failed to generate document');
+        const error = await response.text();
+        console.error('Generation error:', error);
+        toast.error('Failed to generate document');
       }
     } catch (error) {
       console.error('Error generating document:', error);
-      toast.error('Error generating document: ' + error.message);
+      toast.error('Error generating document');
     } finally {
       setGenerating(false);
     }
