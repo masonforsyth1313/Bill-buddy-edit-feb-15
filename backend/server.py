@@ -143,6 +143,26 @@ class ProductGroupUpdate(BaseModel):
     description: Optional[str] = None
     items: Optional[List[GroupItem]] = None
 
+class PaymentTransaction(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    invoice_id: str
+    amount: float
+    transaction_type: TransactionType = TransactionType.PAYMENT
+    payment_method: Optional[str] = "cash"  # cash, check, card, transfer, etc.
+    reference_number: Optional[str] = None
+    notes: Optional[str] = None
+    transaction_date: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+class CreditBalance(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    client_id: str
+    total_credit: float = 0.0
+    available_credit: float = 0.0  # total_credit - applied_credit
+    applied_credit: float = 0.0
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
 class InvoiceItem(BaseModel):
     product_id: str
     product_name: str
