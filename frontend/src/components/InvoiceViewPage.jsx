@@ -984,33 +984,26 @@ const InvoiceViewPage = () => {
                   <p className="text-sm text-blue-700">Your document has been generated and is ready to download.</p>
                 </div>
               </div>
-              <Button
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+              <a 
+                href={downloadUrl.url}
+                download={downloadUrl.filename}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md inline-flex items-center space-x-2 font-medium"
                 onClick={() => {
-                  // Open download URL in new tab
-                  const downloadWindow = window.open(downloadUrl.url, '_blank');
-                  
-                  if (!downloadWindow) {
-                    toast.error('Pop-up blocked! Please allow pop-ups for this site.');
-                  } else {
-                    toast.success('Download opened in new tab. Right-click and Save As if needed.');
-                  }
-                  
-                  setDownloadUrl(null); // Clear after download
+                  toast.success('Download started!');
+                  setTimeout(() => setDownloadUrl(null), 3000); // Clear after 3 seconds
                 }}
               >
-                <Download className="h-4 w-4 mr-2" />
-                Download Invoice
-              </Button>
+                <Download className="h-4 w-4" />
+                <span>Download Invoice</span>
+              </a>
               <div className="mt-2">
                 <a 
                   href={downloadUrl.url}
-                  download={downloadUrl.filename}
-                  className="text-blue-600 hover:text-blue-800 underline text-sm"
                   target="_blank"
                   rel="noopener noreferrer"
+                  className="text-blue-600 hover:text-blue-800 underline text-sm"
                 >
-                  Or click here to download directly
+                  Or open in new tab
                 </a>
               </div>
             </div>
