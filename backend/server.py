@@ -2731,11 +2731,26 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         '($ remaining balance)': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}"
     }
     
+    print(f"Replacing {len(replacements)} placeholders in document")
+    
+    # Helper function to replace text in runs while preserving formatting
+    def replace_text_in_paragraph(paragraph, replacements):
+        """Replace text in paragraph runs to preserve formatting"""
+        # Get full text to check if placeholder exists
+        full_text = paragraph.text
+        for placeholder, value in replacements.items():
+            if placeholder in full_text:
+                # Replace in each run
+                for run in paragraph.runs:
+                    if placeholder in run.text:
+                        run.text = run.text.replace(placeholder, str(value))
+                        print(f"  Replaced '{placeholder}' with '{value}'")
+                # Update full_text for next iteration
+                full_text = paragraph.text
+    
     # Replace in all paragraphs
     for paragraph in doc.paragraphs:
-        for placeholder, value in replacements.items():
-            if placeholder in paragraph.text:
-                paragraph.text = paragraph.text.replace(placeholder, str(value))
+        replace_text_in_paragraph(paragraph, replacements)
     
     # Replace in tables
     for table in doc.tables:
