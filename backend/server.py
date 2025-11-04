@@ -2714,13 +2714,13 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         'company_name': settings.get('business_name', ''),
         'company_phone_number': settings.get('phone', ''),
         'mailing_address': settings.get('address', ''),
-        'E_mail_address': settings.get('email', ''),
+        'E-mail_address': settings.get('email', ''),  # Note: hyphen in template
         'Tax_information': f"GST #: {settings.get('gst_registration', '')}",
         
         # Invoice info
-        '#': invoice['invoice_number'],
+        '#': invoice['invoice_number'],  # Without quotes
         'Customer_Name': invoice['client_name'],
-        'date_sent': invoice['issue_date'],
+        'date-sent': invoice['issue_date'],  # Note: hyphen in template
         
         # Financial info
         '$_subtotal': f"${invoice['subtotal']:.2f}",
@@ -2736,7 +2736,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         'materials_amount': f"${materials_amount:.2f}",
         
         # Notes
-        'Note_from_invoice_applied_to_here': invoice.get('notes', '')
+        'notes_described': invoice.get('notes', '')
     }
     
     print(f"Rendering template with Labour: {labour_hours}hrs/${labour_amount:.2f}, Materials: ${materials_amount:.2f}")
