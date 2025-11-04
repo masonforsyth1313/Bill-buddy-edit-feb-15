@@ -2768,7 +2768,6 @@ async def download_file(filename: str):
         raise HTTPException(status_code=404, detail="File not found")
     
     # Return file as response
-    from fastapi.responses import FileResponse
     return FileResponse(
         path=str(file_path),
         filename=filename,
