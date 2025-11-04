@@ -2746,6 +2746,41 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                         if placeholder in paragraph.text:
                             paragraph.text = paragraph.text.replace(placeholder, str(value))
     
+    # Add invoice items to the items table (typically the 3rd table - index 2)
+    if len(doc.tables) >= 3:
+        items_table = doc.tables[2]  # The table with ACTIVITY, QTY, TAX, AMOUNT headers
+        
+        # Find the row after the header (usually row 1) to start inserting items
+        # We'll insert items starting at row 1 (after header row 0)
+        insert_row_idx = 1
+        
+        # Insert invoice items
+        for item in invoice.get('items', []):
+            # Add a new row
+            new_row = items_table.add_row()
+            cells = new_row.cells
+            
+            # Fill in the cells: ACTIVITY | QTY | TAX | AMOUNT
+            if len(cells) >= 4:
+                cells[0].text = item.get('product_name', '')
+                cells[1].text = str(item.get('quantity', 0))
+                
+                # Tax info (show which taxes apply)
+                tax_info = []
+                if item.get('gst_exempt'):
+                    tax_info.append('GST Exempt')
+                if item.get('pst_exempt'):
+                    tax_info.append('PST Exempt')
+                if not tax_info:
+                    tax_info.append('GST+PST')
+                cells[2].text = ', '.join(tax_info)
+                
+                # Amount (unit_price * quantity)
+                amount = item.get('unit_price', 0) * item.get('quantity', 0)
+                cells[3].text = f"${amount:.2f}"
+        
+        print(f"Added {len(invoice.get('items', []))} items to invoice table")
+    
     # Save document to server
     filename = f"Invoice_{invoice['invoice_number']}_{invoice_id[:8]}.docx"
     file_path = DOWNLOADS_DIR / filename
