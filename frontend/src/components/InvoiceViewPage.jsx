@@ -383,6 +383,7 @@ const InvoiceViewPage = () => {
       sent: { icon: FileText, color: 'bg-blue-500', label: 'Sent' },
       partially_paid: { icon: DollarSign, color: 'bg-yellow-500', label: 'Partially Paid' },
       paid: { icon: CheckCircle, color: 'bg-green-500', label: 'Paid' },
+      overpaid: { icon: DollarSign, color: 'bg-purple-500', label: 'Overpaid' },
       overdue: { icon: AlertTriangle, color: 'bg-red-500', label: 'Overdue' },
       cancelled: { icon: AlertTriangle, color: 'bg-orange-500', label: 'Cancelled' },
     };
