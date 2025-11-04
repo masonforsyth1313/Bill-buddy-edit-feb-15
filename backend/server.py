@@ -2737,7 +2737,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         'GST_if_applied': f"${invoice['tax_breakdown']['gst_amount']:.2f}",
         'PST_if_applied': f"${invoice['tax_breakdown']['pst_amount']:.2f}",
         'total_owing': f"${invoice['total_amount']:.2f}",
-        'amount_paid': f"${invoice.get('amount_paid', 0):.2f}",
+        'amount_paid': f"${invoice.get('amount_paid', 0) + invoice.get('credit_applied', 0):.2f}",  # Combined payments
         'remaining_balance': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}",
         
         # Labour and materials
