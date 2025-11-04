@@ -2783,12 +2783,12 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             
             # Add logo paragraph
             logo_para = header.paragraphs[0] if header.paragraphs else header.add_paragraph()
-            logo_para.alignment = 2  # Right align
+            logo_para.alignment = 0  # Left align (was 2 for right)
             
             logo_run = logo_para.add_run()
-            logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 1.5)))
+            logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 2.5)))  # Increased from 1.5 to 2.5
             
-            print("✅ Logo added to header")
+            print("✅ Logo added to header (left-aligned, 2.5 inches)")
             
             # Save with logo
             output_stream = io.BytesIO()
