@@ -1747,46 +1747,39 @@ async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
         credit_created=credit_created,
         new_credit_balance=new_credit_balance
     )
-        else:
-            new_status = current_status
-        new_amount_paid = 0.0
-        remaining_balance = total_amount
-    
-    # Update the invoice
-    result = await db.invoices.update_one(
-        {"id": invoice_id},
-        {
-            "$set": {
-                "amount_paid": new_amount_paid,
-                "remaining_balance": remaining_balance,
-                "status": new_status,
-                "updated_at": datetime.utcnow()
-            }
-        }
-    )
-    
-    if result.modified_count == 0:
-        raise HTTPException(status_code=500, detail="Failed to update invoice")
-    
-    return {
-        "message": "Payment recorded successfully",
-        "amount_paid": new_amount_paid,
-        "remaining_balance": remaining_balance,
-        "status": new_status
-    }
 
 @api_router.put("/invoices/{invoice_id}/clear-payment")
 async def clear_invoice_payment(invoice_id: str):
-    """Clear/reset payment on an invoice"""
+    """Clear all payments and credits from an invoice"""
     # Get the invoice
     invoice = await db.invoices.find_one({"id": invoice_id})
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     
-    total_amount = float(invoice['total_amount'])
+    # Delete all payment transactions for this invoice
+    await db.payment_transactions.delete_many({"invoice_id": invoice_id})
     
-    print(f"DEBUG: Clearing payment for invoice {invoice_id}")
-    print(f"DEBUG: Current amount_paid: {invoice.get('amount_paid', 0)}")
+    # Reset invoice payment fields
+    total_amount = float(invoice['total_amount'])
+    update_data = {
+        "amount_paid": 0.0,
+        "credit_applied": 0.0,
+        "remaining_balance": total_amount,
+        "status": "sent",
+        "updated_at": datetime.utcnow()
+    }
+    
+    result = await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
+    
+    if result.modified_count == 0:
+        raise HTTPException(status_code=500, detail="Failed to clear payment")
+    
+    return {
+        "message": "Payment cleared successfully",
+        "amount_paid": 0.0,
+        "remaining_balance": total_amount,
+        "status": "sent"
+    }
     
     # Reset payment to zero
     result = await db.invoices.update_one(
