@@ -436,29 +436,79 @@ async def root():
 # Search clients (must come before general /clients endpoint)
 @api_router.get("/clients/search")
 async def search_clients(q: str = "", sort_by: str = "name"):
-    # Search clients by name, business, or email
-    query = {}
-    if q:
-        query = {
-            "$or": [
-                {"first_name": {"$regex": q, "$options": "i"}},
-                {"last_name": {"$regex": q, "$options": "i"}},
-                {"business_name": {"$regex": q, "$options": "i"}},
-                {"email": {"$regex": q, "$options": "i"}},
-                {"name": {"$regex": q, "$options": "i"}}  # Legacy support
-            ]
-        }
-    
-    # Sort options - updated to prioritize first name
-    sort_options = {
-        "name": [("first_name", 1), ("last_name", 1)],  # Alphabetical by first name first
-        "business": [("business_name", 1)],  # By business name
-        "recent": [("created_at", -1)]  # Most recent first
-    }
-    
-    sort_criteria = sort_options.get(sort_by, [("first_name", 1), ("last_name", 1)])
-    
-    clients_raw = await db.clients.find(query).sort(sort_criteria).to_list(1000)
+    # Search clients by name, business, or email with improved ranking
+    if not q:
+        # If no query, return recent clients
+        clients_raw = await db.clients.find().sort([("created_at", -1)]).limit(25).to_list(25)
+    else:
+        # Build comprehensive search with ranking
+        search_term = q.lower().strip()
+        
+        # Create aggregation pipeline for better search ranking
+        pipeline = [
+            {
+                "$match": {
+                    "$or": [
+                        {"first_name": {"$regex": q, "$options": "i"}},
+                        {"last_name": {"$regex": q, "$options": "i"}},
+                        {"business_name": {"$regex": q, "$options": "i"}},
+                        {"email": {"$regex": q, "$options": "i"}},
+                        {"name": {"$regex": q, "$options": "i"}}  # Legacy support
+                    ]
+                }
+            },
+            {
+                "$addFields": {
+                    # Calculate search relevance score
+                    "relevance_score": {
+                        "$sum": [
+                            # Exact first name match gets highest score
+                            {"$cond": [{"$eq": [{"$toLower": "$first_name"}, search_term]}, 100, 0]},
+                            # Exact last name match gets high score  
+                            {"$cond": [{"$eq": [{"$toLower": "$last_name"}, search_term]}, 95, 0]},
+                            # First name starts with search term
+                            {"$cond": [{"$regexMatch": {"input": {"$toLower": "$first_name"}, "regex": f"^{search_term}"}}, 50, 0]},
+                            # Last name starts with search term
+                            {"$cond": [{"$regexMatch": {"input": {"$toLower": "$last_name"}, "regex": f"^{search_term}"}}, 45, 0]},
+                            # Business name starts with search term
+                            {"$cond": [{"$regexMatch": {"input": {"$toLower": "$business_name"}, "regex": f"^{search_term}"}}, 40, 0]},
+                            # First name contains search term
+                            {"$cond": [{"$regexMatch": {"input": {"$toLower": "$first_name"}, "regex": search_term}}, 20, 0]},
+                            # Last name contains search term
+                            {"$cond": [{"$regexMatch": {"input": {"$toLower": "$last_name"}, "regex": search_term}}, 15, 0]},
+                            # Business name contains search term
+                            {"$cond": [{"$regexMatch": {"input": {"$toLower": "$business_name"}, "regex": search_term}}, 10, 0]},
+                            # Email contains search term
+                            {"$cond": [{"$regexMatch": {"input": {"$toLower": "$email"}, "regex": search_term}}, 5, 0]}
+                        ]
+                    }
+                }
+            },
+            {
+                "$sort": {
+                    "relevance_score": -1,  # Highest relevance first
+                    "first_name": 1,        # Then alphabetical by first name
+                    "last_name": 1          # Then alphabetical by last name
+                }
+            },
+            {"$limit": 50}  # Increased limit for better results
+        ]
+        
+        try:
+            clients_raw = await db.clients.aggregate(pipeline).to_list(50)
+        except Exception as e:
+            # Fallback to simple search if aggregation fails
+            print(f"Search aggregation failed, using simple search: {e}")
+            query = {
+                "$or": [
+                    {"first_name": {"$regex": q, "$options": "i"}},
+                    {"last_name": {"$regex": q, "$options": "i"}},
+                    {"business_name": {"$regex": q, "$options": "i"}},
+                    {"email": {"$regex": q, "$options": "i"}},
+                    {"name": {"$regex": q, "$options": "i"}}  # Legacy support
+                ]
+            }
+            clients_raw = await db.clients.find(query).sort([("first_name", 1), ("last_name", 1)]).limit(50).to_list(50)
     
     # Convert legacy clients to new format
     clients = []
