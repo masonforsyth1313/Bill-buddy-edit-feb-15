@@ -311,10 +311,6 @@ const InvoiceViewPage = () => {
   };
 
   const clearPayment = async () => {
-    if (!window.confirm('Are you sure you want to clear all payments on this invoice?')) {
-      return;
-    }
-
     try {
       console.log('Clearing payment for invoice:', id);
       const response = await fetch(`${API}/invoices/${id}/clear-payment`, {
