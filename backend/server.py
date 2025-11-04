@@ -1922,8 +1922,8 @@ async def apply_credit_to_invoice(invoice_id: str, credit_request: CreditApplica
     
     return {
         "message": f"${requested_amount:.2f} credit applied successfully",
-        "transaction": transaction,
-        "updated_invoice": updated_invoice
+        "transaction_id": transaction.id,
+        "amount": requested_amount
     }
 
 @api_router.delete("/invoices/{invoice_id}")
