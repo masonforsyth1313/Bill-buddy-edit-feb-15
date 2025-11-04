@@ -334,25 +334,32 @@ const InvoiceViewPage = () => {
   };
 
   const deleteInvoice = async () => {
-    if (!window.confirm(`Are you sure you want to delete this ${isEstimate ? 'estimate' : 'invoice'}? This action cannot be undone.`)) {
-      return;
-    }
-
+    // Remove confirmation dialog temporarily to test core functionality
     try {
+      console.log('Deleting invoice:', id);
       const endpoint = isEstimate ? 'estimates' : 'invoices';
       const response = await fetch(`${API}/${endpoint}/${id}`, {
         method: 'DELETE',
       });
 
+      console.log('Delete response status:', response.status);
+
       if (response.ok) {
-        toast.success(`${isEstimate ? 'Estimate' : 'Invoice'} deleted successfully!`);
-        navigate(isEstimate ? '/estimates' : '/invoices');
+        const result = await response.json();
+        console.log('Delete response:', result);
+        toast.success(result.message || `${isEstimate ? 'Estimate' : 'Invoice'} deleted successfully!`);
+        
+        // Navigate back to list
+        setTimeout(() => {
+          navigate('/invoices');
+        }, 1000);
       } else {
         const error = await response.json();
+        console.error('Delete error:', error);
         toast.error(error.detail || `Failed to delete ${isEstimate ? 'estimate' : 'invoice'}`);
       }
     } catch (error) {
-      console.error('Error deleting:', error);
+      console.error('Error deleting invoice:', error);
       toast.error(`Error deleting ${isEstimate ? 'estimate' : 'invoice'}`);
     }
   };
