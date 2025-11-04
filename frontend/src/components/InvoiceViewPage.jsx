@@ -1012,6 +1012,17 @@ const InvoiceViewPage = () => {
                 <Download className="h-4 w-4 mr-2" />
                 Download Invoice
               </Button>
+              <div className="mt-2">
+                <a 
+                  href={downloadUrl.url}
+                  download={downloadUrl.filename}
+                  className="text-blue-600 hover:text-blue-800 underline text-sm"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Or click here to download directly
+                </a>
+              </div>
             </div>
           </CardContent>
         </Card>
