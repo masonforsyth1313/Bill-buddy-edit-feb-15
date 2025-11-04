@@ -95,24 +95,14 @@ const InvoiceViewPage = () => {
         // Save URL for manual download fallback
         setDownloadUrl({ url, filename: `Invoice_${invoice.invoice_number}.docx` });
         
-        // Try automatic download
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `Invoice_${invoice.invoice_number}.docx`;
+        // Try automatic download using window.open (better browser compatibility)
+        console.log('Opening download URL...');
+        window.open(url, '_blank');
         
-        // Append to body (required for Firefox)
-        document.body.appendChild(link);
+        // Also set up the fallback download URL for the blue button
+        setDownloadUrl({ url, filename: `Invoice_${invoice.invoice_number}.docx` });
         
-        console.log('Triggering download click...');
-        // Trigger download
-        link.click();
-        
-        // Cleanup after delay
-        setTimeout(() => {
-          document.body.removeChild(link);
-        }, 100);
-        
-        toast.success('Document generated! If download didn\'t start, use the blue button below.');
+        toast.success('Document generated! Download should start automatically.');
         fetchDocuments(); // Refresh document list
       } else {
         const error = await response.json();
