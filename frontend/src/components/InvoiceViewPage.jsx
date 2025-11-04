@@ -172,6 +172,14 @@ const InvoiceViewPage = () => {
       if (response.ok) {
         const data = await response.json();
         setInvoice(data);
+        
+        // Fetch payment transactions
+        await fetchPaymentTransactions();
+        
+        // Fetch client credits if invoice has client
+        if (data.client_id) {
+          await fetchClientCredits(data.client_id);
+        }
       } else {
         toast.error('Failed to fetch invoice');
         navigate('/invoices');
@@ -182,6 +190,30 @@ const InvoiceViewPage = () => {
       navigate('/invoices');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchPaymentTransactions = async () => {
+    try {
+      const response = await fetch(`${API}/invoices/${id}/transactions`);
+      if (response.ok) {
+        const transactions = await response.json();
+        setPaymentTransactions(transactions);
+      }
+    } catch (error) {
+      console.error('Error fetching payment transactions:', error);
+    }
+  };
+
+  const fetchClientCredits = async (clientId) => {
+    try {
+      const response = await fetch(`${API}/clients/${clientId}/credits`);
+      if (response.ok) {
+        const credits = await response.json();
+        setClientCredits(credits);
+      }
+    } catch (error) {
+      console.error('Error fetching client credits:', error);
     }
   };
 
