@@ -2753,13 +2753,11 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         replace_text_in_paragraph(paragraph, replacements)
     
     # Replace in tables
-    for table in doc.tables:
-        for row in table.rows:
-            for cell in row.cells:
+    for table_idx, table in enumerate(doc.tables):
+        for row_idx, row in enumerate(table.rows):
+            for cell_idx, cell in enumerate(row.cells):
                 for paragraph in cell.paragraphs:
-                    for placeholder, value in replacements.items():
-                        if placeholder in paragraph.text:
-                            paragraph.text = paragraph.text.replace(placeholder, str(value))
+                    replace_text_in_paragraph(paragraph, replacements)
     
     # Add invoice items to the items table (typically the 3rd table - index 2)
     if len(doc.tables) >= 3:
