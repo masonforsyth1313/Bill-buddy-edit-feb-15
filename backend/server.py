@@ -2708,32 +2708,37 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         else:
             materials_amount += total
     
-    # Prepare context for Jinja2 template
+    # Prepare context for Jinja2 template (using simple variable names)
     context = {
         # Company info
         'company_name': settings.get('business_name', ''),
+        'Company_Name': settings.get('business_name', ''),  # Alternative capitalization
         'company_phone_number': settings.get('phone', ''),
         'mailing_address': settings.get('address', ''),
-        'E-mail_address': settings.get('email', ''),  # Note: hyphen in template
-        'Tax_information': f"GST #: {settings.get('gst_registration', '')}",
+        'E-mail_address': settings.get('email', ''),
+        'Tax_information': settings.get('gst_registration', ''),
         
         # Invoice info
-        'invoice_number': invoice['invoice_number'],  # Changed from '#'
+        'invoice_number': invoice['invoice_number'],
+        'Invoice_number': invoice['invoice_number'],  # Alternative capitalization
         'Customer_Name': invoice['client_name'],
-        'date-sent': invoice['issue_date'],  # Note: hyphen in template
+        'date-sent': invoice['issue_date'],
+        'date_sent': invoice['issue_date'],  # Alternative without hyphen
         
-        # Financial info
-        '$_subtotal': f"${invoice['subtotal']:.2f}",
+        # Financial info (with and without $ signs)
+        'subtotal': f"${invoice['subtotal']:.2f}",
         'GST_if_applied': f"${invoice['tax_breakdown']['gst_amount']:.2f}",
         'PST_if_applied': f"${invoice['tax_breakdown']['pst_amount']:.2f}",
-        '$_total_owing': f"${invoice['total_amount']:.2f}",
-        '$_amount_paid': f"${invoice.get('amount_paid', 0):.2f}",
-        '$_remaining_balance': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}",
+        'total_owing': f"${invoice['total_amount']:.2f}",
+        'amount_paid': f"${invoice.get('amount_paid', 0):.2f}",
+        'remaining_balance': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}",
         
         # Labour and materials
         'labour_hours': str(labour_hours),
+        'total_labour_hours': str(labour_hours),
         'labour_amount': f"${labour_amount:.2f}",
         'materials_amount': f"${materials_amount:.2f}",
+        'remaining_total': f"${materials_amount:.2f}",
         
         # Notes
         'notes_described': invoice.get('notes', '')
