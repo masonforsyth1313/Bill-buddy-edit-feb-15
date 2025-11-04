@@ -95,26 +95,31 @@ const InvoiceViewPage = () => {
         // Save URL for manual download fallback
         setDownloadUrl({ url, filename: `Invoice_${invoice.invoice_number}.docx` });
         
-        // Try automatic download using direct blob download
+        // Try both methods - direct download AND new tab
         console.log('Creating direct download link...');
         
-        // Create a temporary download link and click it immediately
+        // Method 1: Direct download
         const link = document.createElement('a');
         link.href = url;
         link.download = `Invoice_${invoice.invoice_number}.docx`;
         link.style.display = 'none';
         
-        // Add to body, click, and remove immediately
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        
+        // Method 2: Open in new tab as backup
+        setTimeout(() => {
+          window.open(url, '_blank');
+          console.log('Also opened in new tab as backup');
+        }, 1000);
         
         console.log('Direct download triggered');
         
         // Also set up the fallback download URL for the blue button
         setDownloadUrl({ url, filename: `Invoice_${invoice.invoice_number}.docx` });
         
-        toast.success('Document generated! Download should start automatically.');
+        toast.success('Document generated! Check your downloads folder or use the blue button below.');
         fetchDocuments(); // Refresh document list
       } else {
         const error = await response.json();
