@@ -2656,10 +2656,19 @@ async def download_default_template():
     )
 
 # Document Generation endpoint
+import os
+import tempfile
+from pathlib import Path
+
+# Create downloads directory if it doesn't exist
+DOWNLOADS_DIR = Path("/tmp/swift_invoice_downloads")
+DOWNLOADS_DIR.mkdir(exist_ok=True)
+
 @api_router.post("/invoices/{invoice_id}/generate")
 async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
-    """Generate invoice document from template"""
-    print(f"DEBUG: generate_invoice_document called with user_id='{user_id}'")
+    """Generate invoice document and save to server for download"""
+    print(f"Generating invoice document for: {invoice_id}")
+    
     # Get invoice
     invoice = await db.invoices.find_one({"id": invoice_id})
     if not invoice:
@@ -2675,237 +2684,81 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     if not template:
         raise HTTPException(status_code=404, detail="No template found. Please upload a template first.")
     
-    print(f"DEBUG: Retrieved template ID: {template['id']}, filename: {template['filename']}")
-    print(f"DEBUG: Base64 data length: {len(template['file_data'])} chars")
-    
     # Decode template
     template_data = base64.b64decode(template['file_data'])
-    
-    # Debug: Check raw data
-    print(f"DEBUG: Template data size: {len(template_data)} bytes")
-    
     doc = Document(io.BytesIO(template_data))
     
-    print(f"DEBUG: IMMEDIATELY after loading - {len(doc.tables)} tables")
-    print(f"DEBUG: Loaded template with {len(doc.tables)} tables")
-    for i, table in enumerate(doc.tables):
-        print(f"DEBUG: Template table {i}: {len(table.rows)} rows x {len(table.columns)} cols")
+    print(f"Loaded template with {len(doc.tables)} tables")
     
-    # Add logo to the header table (table 0, right cell) if available
+    # Add logo to header if available
     if settings.get('logo'):
         try:
             from docx.shared import Inches
-            from docx.enum.text import WD_ALIGN_PARAGRAPH
-            
             logo_data = base64.b64decode(settings['logo'])
-            logo_stream = io.BytesIO(logo_data)
             
-            # Find the header table (first table with company info)
             if len(doc.tables) > 0:
                 header_table = doc.tables[0]
-                if len(header_table.rows) > 0 and len(header_table.rows[0].cells) > 1:
-                    # Get the right cell (where logo should go)
+                if len(header_table.rows) > 0 and len(header_table.rows[0].cells) >= 2:
                     logo_cell = header_table.rows[0].cells[1]
-                    
-                    # Clear the placeholder text
                     logo_cell.text = ""
                     
-                    # Add logo to the cell
-                    logo_para = logo_cell.paragraphs[0]
-                    logo_para.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-                    logo_run = logo_para.add_run()
-                    logo_run.add_picture(logo_stream, width=Inches(2.5))
+                    logo_paragraph = logo_cell.paragraphs[0]
+                    logo_run = logo_paragraph.runs[0] if logo_paragraph.runs else logo_paragraph.add_run()
                     
-                    print("DEBUG: Logo inserted into header table")
-            
+                    logo_stream = io.BytesIO(logo_data)
+                    logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 1.5)))
+                    
+                    print("Logo added to header")
         except Exception as e:
-            print(f"Error adding logo: {e}")
-            import traceback
-            traceback.print_exc()
+            print(f"Logo error: {e}")
     
-    # Simple header format - single line with all company info
-    # Format: "Company Name (Phone) Address Email GST #: Number"
-    # Then: "INVOICE Invoice# DATE: Date DUE UPON RECEIPT"
-    # Logo placement at top-right if available (kept blank if no logo)
-    
-    # Note: The template already has this format with placeholders
-    # We just need to ensure proper placeholder replacement happens below
-    # and not interfere with the template structure
-    
-    # Calculate labour hours and parts
-    labour_hours = 0
-    labour_total = 0
-    parts_total = 0
-    
-    for item in invoice['items']:
-        item_name_lower = item['product_name'].lower()
-        if any(word in item_name_lower for word in ['journeyman', 'labour', 'labor', 'hour']):
-            labour_hours += item['quantity']
-            labour_total += item['total']
-        else:
-            parts_total += item['total']
-    
-    # Get address lines
-    address_lines = settings.get('address', '').strip().split('\n') if settings.get('address', '') else []
-    address_line1 = address_lines[0].strip() if len(address_lines) > 0 else ''
-    address_line2 = address_lines[1].strip() if len(address_lines) > 1 else ''
-    address_line3 = address_lines[2].strip() if len(address_lines) > 2 else ''
-    
-    # Format Canadian postal code (add space if missing: S0H2A0 -> S0H 2A0)
-    if address_line3 and len(address_line3) == 6 and address_line3.isalnum():
-        address_line3_formatted = f"{address_line3[:3]} {address_line3[3:]}"
-    else:
-        address_line3_formatted = address_line3
-    
-    # Format address line 2+3 to match common template format "City Province, Postal"
-    address_line2_3 = f"{address_line2}, {address_line3_formatted}" if address_line2 and address_line3 else (address_line2 or address_line3 or '')
-    
-    # Format address for single-line display (no commas, no space in postal code for compact format)
-    # Example: "Box 712 Herbert SK S0H2A0"
-    address_single_line = ' '.join([address_line1, address_line2, address_line3]).strip() if address_lines else ''
-    
-    # Create replacement dictionary
+    # Replace placeholders with invoice data
     replacements = {
-        # Company/sender info - hardcoded values for backward compatibility with existing templates
-        "Mason Forsyth": settings.get('business_name', '') or settings.get('contact_person', '') or "Southside Electric",
-        "(306)774-6406": settings.get('phone', ''),
-        "mason_forsyth@yahoo.com": settings.get('email', ''),
-        "77528 8095": settings.get('gst_registration', ''),
-        
-        # Address handling - match common template patterns
-        "Box 712": address_line1,  # First line of address
-        "Herbert SK, S0H 2A0": address_line2_3,  # City/Province, Postal code format
-        "Box 712 Herbert SK, S0H 2A0": f"{address_line1} {address_line2_3}" if address_line1 else address_line2_3,  # Full address in one line
-        
-        # Company name specific placeholders
-        "(Company Name)": settings.get('business_name', '') or settings.get('contact_person', '') or "",
-        "(company phone number)": settings.get('phone', ''),
-        "(mailing address)": address_single_line,  # Single line format for compact display
-        "(E-mail address)": settings.get('email', ''),
-        
-        # Invoice info
-        "(#)": invoice['invoice_number'],
-        "(date sent)": invoice['issue_date'] if isinstance(invoice['issue_date'], str) else invoice['issue_date'].strftime('%Y-%m-%d'),
-        
-        # Customer info
-        "(Customer Name)": invoice['client_name'],
-        "(Billing information)": invoice.get('client_address', '') or '',
-        "(Tax information)": settings.get('gst_registration', ''),
-        "(Note from invoice applied to here)": invoice.get('notes', ''),
-        
-        # Labour and parts
-        "(total labour hours)": f"{labour_hours:.1f}",
-        "($ total)": f"${labour_total:.2f}",
-        "(remaining total $)": f"${parts_total:.2f}",
-        
-        # Financial values
-        "($ subtotal)": f"${invoice['subtotal']:.2f}",
-        "(GST if applied)": f"${invoice['tax_breakdown']['gst_amount']:.2f}",
-        "(PST if applied)": f"${invoice['tax_breakdown']['pst_amount']:.2f}",
-        "($ total owing)": f"${invoice['total_amount']:.2f}",
-        
-        # Payment information (if any payments recorded)
-        "($ amount paid)": f"${invoice.get('amount_paid', 0.0):.2f}",
-        "($ remaining balance)": f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}",
+        '[INVOICE_NUMBER]': invoice['invoice_number'],
+        '[CLIENT_NAME]': invoice['client_name'],
+        '[CLIENT_EMAIL]': invoice['client_email'],
+        '[CLIENT_ADDRESS]': invoice.get('client_address', ''),
+        '[ISSUE_DATE]': invoice['issue_date'],
+        '[DUE_DATE]': invoice['due_date'],
+        '[SUBTOTAL]': f"${invoice['subtotal']:.2f}",
+        '[GST]': f"${invoice['tax_breakdown']['gst_amount']:.2f}",
+        '[PST]': f"${invoice['tax_breakdown']['pst_amount']:.2f}", 
+        '[TOTAL]': f"${invoice['total_amount']:.2f}",
+        '[NOTES]': invoice.get('notes', ''),
+        '[AMOUNT_PAID]': f"${invoice.get('amount_paid', 0):.2f}",
+        '[REMAINING_BALANCE]': f"${invoice.get('remaining_balance', invoice['total_amount']):.2f}"
     }
     
-    # Helper function to replace text in paragraph (handles text split across runs)
-    def replace_text_in_paragraph(paragraph, replacements_dict):
-        """Replace text in paragraph, handling text split across runs"""
-        full_text = paragraph.text
-        
-        # Check if any replacement is needed
-        replaced_text = full_text
-        for old_text, new_text in replacements_dict.items():
-            if old_text in replaced_text:
-                replaced_text = replaced_text.replace(old_text, str(new_text))
-        
-        # If text changed, update the paragraph
-        if replaced_text != full_text:
-            # Clear all runs
-            for run in paragraph.runs:
-                run.text = ''
-            
-            # Add new text to first run (or create one if none exist)
-            if paragraph.runs:
-                paragraph.runs[0].text = replaced_text
-            else:
-                paragraph.add_run(replaced_text)
-    
-    # Replace text in all paragraphs
+    # Replace in all paragraphs
     for paragraph in doc.paragraphs:
-        replace_text_in_paragraph(paragraph, replacements)
+        for placeholder, value in replacements.items():
+            if placeholder in paragraph.text:
+                paragraph.text = paragraph.text.replace(placeholder, str(value))
     
-    # Replace in all tables AND fill in invoice line items
-    for table_idx, table in enumerate(doc.tables):
-        # Check if this is the main activity table (8 rows with headers)
-        if len(table.rows) == 8 and len(table.rows[0].cells) == 4:
-            # Check if first row has activity headers
-            first_row_text = ''.join([cell.text for cell in table.rows[0].cells])
-            if 'ACTIVITY' in first_row_text and 'QTY' in first_row_text:
-                print(f"DEBUG: Found main activity table, filling with {len(invoice['items'])} items")
-                
-                # Fill rows 1-2 with actual invoice items
-                for item_idx, item in enumerate(invoice['items'][:2]):  # Max 2 items
-                    row = table.rows[1 + item_idx]
-                    row.cells[0].text = item['product_name']
-                    row.cells[1].text = str(item['quantity'])
-                    
-                    # Tax column
-                    tax_labels = []
-                    if not item.get('gst_exempt', False):
-                        tax_labels.append('GST')
-                    if not item.get('pst_exempt', False):
-                        tax_labels.append('PST')
-                    row.cells[2].text = '+'.join(tax_labels) if tax_labels else 'N/A'
-                    
-                    row.cells[3].text = f"${item['total']:.2f}"
-        
-        # Replace placeholders in all cells
+    # Replace in tables
+    for table in doc.tables:
         for row in table.rows:
             for cell in row.cells:
                 for paragraph in cell.paragraphs:
-                    replace_text_in_paragraph(paragraph, replacements)
+                    for placeholder, value in replacements.items():
+                        if placeholder in paragraph.text:
+                            paragraph.text = paragraph.text.replace(placeholder, str(value))
     
-    # Replace in headers and footers
-    for section in doc.sections:
-        # Header
-        for paragraph in section.header.paragraphs:
-            replace_text_in_paragraph(paragraph, replacements)
-        # Footer
-        for paragraph in section.footer.paragraphs:
-            replace_text_in_paragraph(paragraph, replacements)
+    # Save document to server
+    filename = f"Invoice_{invoice['invoice_number']}_{invoice_id[:8]}.docx"
+    file_path = DOWNLOADS_DIR / filename
     
-    print(f"DEBUG: After replacements, doc has {len(doc.tables)} tables")
+    # Save the document
+    doc.save(str(file_path))
+    print(f"Document saved to: {file_path}")
     
-    # Payment info is already in template, just make sure placeholders are replaced
-    # No need to add dynamic section - it's in the template
-    amount_paid = float(invoice.get('amount_paid', 0.0))
-    print(f"DEBUG: Invoice amount_paid = {amount_paid}")
-    
-    # Save generated document
-    output = io.BytesIO()
-    doc.save(output)
-    output.seek(0)
-    
-    # Delete previous documents for this invoice (keep only the latest)
-    await db.generated_documents.delete_many({"invoice_id": invoice_id})
-    
-    # Save to database
-    generated_doc = GeneratedDocument(
-        invoice_id=invoice_id,
-        invoice_number=invoice['invoice_number'],
-        filename=f"Invoice_{invoice['invoice_number']}.docx",
-        file_data=base64.b64encode(output.getvalue()).decode('utf-8')
-    )
-    await db.generated_documents.insert_one(generated_doc.dict())
-    
-    output.seek(0)
-    return StreamingResponse(
-        output,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={"Content-Disposition": f"attachment; filename=Invoice_{invoice['invoice_number']}.docx"}
-    )
+    # Return download info
+    return {
+        "message": "Document generated successfully",
+        "filename": filename,
+        "download_url": f"/api/download/{filename}",
+        "file_size": file_path.stat().st_size
+    }
 
 @api_router.api_route("/invoices/{invoice_id}/download-latest", methods=["GET", "HEAD"])
 async def download_latest_invoice_document(invoice_id: str):
