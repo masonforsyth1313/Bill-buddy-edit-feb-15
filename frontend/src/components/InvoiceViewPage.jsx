@@ -95,8 +95,15 @@ const InvoiceViewPage = () => {
         const downloadUrl = `${BACKEND_URL}${result.download_url}`;
         console.log('Download URL:', downloadUrl);
         
-        // Trigger immediate download
-        window.location.href = downloadUrl;
+        // Try opening download in new tab so user can see what happens
+        const downloadWindow = window.open(downloadUrl, '_blank');
+        
+        if (!downloadWindow) {
+          // Pop-up blocked - show message
+          toast.error('Pop-up blocked! Please allow pop-ups or use the blue button below.');
+        } else {
+          toast.success('Download opened in new tab. If file doesn\'t download automatically, right-click and Save As.');
+        }
         
         // Also set up blue button for backup
         setDownloadUrl({
