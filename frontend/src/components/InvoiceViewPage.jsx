@@ -1034,15 +1034,15 @@ const InvoiceViewPage = () => {
                         if (response.ok) {
                           const blob = await response.blob();
                           const url = URL.createObjectURL(blob);
-                          const link = document.createElement('a');
-                          link.href = url;
-                          link.download = doc.filename;
-                          document.body.appendChild(link);
-                          link.click();
+                          
+                          // Use window.open for better browser compatibility  
+                          window.open(url, '_blank');
+                          
+                          // Cleanup blob URL after delay
                           setTimeout(() => {
-                            document.body.removeChild(link);
                             URL.revokeObjectURL(url);
-                          }, 100);
+                          }, 1000);
+                          
                           toast.success('Document downloaded');
                         } else {
                           toast.error('Failed to download document');
