@@ -1780,43 +1780,95 @@ async def clear_invoice_payment(invoice_id: str):
         "remaining_balance": total_amount,
         "status": "sent"
     }
+
+# New Payment Transaction and Credit Management Endpoints
+
+@api_router.get("/invoices/{invoice_id}/transactions")
+async def get_invoice_transactions(invoice_id: str):
+    """Get all payment transactions for an invoice"""
+    transactions = await db.payment_transactions.find({"invoice_id": invoice_id}).sort("transaction_date", -1).to_list(1000)
+    return transactions
+
+@api_router.get("/clients/{client_id}/credits")
+async def get_client_credits(client_id: str):
+    """Get client credit balance"""
+    credit_balance = await db.credit_balances.find_one({"client_id": client_id})
+    if not credit_balance:
+        return {"client_id": client_id, "total_credit": 0.0, "available_credit": 0.0, "applied_credit": 0.0}
+    return credit_balance
+
+@api_router.put("/invoices/{invoice_id}/apply-credit")
+async def apply_credit_to_invoice(invoice_id: str, credit_request: CreditApplication):
+    """Apply available client credit to an invoice"""
+    # Get invoice
+    invoice = await db.invoices.find_one({"id": invoice_id})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
     
-    # Reset payment to zero
-    result = await db.invoices.update_one(
-        {"id": invoice_id},
+    client_id = invoice.get("client_id")
+    if not client_id:
+        raise HTTPException(status_code=400, detail="Invoice has no client associated")
+    
+    # Get client credit balance
+    credit_balance = await db.credit_balances.find_one({"client_id": client_id})
+    if not credit_balance:
+        raise HTTPException(status_code=400, detail="Client has no credit balance")
+    
+    available_credit = credit_balance.get("available_credit", 0.0)
+    requested_amount = credit_request.credit_amount
+    
+    if requested_amount > available_credit:
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Insufficient credit. Available: ${available_credit:.2f}, Requested: ${requested_amount:.2f}"
+        )
+    
+    # Create credit application transaction
+    transaction = PaymentTransaction(
+        invoice_id=invoice_id,
+        amount=requested_amount,
+        transaction_type=TransactionType.CREDIT_APPLIED,
+        payment_method="credit",
+        notes=credit_request.notes or f"Credit applied from client balance"
+    )
+    
+    await db.payment_transactions.insert_one(transaction.dict())
+    
+    # Update client credit balance
+    await db.credit_balances.update_one(
+        {"client_id": client_id},
         {
-            "$set": {
-                "amount_paid": 0.0,
-                "remaining_balance": total_amount,
-                "status": "sent",
-                "updated_at": datetime.utcnow()
-            }
+            "$inc": {
+                "available_credit": -requested_amount,
+                "applied_credit": requested_amount
+            },
+            "$set": {"updated_at": datetime.utcnow()}
         }
     )
     
-    print(f"DEBUG: Update result - matched: {result.matched_count}, modified: {result.modified_count}")
-    
-    if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="Invoice not found")
-    
-    # Verify the update
-    updated_invoice = await db.invoices.find_one({"id": invoice_id})
-    print(f"DEBUG: After update, amount_paid: {updated_invoice.get('amount_paid', 'NOT FOUND')}")
+    # Update invoice status
+    updated_invoice = await update_invoice_payment_status(invoice_id)
     
     return {
-        "message": "Payment cleared successfully",
-        "amount_paid": 0.0,
-        "remaining_balance": total_amount,
-        "status": "sent"
+        "message": f"${requested_amount:.2f} credit applied successfully",
+        "transaction": transaction,
+        "updated_invoice": updated_invoice
     }
-
-# Moved to correct position above
 
 @api_router.delete("/invoices/{invoice_id}")
 async def delete_invoice(invoice_id: str):
+    """Delete an invoice and all associated transactions"""
+    # Delete payment transactions first
+    await db.payment_transactions.delete_many({"invoice_id": invoice_id})
+    
+    # Delete generated documents
+    await db.generated_documents.delete_many({"invoice_id": invoice_id})
+    
+    # Delete the invoice
     result = await db.invoices.delete_one({"id": invoice_id})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Invoice not found")
+    
     return {"message": "Invoice deleted successfully"}
 
 # Estimate endpoints
