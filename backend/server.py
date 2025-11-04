@@ -2808,15 +2808,11 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             # Fill in the row cells
             cells = row.cells
             if len(cells) >= 4:
-                # Clear existing content
-                for cell in cells:
-                    cell.text = ''
-                
                 # ACTIVITY
-                cells[0].text = item.get('product_name', '')
+                cells[0].paragraphs[0].text = item.get('product_name', '')
                 
                 # QTY  
-                cells[1].text = str(item.get('quantity', 0))
+                cells[1].paragraphs[0].text = str(item.get('quantity', 0))
                 
                 # TAX
                 tax_info = []
@@ -2826,11 +2822,11 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                     tax_info.append('PST Exempt')
                 if not tax_info:
                     tax_info.append('GST+PST')
-                cells[2].text = ', '.join(tax_info)
+                cells[2].paragraphs[0].text = ', '.join(tax_info)
                 
                 # AMOUNT
                 amount = item.get('unit_price', 0) * item.get('quantity', 0)
-                cells[3].text = f"${amount:.2f}"
+                cells[3].paragraphs[0].text = f"${amount:.2f}"
         
         print(f"Successfully inserted {len(items)} items into rows {insert_position} to {insert_position + len(items) - 1}")
     
