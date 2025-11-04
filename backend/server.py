@@ -1680,7 +1680,7 @@ async def mark_invoice_paid(invoice_id: str):
 
 @api_router.put("/invoices/{invoice_id}/payment")
 async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
-    """Record a payment for an invoice (partial or full)"""
+    """Record a payment for an invoice with comprehensive transaction logging"""
     # Validate payment amount
     if payment.amount < 0:
         raise HTTPException(status_code=400, detail="Payment amount cannot be negative")
@@ -1690,34 +1690,63 @@ async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     
-    # Get current amount paid and total amount
-    current_amount_paid = float(invoice.get('amount_paid', 0.0))
     total_amount = float(invoice['total_amount'])
     payment_amount = float(payment.amount)
     
-    # Calculate NEW total amount paid (ADDITIVE behavior)
-    new_amount_paid = current_amount_paid + payment_amount
+    # Create payment transaction record
+    transaction = PaymentTransaction(
+        invoice_id=invoice_id,
+        amount=payment_amount,
+        transaction_type=TransactionType.PAYMENT,
+        payment_method=payment.payment_method,
+        reference_number=payment.reference_number,
+        notes=payment.notes
+    )
     
-    # Calculate remaining balance
-    remaining_balance = total_amount - new_amount_paid
+    # Insert transaction
+    await db.payment_transactions.insert_one(transaction.dict())
     
-    # Determine new status based on total amount paid
-    # Use small epsilon for floating point comparison
-    epsilon = 0.01  # 1 cent tolerance
+    # Update invoice totals and status
+    updated_invoice = await update_invoice_payment_status(invoice_id)
+    if not updated_invoice:
+        raise HTTPException(status_code=500, detail="Failed to update invoice")
     
-    if new_amount_paid >= (total_amount - epsilon):
-        # Full payment or overpayment
-        new_status = "paid"
-        remaining_balance = 0.0
-        new_amount_paid = total_amount  # Cap at total
-    elif new_amount_paid > 0:
-        # Partial payment
-        new_status = "partially_paid"
-    else:
-        # Zero total payment - keep existing status or set to sent
-        current_status = invoice.get('status', 'sent')
-        if current_status in ['paid', 'partially_paid']:
-            new_status = "sent"
+    # Check for overpayment and create credit if needed
+    credit_created = None
+    new_credit_balance = None
+    total_received = updated_invoice.get("amount_paid", 0.0) + updated_invoice.get("credit_applied", 0.0)
+    
+    if total_received > total_amount:
+        # Overpayment - create credit
+        overpayment = total_received - total_amount
+        client_id = invoice.get("client_id")
+        
+        if client_id:
+            # Create credit transaction
+            credit_transaction = PaymentTransaction(
+                invoice_id=invoice_id,
+                amount=overpayment,
+                transaction_type=TransactionType.CREDIT,
+                payment_method="credit",
+                notes=f"Credit from overpayment on invoice {invoice.get('invoice_number')}"
+            )
+            await db.payment_transactions.insert_one(credit_transaction.dict())
+            
+            # Update client credit balance
+            new_credit_balance = await create_or_update_credit_balance(client_id, overpayment)
+            credit_created = overpayment
+    
+    # Prepare response
+    response_invoice = Invoice(**updated_invoice)
+    response_transaction = PaymentTransaction(**transaction.dict())
+    
+    return PaymentResponse(
+        message=f"Payment of ${payment_amount:.2f} recorded successfully",
+        invoice=response_invoice,
+        transaction=response_transaction,
+        credit_created=credit_created,
+        new_credit_balance=new_credit_balance
+    )
         else:
             new_status = current_status
         new_amount_paid = 0.0
