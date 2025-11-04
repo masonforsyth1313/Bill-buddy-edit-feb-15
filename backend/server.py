@@ -2718,7 +2718,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         'Tax_information': f"GST #: {settings.get('gst_registration', '')}",
         
         # Invoice info
-        '#': invoice['invoice_number'],  # Without quotes
+        'invoice_number': invoice['invoice_number'],  # Changed from '#'
         'Customer_Name': invoice['client_name'],
         'date-sent': invoice['issue_date'],  # Note: hyphen in template
         
