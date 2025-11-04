@@ -534,6 +534,74 @@ const InvoiceViewPage = () => {
             </Dialog>
           )}
           
+          {/* Apply Credit Button - only show if client has available credit and invoice is not fully paid */}
+          {clientCredits && clientCredits.available_credit > 0 && invoice.status !== 'paid' && (
+            <Dialog open={isCreditDialogOpen} onOpenChange={setIsCreditDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="text-blue-600 hover:text-blue-700 border-blue-600">
+                  <DollarSign className="h-4 w-4 mr-2" />
+                  Apply Credit ({formatCurrency(clientCredits.available_credit)})
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Apply Client Credit</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="bg-blue-50 p-4 rounded-lg space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-blue-900">Available Credit:</span>
+                      <span className="font-medium text-blue-900">
+                        {formatCurrency(clientCredits.available_credit)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-blue-900">Remaining Balance:</span>
+                      <span className="font-medium text-blue-900">
+                        {formatCurrency(invoice.remaining_balance || invoice.total_amount)}
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="creditAmount">Credit Amount to Apply</Label>
+                    <Input
+                      id="creditAmount"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max={Math.min(clientCredits.available_credit, invoice.remaining_balance || invoice.total_amount)}
+                      placeholder="0.00"
+                      value={creditAmount}
+                      onChange={(e) => setCreditAmount(e.target.value)}
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="creditNotes">Notes (Optional)</Label>
+                    <textarea
+                      id="creditNotes"
+                      placeholder="Add notes for this credit application..."
+                      value={creditNotes}
+                      onChange={(e) => setCreditNotes(e.target.value)}
+                      className="w-full p-2 border border-gray-300 rounded-md mt-1 min-h-[60px]"
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setIsCreditDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button 
+                    onClick={applyCredit}
+                    disabled={!creditAmount || parseFloat(creditAmount) <= 0}
+                  >
+                    Apply Credit
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+          
           {/* Clear Payment Button - only show if there's a payment */}
           {(invoice.amount_paid > 0) && (
             <Button 
