@@ -221,7 +221,7 @@ const ClientAutocomplete = ({
               </CommandEmpty>
             ) : (
               <CommandGroup>
-                {clients.slice(0, 10).map((client) => (
+                {clients.slice(0, 25).map((client) => (
                   <CommandItem
                     key={client.id}
                     value={getClientDisplayName(client)}
