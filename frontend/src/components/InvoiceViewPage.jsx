@@ -253,8 +253,10 @@ const InvoiceViewPage = () => {
         setReferenceNumber('');
         setPaymentNotes('');
         
-        // Force complete page reload to ensure fresh data
-        window.location.reload();
+        // Wait before reload to allow requests to complete
+        setTimeout(() => {
+          window.location.reload();
+        }, 2000);
       } else {
         const error = await response.json();
         toast.error(error.detail || 'Failed to record payment');
