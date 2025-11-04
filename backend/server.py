@@ -2756,7 +2756,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     # Render the template
     doc.render(context)
     
-    # Add logo to header if available
+    # Add logo to document if available
     if settings.get('logo'):
         try:
             from docx import Document as DocxDocument
@@ -2770,25 +2770,32 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
             # Reopen with python-docx to add logo
             doc_with_logo = DocxDocument(temp_stream)
             
-            # Add logo to header
+            # Find [LOGO] placeholder in tables and replace with actual logo
             logo_data = base64.b64decode(settings['logo'])
             logo_stream = io.BytesIO(logo_data)
             
-            section = doc_with_logo.sections[0]
-            header = section.header
-            
-            # Clear header and add logo
-            for para in header.paragraphs:
-                para.clear()
-            
-            # Add logo paragraph
-            logo_para = header.paragraphs[0] if header.paragraphs else header.add_paragraph()
-            logo_para.alignment = 2  # Right align
-            
-            logo_run = logo_para.add_run()
-            logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 2.5)))
-            
-            print("✅ Logo added to header (right-aligned, 2.5 inches)")
+            logo_added = False
+            for table in doc_with_logo.tables:
+                for row in table.rows:
+                    for cell in row.cells:
+                        if '[LOGO]' in cell.text:
+                            # Clear cell and add logo
+                            for para in cell.paragraphs:
+                                for run in para.runs:
+                                    run.text = ''
+                            
+                            # Add logo to cell
+                            logo_para = cell.paragraphs[0] if cell.paragraphs else cell.add_paragraph()
+                            logo_para.alignment = 2  # Right align within cell
+                            logo_run = logo_para.add_run()
+                            logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 2.5)))
+                            logo_added = True
+                            print("✅ Logo added to document body (right side)")
+                            break
+                    if logo_added:
+                        break
+                if logo_added:
+                    break
             
             # Save with logo
             output_stream = io.BytesIO()
