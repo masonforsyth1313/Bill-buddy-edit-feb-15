@@ -157,7 +157,7 @@ def test_invoice_document_generation_review():
     # Step 4: Verify company information and user settings for placeholder replacement
     print(f"\n🏢 Step 4: Verifying company information for placeholder replacement...")
     try:
-        response = requests.get(f"{API_BASE}/user-settings", timeout=10)
+        response = requests.get(f"{API_BASE}/settings", timeout=10)
         if response.status_code == 200:
             settings = response.json()
             print("✅ Retrieved company settings")
