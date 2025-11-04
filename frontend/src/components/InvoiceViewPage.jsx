@@ -91,8 +91,9 @@ const InvoiceViewPage = () => {
         // Show success message with instructions
         toast.success(`Document generated! Scroll down for download link.`);
         
-        // Set the download URL for the blue section (simple approach)
-        const downloadUrl = `${BACKEND_URL}${result.download_url}`;
+        // Set the download URL for the blue section
+        // Backend returns /download/{filename}, we need to append it to the full backend URL + /api
+        const downloadUrl = `${API}${result.download_url}`;
         setDownloadUrl({
           url: downloadUrl,
           filename: result.filename
