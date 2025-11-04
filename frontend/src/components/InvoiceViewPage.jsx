@@ -980,6 +980,42 @@ const InvoiceViewPage = () => {
           </div>
         </CardContent>
       </Card>
+      
+      {/* Fallback Download Button - Blue Button */}
+      {downloadUrl && (
+        <Card className="mb-6">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <div className="flex items-center space-x-3">
+                <Download className="h-5 w-5 text-blue-600" />
+                <div>
+                  <p className="font-medium text-blue-900">Download Ready</p>
+                  <p className="text-sm text-blue-700">Your document has been generated and is ready to download.</p>
+                </div>
+              </div>
+              <Button
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                onClick={() => {
+                  const link = document.createElement('a');
+                  link.href = downloadUrl.url;
+                  link.download = downloadUrl.filename;
+                  document.body.appendChild(link);
+                  link.click();
+                  setTimeout(() => {
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(downloadUrl.url);
+                    setDownloadUrl(null); // Clear after download
+                  }, 100);
+                  toast.success('Download started');
+                }}
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Download Invoice
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Generated Documents History */}
       {generatedDocs.length > 0 && (
