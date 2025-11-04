@@ -986,17 +986,10 @@ const InvoiceViewPage = () => {
               <Button
                 className="bg-blue-600 hover:bg-blue-700 text-white"
                 onClick={() => {
-                  const link = document.createElement('a');
-                  link.href = downloadUrl.url;
-                  link.download = downloadUrl.filename;
-                  document.body.appendChild(link);
-                  link.click();
-                  setTimeout(() => {
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(downloadUrl.url);
-                    setDownloadUrl(null); // Clear after download
-                  }, 100);
+                  // Use window.open for better browser compatibility
+                  window.open(downloadUrl.url, '_blank');
                   toast.success('Download started');
+                  setDownloadUrl(null); // Clear after download
                 }}
               >
                 <Download className="h-4 w-4 mr-2" />
