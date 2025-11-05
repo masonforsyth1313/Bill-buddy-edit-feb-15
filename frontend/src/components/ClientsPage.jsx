@@ -242,15 +242,18 @@ const ClientsPage = () => {
     const file = acceptedFiles[0];
     if (!file) return;
 
+    console.log('Upload started:', file.name, file.size, file.type);
     setUploadingFile(true);
     const uploadFormData = new FormData();
     uploadFormData.append('file', file);
 
     try {
+      console.log('Sending request to:', `${API}/clients/upload-excel`);
       const response = await fetch(`${API}/clients/upload-excel`, {
         method: 'POST',
         body: uploadFormData,
       });
+      console.log('Response received:', response.status, response.statusText);
 
       if (response.ok) {
         const result = await response.json();
