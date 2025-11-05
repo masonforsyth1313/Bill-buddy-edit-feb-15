@@ -2010,7 +2010,7 @@ async def create_estimate(estimate_data: EstimateCreate):
     estimate_dict.update({
         "estimate_number": estimate_number,
         "client_name": client["display_name"] if client.get("display_name") else f"{client.get('first_name', '')} {client.get('last_name', '')}".strip() or client.get("business_name", "Unknown"),
-        "client_email": client["email"],
+        "client_email": client.get("email", "") or "",
         "client_address": client_address,
         "subtotal": subtotal,
         "tax_breakdown": tax_breakdown.dict(),
