@@ -24,7 +24,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/clients" element={<ClientsPage />} />
-            <Route path="/clients/:id" element={<CustomerDetailPage />} />
+            <Route path="/clients/:id" element={<ClientDetailsPage />} />
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/product-groups" element={<ProductGroupsPage />} />
             <Route path="/invoices" element={<InvoicesPage />} />
