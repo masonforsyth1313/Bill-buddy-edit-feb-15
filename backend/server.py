@@ -384,11 +384,11 @@ async def update_invoice_payment_status(invoice_id: str):
     else:
         status = invoice.get("status", "sent")
     
-    # Update invoice
+    # Update invoice (round remaining_balance to 2 decimal places)
     update_data = {
-        "amount_paid": totals["amount_paid"],
-        "credit_applied": totals["credit_applied"],
-        "remaining_balance": max(0, total_amount - total_received),
+        "amount_paid": round(totals["amount_paid"], 2),
+        "credit_applied": round(totals["credit_applied"], 2),
+        "remaining_balance": round(max(0, total_amount - total_received), 2),
         "status": status,
         "updated_at": datetime.utcnow()
     }
