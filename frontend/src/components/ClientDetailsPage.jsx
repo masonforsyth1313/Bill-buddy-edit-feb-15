@@ -48,12 +48,14 @@ const ClientDetailsPage = () => {
         setClient(clientData);
       }
 
-      // Fetch client's invoices
-      const invoicesResponse = await fetch(`${API}/invoices?client_id=${clientId}`);
+      // Fetch client's invoices using the dedicated endpoint
+      const invoicesResponse = await fetch(`${API}/clients/${clientId}/invoices`);
       if (invoicesResponse.ok) {
         const invoicesData = await invoicesResponse.json();
-        const clientInvoices = invoicesData.filter(inv => inv.client_id === clientId);
-        setInvoices(clientInvoices);
+        // The endpoint returns {client, invoices, total_invoices, total_amount, paid_amount, pending_amount, overdue_amount}
+        if (invoicesData.invoices) {
+          setInvoices(invoicesData.invoices);
+        }
       }
 
       // Fetch payment history for this client's invoices
