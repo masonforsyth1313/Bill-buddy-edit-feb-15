@@ -1719,12 +1719,32 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
 
 @api_router.put("/invoices/{invoice_id}/status")
 async def update_invoice_status(invoice_id: str, status_update: StatusUpdate):
+    # Get current invoice to check existing status
+    invoice = await db.invoices.find_one({"id": invoice_id})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    update_fields = {
+        "status": status_update.status,
+        "updated_at": datetime.utcnow().isoformat()
+    }
+    
+    # Auto-update issue_date to today when changing from draft to sent
+    if invoice.get("status") == "draft" and status_update.status == "sent":
+        today = date.today().isoformat()
+        update_fields["issue_date"] = today
+        # Also update due date to 30 days from today
+        due_date = (date.today() + timedelta(days=30)).isoformat()
+        update_fields["due_date"] = due_date
+    
     result = await db.invoices.update_one(
         {"id": invoice_id}, 
-        {"$set": {"status": status_update.status, "updated_at": datetime.utcnow()}}
+        {"$set": update_fields}
     )
+    
     if result.modified_count == 0:
-        raise HTTPException(status_code=404, detail="Invoice not found")
+        raise HTTPException(status_code=404, detail="Invoice not found or no changes made")
+    
     return {"message": "Invoice status updated successfully"}
 
 @api_router.put("/invoices/{invoice_id}/mark-paid")
