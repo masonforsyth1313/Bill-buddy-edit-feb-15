@@ -2592,6 +2592,11 @@ async def download_default_template():
     p.runs[0].font.size = Pt(9)
     p.paragraph_format.space_after = Pt(6)
     
+    # Notes section (above the activity table)
+    p = doc.add_paragraph("{{notes_described}}")
+    p.runs[0].font.size = Pt(9)
+    p.paragraph_format.space_after = Pt(6)
+    
     # Activity header (just text, not a table)
     p = doc.add_paragraph("ACTIVITY QTY TAX AMOUNT")
     p.runs[0].font.size = Pt(9)
