@@ -2138,13 +2138,13 @@ async def update_estimate(estimate_id: str, estimate_data: EstimateUpdate):
         else:
             tax_breakdown = TaxBreakdown(**existing_estimate.get("tax_breakdown", {}))
         
-        subtotal = sum(item.quantity * item.unit_price for item in items)
+        subtotal = round(sum(item.quantity * item.unit_price for item in items), 2)
         
-        # Calculate taxes
-        gst_amount = subtotal * (tax_breakdown.gst_rate / 100) if not tax_breakdown.gst_exempt else 0
-        pst_amount = subtotal * (tax_breakdown.pst_rate / 100) if not tax_breakdown.pst_exempt else 0
-        total_tax_amount = gst_amount + pst_amount
-        total_amount = subtotal + total_tax_amount
+        # Calculate taxes (rounded to 2 decimal places)
+        gst_amount = round(subtotal * (tax_breakdown.gst_rate / 100), 2) if not tax_breakdown.gst_exempt else 0.0
+        pst_amount = round(subtotal * (tax_breakdown.pst_rate / 100), 2) if not tax_breakdown.pst_exempt else 0.0
+        total_tax_amount = round(gst_amount + pst_amount, 2)
+        total_amount = round(subtotal + total_tax_amount, 2)
         
         # Update tax breakdown with calculated amounts
         tax_breakdown.gst_amount = gst_amount
