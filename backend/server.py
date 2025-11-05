@@ -2111,7 +2111,7 @@ async def update_estimate(estimate_id: str, estimate_data: EstimateUpdate):
         update_data.update({
             "client_id": estimate_data.client_id,
             "client_name": client["display_name"] if client.get("display_name") else f"{client.get('first_name', '')} {client.get('last_name', '')}".strip() or client.get("business_name", "Unknown"),
-            "client_email": client["email"],
+            "client_email": client.get("email", "") or "",
             "client_address": client_address
         })
     
