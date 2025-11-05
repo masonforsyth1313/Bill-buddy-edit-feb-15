@@ -1428,14 +1428,14 @@ async def create_invoice(invoice_data: InvoiceCreate):
     )
     
     # Calculate totals
-    subtotal = sum(item.total for item in invoice_data.items)
+    subtotal = round(sum(item.total for item in invoice_data.items), 2)
     
-    # Calculate GST and PST
+    # Calculate GST and PST (rounded to 2 decimal places)
     tax_breakdown = invoice_data.tax_breakdown
-    gst_amount = 0.0 if tax_breakdown.gst_exempt else subtotal * (tax_breakdown.gst_rate / 100)
-    pst_amount = 0.0 if tax_breakdown.pst_exempt else subtotal * (tax_breakdown.pst_rate / 100)
-    total_tax_amount = gst_amount + pst_amount
-    total_amount = subtotal + total_tax_amount
+    gst_amount = 0.0 if tax_breakdown.gst_exempt else round(subtotal * (tax_breakdown.gst_rate / 100), 2)
+    pst_amount = 0.0 if tax_breakdown.pst_exempt else round(subtotal * (tax_breakdown.pst_rate / 100), 2)
+    total_tax_amount = round(gst_amount + pst_amount, 2)
+    total_amount = round(subtotal + total_tax_amount, 2)
     
     # Update tax breakdown with calculated amounts
     tax_breakdown.gst_amount = gst_amount
