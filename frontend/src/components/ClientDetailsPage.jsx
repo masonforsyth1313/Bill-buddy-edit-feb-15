@@ -23,7 +23,7 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const ClientDetailsPage = () => {
-  const { clientId } = useParams();
+  const { id: clientId } = useParams();
   const navigate = useNavigate();
   
   const [client, setClient] = useState(null);
