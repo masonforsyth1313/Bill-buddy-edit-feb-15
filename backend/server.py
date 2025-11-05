@@ -260,7 +260,7 @@ class Estimate(BaseModel):
     estimate_number: str
     client_id: str
     client_name: str
-    client_email: str
+    client_email: Optional[str] = None
     client_address: Optional[str] = None
     items: List[InvoiceItem]  # Reusing InvoiceItem structure
     subtotal: float
