@@ -401,8 +401,8 @@ async def create_or_update_credit_balance(client_id: str, credit_amount: float):
     existing_credit = await db.credit_balances.find_one({"client_id": client_id})
     
     if existing_credit:
-        new_total = existing_credit.get("total_credit", 0.0) + credit_amount
-        new_available = existing_credit.get("available_credit", 0.0) + credit_amount
+        new_total = round(existing_credit.get("total_credit", 0.0) + credit_amount, 2)
+        new_available = round(existing_credit.get("available_credit", 0.0) + credit_amount, 2)
         
         await db.credit_balances.update_one(
             {"client_id": client_id},
@@ -419,14 +419,14 @@ async def create_or_update_credit_balance(client_id: str, credit_amount: float):
         credit_balance = {
             "id": str(uuid.uuid4()),
             "client_id": client_id,
-            "total_credit": credit_amount,
-            "available_credit": credit_amount,
+            "total_credit": round(credit_amount, 2),
+            "available_credit": round(credit_amount, 2),
             "applied_credit": 0.0,
             "created_at": datetime.utcnow(),
             "updated_at": datetime.utcnow()
         }
         await db.credit_balances.insert_one(credit_balance)
-        return credit_amount
+        return round(credit_amount, 2)
 
 # Root endpoint
 @api_router.get("/")
