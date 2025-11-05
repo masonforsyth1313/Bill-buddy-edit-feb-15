@@ -1967,15 +1967,15 @@ async def create_estimate(estimate_data: EstimateCreate):
         {"$inc": {"next_estimate_number": 1}, "$set": {"updated_at": datetime.utcnow()}}
     )
     
-    # Calculate totals
-    subtotal = sum(item.quantity * item.unit_price for item in estimate_data.items)
+    # Calculate totals (rounded to 2 decimal places)
+    subtotal = round(sum(item.quantity * item.unit_price for item in estimate_data.items), 2)
     
     # Get tax breakdown
     tax_breakdown = estimate_data.tax_breakdown
-    gst_amount = subtotal * (tax_breakdown.gst_rate / 100) if not tax_breakdown.gst_exempt else 0
-    pst_amount = subtotal * (tax_breakdown.pst_rate / 100) if not tax_breakdown.pst_exempt else 0
-    total_tax_amount = gst_amount + pst_amount
-    total_amount = subtotal + total_tax_amount
+    gst_amount = round(subtotal * (tax_breakdown.gst_rate / 100), 2) if not tax_breakdown.gst_exempt else 0.0
+    pst_amount = round(subtotal * (tax_breakdown.pst_rate / 100), 2) if not tax_breakdown.pst_exempt else 0.0
+    total_tax_amount = round(gst_amount + pst_amount, 2)
+    total_amount = round(subtotal + total_tax_amount, 2)
     
     # Update tax breakdown with calculated amounts
     tax_breakdown.gst_amount = gst_amount
