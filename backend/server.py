@@ -1870,6 +1870,30 @@ async def get_client_credits(client_id: str):
     
     return credit_balance
 
+@api_router.get("/clients/{client_id}/transactions")
+async def get_client_transactions(client_id: str):
+    """Get all payment transactions for a client across all their invoices"""
+    # Get all invoices for this client
+    invoices = await db.invoices.find({"client_id": client_id}).to_list(1000)
+    invoice_ids = [inv['id'] for inv in invoices]
+    
+    # Get all transactions for these invoices
+    transactions = await db.payment_transactions.find(
+        {"invoice_id": {"$in": invoice_ids}}
+    ).sort([("created_at", -1)]).to_list(1000)
+    
+    # Convert datetime objects to ISO strings for JSON serialization
+    for transaction in transactions:
+        if 'transaction_date' in transaction and transaction['transaction_date']:
+            transaction['transaction_date'] = transaction['transaction_date'].isoformat()
+        if 'created_at' in transaction and transaction['created_at']:
+            transaction['created_at'] = transaction['created_at'].isoformat()
+        # Remove _id field if present
+        if '_id' in transaction:
+            del transaction['_id']
+    
+    return transactions
+
 @api_router.put("/invoices/{invoice_id}/apply-credit")
 async def apply_credit_to_invoice(invoice_id: str, credit_request: CreditApplication):
     """Apply available client credit to an invoice"""
