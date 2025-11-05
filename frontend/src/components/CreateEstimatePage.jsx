@@ -223,11 +223,13 @@ const CreateEstimatePage = () => {
       client_id: formData.client_id,
       items: estimateItems.map(item => ({
         product_id: item.product_id,
-        name: item.name,
+        product_name: item.name,
         description: item.description,
         quantity: item.quantity,
         unit_price: item.unit_price,
-        total: item.total
+        total: item.total,
+        gst_exempt: item.gst_exempt || false,
+        pst_exempt: item.pst_exempt || false
       })),
       tax_breakdown: {
         ...formData.tax_breakdown,
