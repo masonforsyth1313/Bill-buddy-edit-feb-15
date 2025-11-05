@@ -1468,7 +1468,7 @@ async def create_invoice(invoice_data: InvoiceCreate):
     invoice_dict.update({
         "invoice_number": invoice_number,
         "client_name": client_name,
-        "client_email": client["email"],
+        "client_email": client.get("email", "") or "",
         "client_address": client_address,
         "subtotal": subtotal,
         "tax_breakdown": tax_breakdown.dict(),
