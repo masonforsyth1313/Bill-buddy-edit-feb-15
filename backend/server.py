@@ -1643,7 +1643,7 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
         update_data.update({
             "client_id": invoice_data.client_id,
             "client_name": client["name"],
-            "client_email": client["email"],
+            "client_email": client.get("email", "") or "",
             "client_address": client.get("address")
         })
     
