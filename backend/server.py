@@ -438,8 +438,9 @@ async def root():
 async def search_clients(q: str = "", sort_by: str = "name"):
     # Search clients by name, business, or email with improved ranking
     if not q:
-        # If no query, return recent clients
-        clients_raw = await db.clients.find().sort([("created_at", -1)]).limit(25).to_list(25)
+        # If no query, return all clients sorted by name
+        sort_field = "first_name" if sort_by == "name" else sort_by
+        clients_raw = await db.clients.find().sort([(sort_field, 1)]).to_list(1000)
     else:
         # Build comprehensive search with ranking
         search_term = q.lower().strip()
