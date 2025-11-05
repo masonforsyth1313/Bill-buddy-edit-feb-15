@@ -1650,10 +1650,8 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
     # Update other fields
     if invoice_data.items is not None:
         update_data["items"] = [item.dict() for item in invoice_data.items]
-    if invoice_data.tax_rate is not None:
-        update_data["tax_rate"] = invoice_data.tax_rate
-    if invoice_data.tax_exempt is not None:
-        update_data["tax_exempt"] = invoice_data.tax_exempt
+    if invoice_data.tax_breakdown is not None:
+        update_data["tax_breakdown"] = invoice_data.tax_breakdown.dict()
     if invoice_data.issue_date is not None:
         update_data["issue_date"] = invoice_data.issue_date
         # Auto-update due_date to Net 30 when issue_date changes (unless due_date is explicitly provided)
