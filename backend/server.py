@@ -1769,8 +1769,8 @@ async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
     total_received = updated_invoice.get("amount_paid", 0.0) + updated_invoice.get("credit_applied", 0.0)
     
     if total_received > total_amount:
-        # Overpayment - create credit
-        overpayment = total_received - total_amount
+        # Overpayment - create credit (rounded to 2 decimal places)
+        overpayment = round(total_received - total_amount, 2)
         client_id = invoice.get("client_id")
         
         if client_id:
