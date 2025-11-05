@@ -289,7 +289,8 @@ const ClientsPage = () => {
       }
     } catch (error) {
       console.error('Error uploading file:', error);
-      toast.error('Error uploading Excel file. Please check your file format and try again.');
+      console.error('Error details:', error.message, error.stack);
+      toast.error(`Upload error: ${error.message}. Please check browser console for details.`);
     } finally {
       setUploadingFile(false);
     }
