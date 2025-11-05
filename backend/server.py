@@ -1701,7 +1701,7 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
             "total_amount": total_amount
         })
     
-    update_data["updated_at"] = datetime.utcnow()
+    update_data["updated_at"] = datetime.utcnow().isoformat()
     
     # Update invoice
     await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
