@@ -1670,6 +1670,13 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
         update_data["notes"] = invoice_data.notes
     if invoice_data.status is not None:
         update_data["status"] = invoice_data.status
+        # Auto-update issue_date to today when changing from draft to sent
+        if existing_invoice.get("status") == "draft" and invoice_data.status == "sent":
+            today = date.today().isoformat()
+            update_data["issue_date"] = today
+            # Also update due date to 30 days from today
+            due_date = (date.today() + timedelta(days=30)).isoformat()
+            update_data["due_date"] = due_date
     
     # Recalculate totals if items or tax changed
     if "items" in update_data or "tax_breakdown" in update_data:
