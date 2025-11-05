@@ -4,7 +4,7 @@ import { Toaster } from '@/components/ui/sonner';
 import Navbar from './components/Navbar';
 import Dashboard from './components/Dashboard';
 import ClientsPage from './components/ClientsPage';
-import CustomerDetailPage from './components/CustomerDetailPage';
+import ClientDetailsPage from './components/ClientDetailsPage';
 import ProductsPage from './components/ProductsPage';
 import ProductGroupsPage from './components/ProductGroupsPage';
 import InvoicesPage from './components/InvoicesPage';
