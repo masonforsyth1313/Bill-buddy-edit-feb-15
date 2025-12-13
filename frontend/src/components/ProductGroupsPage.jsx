@@ -240,6 +240,28 @@ const ProductGroupsPage = () => {
     }).format(amount);
   };
 
+  // Filter groups based on search query
+  const filteredGroups = groups.filter(group => {
+    if (!searchQuery.trim()) return true;
+    
+    const query = searchQuery.toLowerCase();
+    const groupName = group.group_name?.toLowerCase() || '';
+    const description = group.description?.toLowerCase() || '';
+    
+    // Search in group name and description
+    if (groupName.includes(query) || description.includes(query)) {
+      return true;
+    }
+    
+    // Search in items within the group
+    const hasMatchingItem = group.items?.some(item => {
+      const productName = item.product_name?.toLowerCase() || '';
+      return productName.includes(query);
+    });
+    
+    return hasMatchingItem;
+  });
+
   if (loading) {
     return (
       <div className="space-y-6">
