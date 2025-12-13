@@ -2729,6 +2729,13 @@ async def generate_default_template_doc():
     p.runs[0].bold = True
     p.paragraph_format.space_after = Pt(0)
     
+    return doc
+
+@api_router.api_route("/templates/default", methods=["GET", "HEAD"])
+async def download_default_template():
+    """Download blank default template - new layout with logo and invoice details on right"""
+    doc = await generate_default_template_doc()
+    
     # Save to bytes
     file_stream = io.BytesIO()
     doc.save(file_stream)
