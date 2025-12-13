@@ -127,6 +127,33 @@ const CreateEstimatePage = () => {
   };
 
   const addProductToEstimate = (product) => {
+    // Handle product groups - add all items in the group
+    if (product.group_name && product.items && Array.isArray(product.items)) {
+      const newItems = [];
+      let addedCount = 0;
+      
+      product.items.forEach(groupItem => {
+        const newItem = {
+          id: `${Date.now()}-${Math.random()}`,
+          product_id: groupItem.product_id,
+          name: groupItem.product_name || groupItem.name,
+          description: groupItem.description || `From group: ${product.group_name}`,
+          quantity: groupItem.quantity || 1,
+          unit_price: groupItem.unit_price,
+          total: (groupItem.quantity || 1) * groupItem.unit_price,
+          gst_exempt: groupItem.gst_exempt || false,
+          pst_exempt: groupItem.pst_exempt || false
+        };
+        newItems.push(newItem);
+        addedCount++;
+      });
+      
+      setEstimateItems([...estimateItems, ...newItems]);
+      toast.success(`Added ${addedCount} items from group "${product.group_name}" to estimate`);
+      return;
+    }
+    
+    // Handle individual products
     const newItem = {
       id: Date.now().toString(),
       product_id: product.id,
