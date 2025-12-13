@@ -2768,10 +2768,20 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
     if not settings:
         settings = UserSettings(user_id=user_id).dict()
     
-    # Get template
+    # Get template (or use default)
     template = await db.invoice_templates.find_one({"user_id": user_id})
     if not template:
-        raise HTTPException(status_code=404, detail="No template found. Please upload a template first.")
+        # Generate default template on the fly
+        print("No custom template found, using default template")
+        from io import BytesIO
+        default_doc = await generate_default_template_doc()
+        template_stream = BytesIO()
+        default_doc.save(template_stream)
+        template_stream.seek(0)
+    else:
+        # Decode custom template
+        template_data = base64.b64decode(template['file_data'])
+        template_stream = io.BytesIO(template_data)
     
     # Decode template
     template_data = base64.b64decode(template['file_data'])
