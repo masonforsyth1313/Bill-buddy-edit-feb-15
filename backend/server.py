@@ -15,6 +15,8 @@ import pandas as pd
 import io
 from docx import Document
 from docx.shared import Pt, Inches
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import parse_xml
 import base64
 
 
