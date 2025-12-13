@@ -2620,8 +2620,6 @@ async def download_current_template(user_id: str = "default"):
 
 async def generate_default_template_doc():
     """Generate the default invoice template document"""
-    """Download blank default template - simple text format, no tables"""
-    
     doc = Document()
     
     # Set tight margins
