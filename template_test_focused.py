@@ -11,7 +11,7 @@ import sys
 from datetime import datetime
 
 # Backend URL from environment
-BACKEND_URL = "https://invoice-docgen.preview.emergentagent.com"
+BACKEND_URL = "https://invdoc-repair.preview.emergentagent.com"
 API_BASE = f"{BACKEND_URL}/api"
 
 def test_template_endpoint_detailed(endpoint, expected_filename, description, expected_columns):
