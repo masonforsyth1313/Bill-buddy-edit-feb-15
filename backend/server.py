@@ -1680,6 +1680,16 @@ async def update_invoice(invoice_id: str, invoice_data: InvoiceUpdate):
             due_date = (date.today() + timedelta(days=30)).isoformat()
             update_data["due_date"] = due_date
     
+    # Auto-update issue_date to today for any invoice edit (unless explicitly provided)
+    # This ensures the issue_date reflects the last time the invoice was modified
+    if invoice_data.issue_date is None and len(update_data) > 0:
+        today = date.today().isoformat()
+        update_data["issue_date"] = today
+        # Also update due date to 30 days from today (unless explicitly provided)
+        if invoice_data.due_date is None:
+            due_date = (date.today() + timedelta(days=30)).isoformat()
+            update_data["due_date"] = due_date
+    
     # Recalculate totals if items or tax changed
     if "items" in update_data or "tax_breakdown" in update_data:
         items = invoice_data.items if invoice_data.items else [InvoiceItem(**item) for item in existing_invoice["items"]]
