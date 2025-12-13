@@ -77,7 +77,13 @@ const ProductAutocomplete = ({
     try {
       const response = await fetch(`${API}/products/search?q=${encodeURIComponent(query)}&sort_by=name`);
       if (response.ok) {
-        const data = await response.json();
+        let data = await response.json();
+        
+        // Filter out product groups if excludeGroups is true
+        if (excludeGroups) {
+          data = data.filter(item => !item.group_name || item.type !== 'group');
+        }
+        
         setProducts(data);
       }
     } catch (error) {
