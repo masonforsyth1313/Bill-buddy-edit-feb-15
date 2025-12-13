@@ -125,22 +125,21 @@ def test_invoice_document_generation():
         try:
             response = requests.post(f"{API_BASE}/invoices/{created_invoice_id}/generate", timeout=30)
             if response.status_code == 200:
+                # Parse the JSON response
+                gen_data = response.json()
                 print(f"✅ Invoice document generated successfully")
-                print(f"   Content-Type: {response.headers.get('content-type', 'N/A')}")
-                print(f"   Content-Length: {len(response.content)} bytes")
+                print(f"   Response Type: JSON metadata")
+                print(f"   Message: {gen_data.get('message', 'N/A')}")
+                print(f"   Filename: {gen_data.get('filename', 'N/A')}")
+                print(f"   File Size: {gen_data.get('file_size', 0)} bytes")
+                print(f"   Download URL: {gen_data.get('download_url', 'N/A')}")
                 
-                # Verify it's a proper Word document
-                if 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' in response.headers.get('content-type', ''):
-                    print("✅ Document has correct Word document content-type")
+                # Verify the generated file size is reasonable
+                file_size = gen_data.get('file_size', 0)
+                if file_size > 30000:
+                    print("✅ Generated document size is reasonable (> 30KB)")
                 else:
-                    print(f"❌ CRITICAL: Document has incorrect content-type: {response.headers.get('content-type')}")
-                    all_passed = False
-                
-                # Verify document size is reasonable (should be > 30KB for a proper document)
-                if len(response.content) > 30000:
-                    print("✅ Document size is reasonable (> 30KB)")
-                else:
-                    print(f"❌ CRITICAL: Document size too small ({len(response.content)} bytes) - may be empty or corrupted")
+                    print(f"❌ CRITICAL: Generated document size too small ({file_size} bytes) - may be empty or corrupted")
                     all_passed = False
                     
             else:
