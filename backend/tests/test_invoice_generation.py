@@ -302,7 +302,7 @@ def test_invoice_document_generation():
     # Step 8: Test user settings integration (company info, logo)
     print("  🏢 Step 8: Verifying user settings integration...")
     try:
-        response = requests.get(f"{API_BASE}/user-settings", timeout=10)
+        response = requests.get(f"{API_BASE}/settings", timeout=10)
         if response.status_code == 200:
             settings = response.json()
             print("    ✅ User settings retrieved successfully")
