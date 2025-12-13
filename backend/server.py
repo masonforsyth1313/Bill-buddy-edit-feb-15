@@ -2618,8 +2618,8 @@ async def download_current_template(user_id: str = "default"):
         headers={"Content-Disposition": f"attachment; filename={template['filename']}"}
     )
 
-@api_router.api_route("/templates/default", methods=["GET", "HEAD"])
-async def download_default_template():
+async def generate_default_template_doc():
+    """Generate the default invoice template document"""
     """Download blank default template - simple text format, no tables"""
     
     doc = Document()
