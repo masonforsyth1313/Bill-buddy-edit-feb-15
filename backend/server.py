@@ -2641,7 +2641,7 @@ async def download_default_template():
     left_cell = header_table.rows[0].cells[0]
     left_cell.width = Inches(3.5)
     p = left_cell.paragraphs[0]
-    p.text = "(Company Name)\n(company phone number)\n(mailing address)\n(E-mail address)\nGST Registration No.: (Tax information)"
+    p.text = "{{ company_name }}\n{{ company_phone_number }}\n{{ mailing_address }}\n{{ email_address }}\nGST Registration No.: {{ Tax_information }}"
     p.runs[0].font.size = Pt(9)
     p.paragraph_format.space_after = Pt(0)
     
@@ -2658,7 +2658,7 @@ async def download_default_template():
     
     # Invoice details below logo (right-aligned)
     p = right_cell.add_paragraph()
-    p.text = "INVOICE (#)\nDATE: (date sent)\nDUE: (due date)"
+    p.text = "INVOICE {{ invoice_number }}\nDATE: {{ date_sent }}\nDUE: {{ due_date }}"
     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     p.runs[0].font.size = Pt(9)
     p.runs[0].bold = True
