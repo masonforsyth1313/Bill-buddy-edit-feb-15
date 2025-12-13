@@ -2818,6 +2818,7 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         'Customer_Name': invoice['client_name'],
         'customer_business_name': client_business_name,  # Customer's company name
         'date_sent': invoice['issue_date'],  # Changed from date-sent
+        'due_date': invoice.get('due_date', ''),  # Due date for invoice
         
         # Financial info (with and without $ signs)
         'subtotal': f"${invoice['subtotal']:.2f}",
