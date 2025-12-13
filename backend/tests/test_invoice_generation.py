@@ -152,26 +152,41 @@ def test_invoice_document_generation():
             print(f"❌ CRITICAL: Error generating invoice document: {e}")
             all_passed = False
     
-    # Step 4: Download and verify the generated document
+    # Step 4: Download and verify the generated document using the direct download URL
     print("  📥 Step 4: Downloading and verifying generated document...")
     if created_invoice_id:
         try:
-            response = requests.get(f"{API_BASE}/invoices/{created_invoice_id}/download-latest", timeout=30)
-            if response.status_code == 200:
-                print(f"✅ Document downloaded successfully")
-                print(f"   Content-Type: {response.headers.get('content-type', 'N/A')}")
-                print(f"   Content-Disposition: {response.headers.get('content-disposition', 'N/A')}")
-                print(f"   File size: {len(response.content)} bytes")
+            # First generate the document to get the download URL
+            gen_response = requests.post(f"{API_BASE}/invoices/{created_invoice_id}/generate", timeout=30)
+            if gen_response.status_code == 200:
+                gen_data = gen_response.json()
+                download_url = gen_data.get('download_url', '')
+                filename = gen_data.get('filename', '')
                 
-                # Verify filename contains invoice number
-                content_disposition = response.headers.get('content-disposition', '')
-                if 'Invoice_' in content_disposition:
-                    print("✅ Filename contains invoice identifier")
+                if download_url:
+                    # Download using the direct download endpoint
+                    response = requests.get(f"{API_BASE}{download_url}", timeout=30)
+                    if response.status_code == 200:
+                        print(f"✅ Document downloaded successfully")
+                        print(f"   Content-Type: {response.headers.get('content-type', 'N/A')}")
+                        print(f"   Content-Disposition: {response.headers.get('content-disposition', 'N/A')}")
+                        print(f"   File size: {len(response.content)} bytes")
+                        
+                        # Verify filename contains invoice number
+                        content_disposition = response.headers.get('content-disposition', '')
+                        if 'Invoice_' in content_disposition:
+                            print("✅ Filename contains invoice identifier")
+                        else:
+                            print(f"⚠️ Filename may not contain invoice identifier: {content_disposition}")
+                            
+                    else:
+                        print(f"❌ CRITICAL: Failed to download generated document: HTTP {response.status_code}")
+                        all_passed = False
                 else:
-                    print(f"⚠️ Filename may not contain invoice identifier: {content_disposition}")
-                    
+                    print("❌ CRITICAL: No download URL provided in generation response")
+                    all_passed = False
             else:
-                print(f"❌ CRITICAL: Failed to download generated document: HTTP {response.status_code}")
+                print(f"❌ CRITICAL: Failed to generate document for download test: HTTP {gen_response.status_code}")
                 all_passed = False
                 
         except Exception as e:
