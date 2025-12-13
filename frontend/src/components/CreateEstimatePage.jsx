@@ -435,9 +435,13 @@ const CreateEstimatePage = () => {
                       <TableCell>
                         <div>
                           <div className="font-medium">{item.name}</div>
-                          {item.description && (
-                            <div className="text-sm text-gray-500">{item.description}</div>
-                          )}
+                          <Input
+                            type="text"
+                            placeholder="Add note (e.g., screws and nails for cabinet)"
+                            value={item.description || ''}
+                            onChange={(e) => updateEstimateItem(item.id, 'description', e.target.value)}
+                            className="mt-1 text-sm"
+                          />
                         </div>
                       </TableCell>
                       <TableCell>
