@@ -35,6 +35,7 @@ const ProductGroupsPage = () => {
   const [editingGroup, setEditingGroup] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null); // {id, name}
+  const [searchQuery, setSearchQuery] = useState('');
   
   const [formData, setFormData] = useState({
     group_name: '',
