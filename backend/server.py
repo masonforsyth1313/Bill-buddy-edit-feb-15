@@ -2630,17 +2630,44 @@ async def download_default_template():
         section.left_margin = Inches(0.6)
         section.right_margin = Inches(0.6)
     
-    # Line 1: Company info
-    p = doc.add_paragraph("(Company Name) (company phone number)  (mailing address) (E-mail address) GST Registration No.: (Tax information)")
+    # Header table: Company info on left, Logo + Invoice details on right
+    header_table = doc.add_table(rows=1, cols=2)
+    header_table.autofit = False
+    header_table.allow_autofit = False
+    
+    # Left column: Company info
+    left_cell = header_table.rows[0].cells[0]
+    left_cell.width = Inches(3.5)
+    p = left_cell.paragraphs[0]
+    p.text = "(Company Name)\n(company phone number)\n(mailing address)\n(E-mail address)\nGST Registration No.: (Tax information)"
     p.runs[0].font.size = Pt(9)
     p.paragraph_format.space_after = Pt(0)
     
-    # Line 2: Invoice details
-    p = doc.add_paragraph("INVOICE (#) DATE: (date sent) DUE UPON RECEIPT")
+    # Right column: Logo placeholder + Invoice details
+    right_cell = header_table.rows[0].cells[1]
+    right_cell.width = Inches(3.0)
+    
+    # Logo placeholder in right cell
+    p = right_cell.paragraphs[0]
+    p.text = "[LOGO]"
+    p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     p.runs[0].font.size = Pt(9)
+    p.paragraph_format.space_after = Pt(6)
+    
+    # Invoice details below logo (right-aligned)
+    p = right_cell.add_paragraph()
+    p.text = "INVOICE (#)\nDATE: (date sent)\nDUE: (due date)"
+    p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    p.runs[0].font.size = Pt(9)
+    p.runs[0].bold = True
     p.paragraph_format.space_after = Pt(0)
     
-    # Line 3: Customer
+    # Remove table borders
+    for row in header_table.rows:
+        for cell in row.cells:
+            cell._element.get_or_add_tcPr().append(parse_xml(r'<w:tcBorders xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders>'))
+    
+    # Customer line (below header table)
     p = doc.add_paragraph("INVOICE TO (Customer Name)")
     p.runs[0].font.size = Pt(9)
     p.paragraph_format.space_after = Pt(6)
