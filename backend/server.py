@@ -2783,9 +2783,6 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
         template_data = base64.b64decode(template['file_data'])
         template_stream = io.BytesIO(template_data)
     
-    # Decode template
-    template_data = base64.b64decode(template['file_data'])
-    template_stream = io.BytesIO(template_data)
     doc = DocxTemplate(template_stream)
     
     # Calculate labour and materials
