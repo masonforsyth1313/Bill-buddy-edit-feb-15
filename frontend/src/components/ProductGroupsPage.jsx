@@ -429,6 +429,30 @@ const ProductGroupsPage = () => {
         </Dialog>
       </div>
 
+      {/* Search Input */}
+      <div className="flex items-center space-x-4">
+        <div className="flex-1">
+          <Input
+            type="text"
+            placeholder="Search groups by name, description, or product..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full"
+            data-testid="search-groups-input"
+          />
+        </div>
+        {searchQuery && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSearchQuery('')}
+            data-testid="clear-search-btn"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+
       {/* Groups List */}
       <div className="space-y-4">
         {groups.length === 0 ? (
