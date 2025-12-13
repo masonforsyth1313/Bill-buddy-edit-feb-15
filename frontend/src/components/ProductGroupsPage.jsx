@@ -469,8 +469,22 @@ const ProductGroupsPage = () => {
               </Button>
             </CardContent>
           </Card>
+        ) : filteredGroups.length === 0 ? (
+          <Card>
+            <CardContent className="text-center py-12">
+              <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No groups found</h3>
+              <p className="text-gray-500 mb-4">
+                No groups match your search criteria. Try a different search term.
+              </p>
+              <Button onClick={() => setSearchQuery('')}>
+                <X className="h-4 w-4 mr-2" />
+                Clear Search
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
-          groups.map((group) => (
+          filteredGroups.map((group) => (
             <Card key={group.id} className="hover:shadow-md transition-shadow">
               <CardHeader>
                 <div className="flex items-center justify-between">
