@@ -2667,65 +2667,85 @@ async def generate_default_template_doc():
         for cell in row.cells:
             cell._element.get_or_add_tcPr().append(parse_xml(r'<w:tcBorders xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders>'))
     
+    # Add spacing after header table
+    doc.add_paragraph()
+    
     # Customer line (below header table)
-    p = doc.add_paragraph("INVOICE TO (Customer Name)")
-    p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(6)
-    
-    # Notes section (above the activity table)
-    p = doc.add_paragraph("{{notes_described}}")
-    p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(6)
-    
-    # Activity header (just text, not a table)
-    p = doc.add_paragraph("ACTIVITY QTY TAX AMOUNT")
-    p.runs[0].font.size = Pt(9)
+    p = doc.add_paragraph("INVOICE TO")
+    p.runs[0].font.size = Pt(10)
+    p.runs[0].bold = True
     p.paragraph_format.space_after = Pt(0)
     
-    # Labour line
-    p = doc.add_paragraph("Labour  (total labour hours) GST+PST ($ total)")
+    p = doc.add_paragraph("{{ Customer_Name }}")
     p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.space_after = Pt(2)
     
-    # Material line
-    p = doc.add_paragraph("Material GST+PST (remaining total $)")
+    p = doc.add_paragraph("{% if customer_business_name %}{{ customer_business_name }}{% endif %}")
     p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.space_after = Pt(12)
     
-    # Subtotal
-    p = doc.add_paragraph("SUBTOTAL ($ subtotal)")
+    # Notes section (if present)
+    p = doc.add_paragraph("{% if notes_described %}{{ notes_described }}{% endif %}")
     p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.space_after = Pt(12)
     
-    # GST
-    p = doc.add_paragraph("GST @ 5% (GST if applied)")
-    p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(0)
-    
-    # PST
-    p = doc.add_paragraph("PST @ 6% (PST if applied)")
-    p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(0)
-    
-    # Total Due
-    p = doc.add_paragraph("TOTAL DUE ($ total owing)")
+    # Activity header
+    p = doc.add_paragraph("ACTIVITY                                   QTY          TAX          AMOUNT")
     p.runs[0].font.size = Pt(9)
     p.runs[0].bold = True
-    p.paragraph_format.space_after = Pt(6)
+    p.paragraph_format.space_after = Pt(4)
+    
+    # Labour line
+    p = doc.add_paragraph("Labour                                     {{ labour_hours }}          GST+PST      {{ labour_amount }}")
+    p.runs[0].font.size = Pt(9)
+    p.paragraph_format.space_after = Pt(2)
+    
+    # Material line
+    p = doc.add_paragraph("Material                                                    GST+PST      {{ materials_amount }}")
+    p.runs[0].font.size = Pt(9)
+    p.paragraph_format.space_after = Pt(12)
+    
+    # Divider
+    doc.add_paragraph("_" * 80)
+    
+    # Subtotal
+    p = doc.add_paragraph("SUBTOTAL                                                                 {{ subtotal }}")
+    p.runs[0].font.size = Pt(9)
+    p.paragraph_format.space_after = Pt(2)
+    
+    # GST
+    p = doc.add_paragraph("GST @ 5%                                                                 {{ GST_if_applied }}")
+    p.runs[0].font.size = Pt(9)
+    p.paragraph_format.space_after = Pt(2)
+    
+    # PST
+    p = doc.add_paragraph("PST @ 6%                                                                 {{ PST_if_applied }}")
+    p.runs[0].font.size = Pt(9)
+    p.paragraph_format.space_after = Pt(12)
+    
+    # Total Due
+    p = doc.add_paragraph("TOTAL DUE                                                                {{ total_owing }}")
+    p.runs[0].font.size = Pt(10)
+    p.runs[0].bold = True
+    p.paragraph_format.space_after = Pt(12)
+    
+    # Divider
+    doc.add_paragraph("_" * 80)
     
     # Payment Information section
     p = doc.add_paragraph("PAYMENT INFORMATION")
     p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(0)
+    p.runs[0].bold = True
+    p.paragraph_format.space_after = Pt(4)
     
     # Amount Paid
-    p = doc.add_paragraph("AMOUNT PAID ($ amount paid)")
+    p = doc.add_paragraph("AMOUNT PAID                                                              {{ amount_paid }}")
     p.runs[0].font.size = Pt(9)
-    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.space_after = Pt(2)
     
     # Remaining Balance
-    p = doc.add_paragraph("REMAINING BALANCE ($ remaining balance)")
-    p.runs[0].font.size = Pt(9)
+    p = doc.add_paragraph("REMAINING BALANCE                                                        {{ remaining_balance }}")
+    p.runs[0].font.size = Pt(10)
     p.runs[0].bold = True
     p.paragraph_format.space_after = Pt(0)
     
