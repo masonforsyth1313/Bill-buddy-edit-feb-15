@@ -2879,18 +2879,20 @@ async def generate_invoice_document(invoice_id: str, user_id: str = "default"):
                 for row in table.rows:
                     for cell in row.cells:
                         if '[LOGO]' in cell.text:
-                            # Clear cell and add logo
-                            for para in cell.paragraphs:
-                                for run in para.runs:
-                                    run.text = ''
-                            
-                            # Add logo to cell
-                            logo_para = cell.paragraphs[0] if cell.paragraphs else cell.add_paragraph()
-                            logo_para.alignment = 2  # Right align within cell
-                            logo_run = logo_para.add_run()
-                            logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 2.5)))
-                            logo_added = True
-                            print("✅ Logo added to document body (right side)")
+                            # Find and replace only the [LOGO] paragraph
+                            for i, para in enumerate(cell.paragraphs):
+                                if '[LOGO]' in para.text:
+                                    # Clear only this paragraph
+                                    for run in para.runs:
+                                        run.text = ''
+                                    
+                                    # Add logo to this paragraph
+                                    para.alignment = 2  # Right align within cell
+                                    logo_run = para.add_run()
+                                    logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 2.5)))
+                                    logo_added = True
+                                    print("✅ Logo added to document body (right side)")
+                                    break
                             break
                     if logo_added:
                         break
