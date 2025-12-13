@@ -176,7 +176,6 @@ const CreateInvoicePage = () => {
     setInvoiceItems([...invoiceItems, newItem]);
     toast.success(`Added ${product.name || product.group_name} to invoice`);
   };
-  };
 
   const adjustQuantity = (index, adjustment) => {
     const updatedItems = [...invoiceItems];
