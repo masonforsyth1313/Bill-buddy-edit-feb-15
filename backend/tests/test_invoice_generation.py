@@ -273,16 +273,18 @@ def test_invoice_document_generation():
                 # Generate final document
                 doc_response = requests.post(f"{API_BASE}/invoices/{created_invoice_id}/generate", timeout=30)
                 if doc_response.status_code == 200:
+                    gen_data = doc_response.json()
+                    file_size = gen_data.get('file_size', 0)
                     print("    ✅ Final document generation successful")
                     print("    ✅ All invoice data available for template rendering")
                     
                     # The critical test: verify the document is not empty and has reasonable size
                     # A properly rendered document with all content should be significantly larger than a template with just placeholders
-                    if len(doc_response.content) > 50000:  # Expect > 50KB for full content
+                    if file_size > 50000:  # Expect > 50KB for full content
                         print("    ✅ CRITICAL SUCCESS: Document size indicates full content rendering")
                         print("    ✅ Invoice body content (line items, totals, notes) appears to be rendered")
                     else:
-                        print(f"    ⚠️ Document size ({len(doc_response.content)} bytes) may indicate missing content")
+                        print(f"    ⚠️ Document size ({file_size} bytes) may indicate missing content")
                         print("    ⚠️ This could mean Jinja2 variables are not being properly replaced")
                         
                 else:
