@@ -513,9 +513,17 @@ const CreateInvoicePage = () => {
                       <TableCell>
                         <div>
                           <div className="font-medium">{item.product_name}</div>
-                          {item.description && (
-                            <div className="text-sm text-gray-500">{item.description}</div>
-                          )}
+                          <Input
+                            type="text"
+                            placeholder="Add note (e.g., screws and nails for cabinet)"
+                            value={item.description || ''}
+                            onChange={(e) => {
+                              const updatedItems = [...invoiceItems];
+                              updatedItems[index].description = e.target.value;
+                              setInvoiceItems(updatedItems);
+                            }}
+                            className="mt-1 text-sm"
+                          />
                         </div>
                       </TableCell>
                       <TableCell>
