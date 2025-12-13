@@ -352,10 +352,10 @@ const ProductGroupsPage = () => {
                             <div className="md:col-span-2">
                               <Label>Product/Service *</Label>
                               <ProductAutocomplete
-                                products={products}
                                 value={item.product_id}
                                 onSelect={(productId) => updateGroupItem(index, 'product_id', productId)}
-                                placeholder="Search products..."
+                                placeholder="Search individual products..."
+                                excludeGroups={true}
                               />
                             </div>
                             
