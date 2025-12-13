@@ -162,30 +162,20 @@ const CreateInvoicePage = () => {
     }
     
     // Handle individual products
-    const existingItemIndex = invoiceItems.findIndex(item => item.product_id === product.id);
-    
-    if (existingItemIndex >= 0) {
-      // Product exists, increment quantity
-      const updatedItems = [...invoiceItems];
-      updatedItems[existingItemIndex].quantity += 1;
-      updatedItems[existingItemIndex].total = updatedItems[existingItemIndex].quantity * updatedItems[existingItemIndex].unit_price;
-      setInvoiceItems(updatedItems);
-      toast.success(`Added 1 more ${product.name || product.group_name} (Total: ${updatedItems[existingItemIndex].quantity})`);
-    } else {
-      // Add as new item
-      const newItem = {
-        product_id: product.id,
-        product_name: product.name || product.group_name,
-        description: product.description || '',
-        quantity: 1,
-        unit_price: product.price || product.total_price || 0,
-        total: product.price || product.total_price || 0,
-        gst_exempt: product.gst_exempt || false,
-        pst_exempt: product.pst_exempt || false
-      };
-      setInvoiceItems([...invoiceItems, newItem]);
-      toast.success(`Added ${product.name || product.group_name} to invoice`);
-    }
+    // Always add as new line item to allow multiple entries with different notes
+    const newItem = {
+      product_id: product.id,
+      product_name: product.name || product.group_name,
+      description: product.description || '',
+      quantity: 1,
+      unit_price: product.price || product.total_price || 0,
+      total: product.price || product.total_price || 0,
+      gst_exempt: product.gst_exempt || false,
+      pst_exempt: product.pst_exempt || false
+    };
+    setInvoiceItems([...invoiceItems, newItem]);
+    toast.success(`Added ${product.name || product.group_name} to invoice`);
+  };
   };
 
   const adjustQuantity = (index, adjustment) => {
