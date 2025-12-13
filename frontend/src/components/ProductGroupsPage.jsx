@@ -573,7 +573,7 @@ const ProductGroupsPage = () => {
             </DialogHeader>
             <div className="py-4">
               <p className="text-sm text-gray-600">
-                Are you sure you want to delete <strong>"{deleteConfirmation.name}"</strong>?
+                Are you sure you want to delete <strong>&quot;{deleteConfirmation.name}&quot;</strong>?
               </p>
               <p className="text-sm text-red-600 mt-2">
                 This will remove the group association from all products. This action cannot be undone.
