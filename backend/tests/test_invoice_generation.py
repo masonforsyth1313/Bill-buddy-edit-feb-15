@@ -236,8 +236,10 @@ def test_invoice_document_generation():
                 # Generate document
                 response = requests.post(f"{API_BASE}/invoices/{created_invoice_id}/generate", timeout=30)
                 if response.status_code == 200:
+                    gen_data = response.json()
+                    file_size = gen_data.get('file_size', 0)
                     print(f"    ✅ Document generated for: {scenario['description']}")
-                    print(f"       Size: {len(response.content)} bytes")
+                    print(f"       Size: {file_size} bytes")
                 else:
                     print(f"    ❌ Failed to generate document for: {scenario['description']}")
                     all_passed = False
