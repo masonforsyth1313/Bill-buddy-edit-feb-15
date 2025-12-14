@@ -3133,6 +3133,26 @@ async def generate_bulk_invoices(invoice_ids: List[str], user_id: str = "default
 # Include the router in the main app
 app.include_router(api_router)
 
+# Health check endpoint for Kubernetes deployment
+@app.get("/health")
+async def health_check():
+    """Health check endpoint for Kubernetes liveness and readiness probes"""
+    try:
+        # Test database connection
+        await db.command('ping')
+        return {
+            "status": "healthy",
+            "service": "swift-invoice-api",
+            "database": "connected"
+        }
+    except Exception as e:
+        return {
+            "status": "unhealthy",
+            "service": "swift-invoice-api",
+            "database": "disconnected",
+            "error": str(e)
+        }
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
