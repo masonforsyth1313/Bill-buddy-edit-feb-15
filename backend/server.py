@@ -209,6 +209,7 @@ class Invoice(BaseModel):
     status: PaymentStatus = PaymentStatus.DRAFT
     issue_date: date
     due_date: date
+    paid_date: Optional[date] = None  # Date when invoice was fully paid
     notes: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
