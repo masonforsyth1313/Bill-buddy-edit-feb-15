@@ -679,10 +679,7 @@ frontend:
 
 test_plan:
   current_focus:
-    - "Custom Template Document Generation - COMPLETED ✅"
-    - "Invoice Document Generation and Download Functionality - COMPLETED ✅"
-    - "Invoice Document Generation with Items Insertion (INV-01034) - COMPLETED ✅"
-    - "Partial Payment Functionality - STILL HAS ISSUES ❌"
+    - "Paid Invoice Search by Paid Date Feature - COMPLETED ✅"
   stuck_tasks:
     - "Partial Payment Functionality - payment calculations using replacement instead of additive behavior"
   test_all: false
