@@ -87,6 +87,10 @@ const InvoicesPage = () => {
       if (endDate) {
         params.append('end_date', endDate);
       }
+      // Add date_type parameter when filtering by date
+      if (startDate || endDate) {
+        params.append('date_type', dateType);
+      }
 
       const url = `${API}/invoices${params.toString() ? `?${params.toString()}` : ''}`;
       const response = await fetch(url, {
