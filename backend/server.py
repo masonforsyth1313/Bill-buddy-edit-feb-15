@@ -3134,25 +3134,52 @@ async def generate_bulk_invoices(invoice_ids: List[str], user_id: str = "default
 # Include the router in the main app
 app.include_router(api_router)
 
+# Startup event to verify database connection
+@app.on_event("startup")
+async def startup_db_client():
+    """Verify database connection on startup"""
+    try:
+        # Test database connection
+        await db.command('ping')
+        logger.info("✅ Successfully connected to MongoDB")
+    except Exception as e:
+        logger.warning(f"⚠️ MongoDB connection warning on startup: {e}")
+        logger.info("Application will continue, but database operations may fail")
+
 # Health check endpoint for Kubernetes deployment
 @app.get("/health")
 async def health_check():
     """Health check endpoint for Kubernetes liveness and readiness probes"""
+    return {
+        "status": "healthy",
+        "service": "swift-invoice-api",
+        "timestamp": datetime.utcnow().isoformat()
+    }
+
+# Readiness check with database connectivity verification
+@app.get("/ready")
+async def readiness_check():
+    """Readiness check endpoint that verifies database connectivity"""
     try:
-        # Test database connection
+        # Test database connection with timeout
         await db.command('ping')
         return {
-            "status": "healthy",
+            "status": "ready",
             "service": "swift-invoice-api",
-            "database": "connected"
+            "database": "connected",
+            "timestamp": datetime.utcnow().isoformat()
         }
     except Exception as e:
-        return {
-            "status": "unhealthy",
-            "service": "swift-invoice-api",
-            "database": "disconnected",
-            "error": str(e)
-        }
+        logger.error(f"Database readiness check failed: {e}")
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "not_ready",
+                "service": "swift-invoice-api",
+                "database": "disconnected",
+                "error": str(e)
+            }
+        )
 
 app.add_middleware(
     CORSMiddleware,
