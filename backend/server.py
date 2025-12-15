@@ -1505,7 +1505,8 @@ async def get_invoices(
     status: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
-    client_id: Optional[str] = None
+    client_id: Optional[str] = None,
+    date_type: Optional[str] = "issue_date"  # "issue_date" or "paid_date"
 ):
     # Build filter query
     query = {}
@@ -1527,7 +1528,12 @@ async def get_invoices(
                 date_filter["$lte"] = end_date
             except ValueError:
                 raise HTTPException(status_code=400, detail="Invalid end_date format. Use YYYY-MM-DD")
-        query["issue_date"] = date_filter
+        
+        # Use paid_date for paid invoices, issue_date otherwise
+        if date_type == "paid_date":
+            query["paid_date"] = date_filter
+        else:
+            query["issue_date"] = date_filter
     
     # Client filter
     if client_id:
