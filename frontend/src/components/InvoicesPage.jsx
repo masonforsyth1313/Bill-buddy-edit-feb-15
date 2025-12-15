@@ -321,6 +321,22 @@ const InvoicesPage = () => {
             </div>
             
             <div className="flex flex-col sm:flex-row gap-4">
+              {/* Date Type Filter - Show when dates are used */}
+              {(startDate || endDate) && (
+                <div className="flex items-center space-x-2">
+                  <label className="text-sm font-medium text-gray-700 whitespace-nowrap">Date Type:</label>
+                  <Select value={dateType} onValueChange={setDateType}>
+                    <SelectTrigger className="w-[140px]">
+                      <SelectValue placeholder="Select date type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="issue_date">Issue Date</SelectItem>
+                      <SelectItem value="paid_date">Paid Date</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              
               {/* Date Range Filters */}
               <div className="flex items-center space-x-2">
                 <label className="text-sm font-medium text-gray-700 whitespace-nowrap">From:</label>
