@@ -375,6 +375,7 @@ async def update_invoice_payment_status(invoice_id: str):
     totals = await calculate_invoice_totals(invoice_id)
     total_amount = invoice.get("total_amount", 0.0)
     total_received = totals["total_received"]
+    previous_status = invoice.get("status")
     
     # Calculate new status
     if total_received == 0:
@@ -396,6 +397,10 @@ async def update_invoice_payment_status(invoice_id: str):
         "status": status,
         "updated_at": datetime.utcnow()
     }
+    
+    # Set paid_date when invoice becomes fully paid for the first time
+    if status in ["paid", "overpaid"] and previous_status not in ["paid", "overpaid"]:
+        update_data["paid_date"] = date.today().isoformat()
     
     await db.invoices.update_one({"id": invoice_id}, {"$set": update_data})
     return await db.invoices.find_one({"id": invoice_id})
