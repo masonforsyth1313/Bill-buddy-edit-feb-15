@@ -1583,8 +1583,11 @@ async def export_income_report(
     # Prepare income data
     income_data = []
     for invoice in invoices:
+        # Use paid_date for paid invoices, otherwise use issue_date
+        display_date = invoice.get('paid_date') or invoice.get('issue_date', '')
+        
         income_data.append({
-            "Date": invoice.get('issue_date', ''),
+            "Date": display_date,
             "Payment Type": "Invoice Payment",
             "Name": invoice.get('client_name', ''),
             "Ref": invoice.get('invoice_number', ''),
@@ -1592,7 +1595,8 @@ async def export_income_report(
             "GST": invoice.get('tax_breakdown', {}).get('gst_amount', 0),
             "PST": invoice.get('tax_breakdown', {}).get('pst_amount', 0),
             "Total": invoice.get('total_amount', 0),
-            "Status": invoice.get('status', '').upper()
+            "Status": invoice.get('status', '').upper(),
+            "Paid Date": invoice.get('paid_date', 'N/A')
         })
     
     df = pd.DataFrame(income_data)
