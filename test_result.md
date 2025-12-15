@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Test the new Excel template download functionality in Swift Invoice application - 3 new template endpoints for customers, products, and income with proper Excel format and integration testing"
+user_problem_statement: "Test the paid invoice search by paid date feature in the Swift Invoice application - Date Type dropdown functionality, filtering by paid_date vs issue_date, and comprehensive UI testing"
 
 backend:
   - task: "API Health Check"
