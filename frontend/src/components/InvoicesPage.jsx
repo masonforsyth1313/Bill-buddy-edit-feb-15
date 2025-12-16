@@ -395,13 +395,13 @@ const InvoicesPage = () => {
               </div>
               
               {/* Clear Filters Button */}
-              {(startDate || endDate || statusFilter !== 'all') && (
+              {(startDate || endDate || statusFilter !== 'action_required') && (
                 <Button 
                   variant="outline" 
                   onClick={() => {
                     setStartDate('');
                     setEndDate('');
-                    setStatusFilter('all');
+                    setStatusFilter('action_required');
                   }}
                   className="whitespace-nowrap"
                 >
