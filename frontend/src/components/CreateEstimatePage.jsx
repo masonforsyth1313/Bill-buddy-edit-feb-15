@@ -183,6 +183,21 @@ const CreateEstimatePage = () => {
     }));
   };
 
+  const adjustQuantity = (itemId, adjustment) => {
+    const item = estimateItems.find(i => i.id === itemId);
+    if (!item) return;
+    
+    const newQuantity = Math.max(0, item.quantity + adjustment);
+    
+    if (newQuantity === 0) {
+      // Remove item if quantity becomes 0
+      setEstimateItems(estimateItems.filter(i => i.id !== itemId));
+      toast.info(`Removed ${item.product_name} from estimate`);
+    } else {
+      updateEstimateItem(itemId, 'quantity', newQuantity);
+    }
+  };
+
   const removeEstimateItem = (itemId) => {
     setEstimateItems(estimateItems.filter(item => item.id !== itemId));
   };
