@@ -263,8 +263,8 @@ const InvoicesPage = () => {
   const filteredInvoices = invoices.filter((invoice) => {
     const matchesSearch = invoice.client_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          invoice.invoice_number.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || invoice.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    // Status filtering is already handled in fetchInvoices, so just filter by search
+    return matchesSearch;
   });
 
   if (loading) {
