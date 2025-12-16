@@ -184,18 +184,30 @@ const CreateEstimatePage = () => {
   };
 
   const adjustQuantity = (itemId, adjustment) => {
-    const item = estimateItems.find(i => i.id === itemId);
-    if (!item) return;
-    
-    const newQuantity = Math.max(0, item.quantity + adjustment);
-    
-    if (newQuantity === 0) {
-      // Remove item if quantity becomes 0
-      setEstimateItems(estimateItems.filter(i => i.id !== itemId));
-      toast.info(`Removed ${item.product_name} from estimate`);
-    } else {
-      updateEstimateItem(itemId, 'quantity', newQuantity);
-    }
+    setEstimateItems(prevItems => {
+      const item = prevItems.find(i => i.id === itemId);
+      if (!item) return prevItems;
+      
+      const newQuantity = Math.max(0, item.quantity + adjustment);
+      
+      if (newQuantity === 0) {
+        // Remove item if quantity becomes 0
+        toast.info(`Removed ${item.name} from estimate`);
+        return prevItems.filter(i => i.id !== itemId);
+      } else {
+        // Update only the specific item
+        return prevItems.map(i => {
+          if (i.id === itemId) {
+            return {
+              ...i,
+              quantity: newQuantity,
+              total: newQuantity * i.unit_price
+            };
+          }
+          return i;
+        });
+      }
+    });
   };
 
   const removeEstimateItem = (itemId) => {
