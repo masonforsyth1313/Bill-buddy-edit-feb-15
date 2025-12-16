@@ -34,6 +34,35 @@ const InvoicesPage = () => {
     window.location.href = `${API}/templates/income`;
   };
 
+  const handleDownloadActiveInvoices = async () => {
+    try {
+      const url = `${API}/invoices/export-active`;
+      
+      // Fetch the file as a blob
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Download failed');
+      }
+      
+      const blob = await response.blob();
+      
+      // Create download link
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `active_invoices_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      toast.success('Active invoices exported - ready to import into new app!');
+    } catch (error) {
+      console.error('Download error:', error);
+      toast.error('Failed to download active invoices');
+    }
+  };
+
   const handleDownloadIncome = async () => {
     try {
       // Build URL with filters
