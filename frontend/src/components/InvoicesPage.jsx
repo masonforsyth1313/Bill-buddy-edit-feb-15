@@ -91,9 +91,9 @@ const InvoicesPage = () => {
       if (endDate) {
         params.append('end_date', endDate);
       }
-      // Add date_type parameter when filtering by date
+      // Always use paid_date when filtering by date
       if (startDate || endDate) {
-        params.append('date_type', dateType);
+        params.append('date_type', 'paid_date');
       }
 
       const url = `${API}/invoices${params.toString() ? `?${params.toString()}` : ''}`;
