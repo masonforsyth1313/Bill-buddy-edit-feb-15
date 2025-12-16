@@ -1536,6 +1536,9 @@ async def get_invoices(
     client_id: Optional[str] = None,
     date_type: Optional[str] = "issue_date"  # "issue_date" or "paid_date"
 ):
+    # First, check and update any overdue invoices
+    await check_and_update_overdue_invoices()
+    
     # Build filter query
     query = {}
     
