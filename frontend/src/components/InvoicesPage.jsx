@@ -36,7 +36,6 @@ const InvoicesPage = () => {
 
   const handleDownloadIncome = () => {
     // Build URL with filters
-    let url = `${API}/invoices/export-income?`;
     const params = new URLSearchParams();
     
     // Add date filters if set
@@ -48,25 +47,27 @@ const InvoicesPage = () => {
     }
     
     // Income report should ALWAYS download only 'paid' invoices (revenue report)
-    // Ignore any other status filters like 'action_required'
     params.append('status', 'paid');
     
-    url += params.toString();
+    const url = `${API}/invoices/export-income?${params.toString()}`;
     
-    // Trigger download
-    window.location.href = url;
+    // Create a temporary link and click it to trigger download
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'income_report.xlsx';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
     
     // Show success message
-    setTimeout(() => {
-      const dateInfo = startDate && endDate 
-        ? ` from ${startDate} to ${endDate}`
-        : startDate 
-          ? ` from ${startDate}`
-          : endDate 
-            ? ` until ${endDate}`
-            : '';
-      toast.success(`Income report${dateInfo} downloading - check Downloads folder`);
-    }, 500);
+    const dateInfo = startDate && endDate 
+      ? ` from ${startDate} to ${endDate}`
+      : startDate 
+        ? ` from ${startDate}`
+        : endDate 
+          ? ` until ${endDate}`
+          : '';
+    toast.success(`Income report${dateInfo} downloading - check Downloads folder`);
   };
 
   const fetchInvoices = async () => {
