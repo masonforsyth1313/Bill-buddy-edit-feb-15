@@ -311,13 +311,15 @@ const ProductsPage = () => {
       const url = `${API}/products/export`;
       console.log('Downloading existing products:', url);
       
-      // Use direct navigation method (more reliable for Edge)
-      window.location.href = url;
+      // Create a temporary link and click it to trigger download
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'products_export.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       
-      // Show success message after a short delay
-      setTimeout(() => {
-        toast.success('Products export started - check your Downloads folder');
-      }, 500);
+      toast.success('Products export started - check your Downloads folder');
     } catch (error) {
       console.error('Error exporting products:', error);
       toast.error('Error exporting products');
