@@ -487,14 +487,32 @@ const CreateEstimatePage = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Input
-                          type="number"
-                          min="0.01"
-                          step="0.01"
-                          value={item.quantity}
-                          onChange={(e) => updateEstimateItem(item.id, 'quantity', parseFloat(e.target.value) || 0)}
-                          className="w-20"
-                        />
+                        <div className="flex items-center space-x-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => adjustQuantity(item.id, -1)}
+                          >
+                            <Minus className="h-3 w-3" />
+                          </Button>
+                          <Input
+                            type="number"
+                            min="0.1"
+                            step="0.1"
+                            value={item.quantity}
+                            onChange={(e) => updateEstimateItem(item.id, 'quantity', parseFloat(e.target.value) || 1)}
+                            className="w-16 text-center"
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => adjustQuantity(item.id, 1)}
+                          >
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center">
