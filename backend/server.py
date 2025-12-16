@@ -1583,7 +1583,7 @@ async def export_income_report(
     end_date: str = None,
     status: str = "paid"  # Default to only paid invoices
 ):
-    """Export paid invoices as income report with optional date filtering"""
+    """Export paid invoices as income report filtered by payment date (paid_date)"""
     from io import BytesIO
     import pandas as pd
     from fastapi.responses import StreamingResponse
@@ -1595,16 +1595,16 @@ async def export_income_report(
     if status and status != 'all':
         query["status"] = status
     
-    # Filter by date range if provided
+    # Filter by PAYMENT DATE (paid_date) if provided
     if start_date or end_date:
-        query["issue_date"] = {}
+        query["paid_date"] = {}
         if start_date:
-            query["issue_date"]["$gte"] = start_date
+            query["paid_date"]["$gte"] = start_date
         if end_date:
-            query["issue_date"]["$lte"] = end_date
+            query["paid_date"]["$lte"] = end_date
     
-    # Get invoices
-    invoices = await db.invoices.find(query).sort("issue_date", 1).to_list(None)
+    # Get invoices sorted by payment date
+    invoices = await db.invoices.find(query).sort("paid_date", 1).to_list(None)
     
     if not invoices:
         raise HTTPException(status_code=404, detail="No invoices found for the specified criteria")
