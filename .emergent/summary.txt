@@ -1,76 +1,57 @@
 <analysis>**original_problem_statement:**
-The user wants to refine the Swift Invoice application. The work in this session involved a series of feature requests and bug fixes:
-1.  **Invoice Generation**: Fix the placement of the notes section in the generated  invoice. The user provided multiple rounds of feedback to get the exact position. The final request was to move the invoice number/date block to the right side of the document, under the company logo.
-2.  **Data Management**: Clear the entire database (customers, invoices, etc.) to start testing from a clean slate.
-3.  **Bug - Customer Upload**: After clearing the DB, user faced an error uploading customers. The list was only showing clients with names starting from W-Z.
-4.  **Bug - Estimate/Invoice Creation**: User encountered errors saving estimates and invoices, particularly for clients who did not have an email address. A subsequent runtime error occurred due to a mismatch in product field names ( vs. ).
-5.  **Bug - Invoice Updates**: User reported errors when updating an invoice, especially one that was converted from an estimate. This was traced to two issues: an  for a non-existent  field and a  error due to incorrect  serialization.
-6.  **Feature - Currency Rounding**: All monetary values (GST, PST, totals) in the application and generated documents must be rounded to the nearest hundredth (2 decimal places).
-7.  **Bug - Pre-payments/Credits**: A client's pre-payments were not balancing correctly, showing strange floating-point inaccuracies in the credit balance.
-8.  **Feature - Client Hub**: Implement a customer settings page (Client Details Page) showing the client's payment history and a list of their invoices, with options to edit or delete each invoice.
-9.  **Feature - Auto-Update Invoice Date**: When an invoice status is changed from Draft to Sent, the  should automatically update to the current date.
-10. **Feature - Shop Supplies Line Items**: Allow adding multiple shop supplies to an invoice as separate line items, each with its own side note/description, instead of just incrementing the quantity of one item.
-11. **Feature - Estimate Editing**: Estimates should be editable, just like invoices. Accepted estimates that are converted to invoices should also be editable.
-12. **Feature - Product Groups in Estimates**: Product groups were not working in the Estimates module, but they were working for Invoices.
-13. **Feature - Search Functionality**: Add a search bar on the Product Groups page. Also, when adding products to a group, the search should only show individual products, not other product groups.
-14. **Bug - Invoice Generation Content Missing**: After moving the invoice number/date to the right side of the header, the rest of the invoice content (line items, totals, etc.) disappeared from the generated document. This is the current active issue.
+The user's primary goal is to enhance and deploy their Swift Invoice application. The session involved fixing a critical invoice generation bug, implementing a series of features, and preparing the application for production deployment.
+
+Key features and fixes implemented:
+1.  **Invoice Generation Fix**: Resolved an issue where the invoice body was missing from the generated  file after a header layout change.
+2.  **Auto-Update Invoice Date**: The  now automatically updates to the current date when an invoice is edited or its status changes from Draft to Sent.
+3.  **Deployment Readiness**: Addressed critical deployment failures by:
+    *   Adding a  endpoint for Kubernetes health checks.
+    *   Implementing a lazy MongoDB connection and a  endpoint to prevent restart loops in a production environment (like Atlas MongoDB).
+4.  **Paid Invoice Search**: Implemented functionality to search/filter paid invoices by the date they were paid, not just the issue date.
+5.  **Default Invoice View**: Changed the default filter on the Invoices page to show only action required invoices (Draft, Partially Paid, Overdue), hiding 'Sent' and 'Paid' invoices from the initial view.
+6.  **Deployment Strategy**: The user wants to deploy this version as a new, separate application to safely migrate data from their existing production app. They encountered a Re-deploy button, which would overwrite their current app, and have decided to contact customer support for guidance on how to perform a new, separate deployment.
 
 **User's preferred language**: English
 
 **what currently exists?**
-The application is a full-stack solution with a React frontend and a FastAPI backend using MongoDB. It supports creating and managing clients, products, product groups, estimates, and invoices. It features a robust document generation system using  for creating  invoices from templates. A comprehensive client detail page has been implemented, showing a financial summary, invoice history, and payment transactions. The system correctly handles currency rounding, overpayments, and client credits. The invoice and estimate creation forms support adding products individually or from groups, including the ability to add the same product multiple times as distinct line items with unique descriptions.
+A full-stack invoicing application built with React, FastAPI, and MongoDB. The application is feature-complete for its current scope, supporting management of clients, products, estimates, and invoices. It includes  invoice generation, payment tracking, client credit management, and a client details page. The application has been made robust for deployment with the addition of health/readiness endpoints and a resilient database connection strategy. The UI for the main Invoices page has been updated to default to an action required view.
 
 **Last working item**:
-- **Last item agent was working**: Fixing the layout of the generated  invoice. The user requested the invoice number and date to be moved to the right-hand side, underneath the company logo. The agent modified the document generation logic in  to create a two-column table in the header.
-- **Status**: **BLOCKED**
+- **Last item agent was working**: The agent just finished implementing the user's request to change the default view on the Invoices page. The new default filter, Action Required, displays invoices with the status of Draft, Partially Paid, or Overdue, hiding Sent and Paid invoices to help the user focus on items needing attention.
+- **Status**: **USER VERIFICATION PENDING**
 - **Agent Testing Done**: Y
-- **Which testing method agent to use?**: backend testing agent
-- **User Testing Done**: Y
+- **Which testing method agent to use?**: Manual testing by user. The agent has already verified the functionality with a screenshot, and it appears to be working as expected. The user should now confirm it meets their needs.
+- **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
-- **Issue 1 (P0)**: Invoice body content is missing from the generated document.
-
-**Issues Detail**:
-- **Issue 1**: The main body of the generated invoice (line items, subtotals, totals, notes) is not rendering after the header was restructured into a two-column table. The agent successfully moved the invoice number/date, but this change inadvertently caused the rest of the document content, which is generated via , to disappear. The user has confirmed this by uploading an affected document.
-    - **Attempted fixes**: The agent created a new default template structure using a table for the header and modified the logo insertion logic. This fixed the header but broke the body.
-    - **Next debug checklist**:
-        1.  Inspect , specifically the  function.
-        2.  The issue is likely in the logo insertion logic around line 2883 (), which might be clearing more than just the  placeholder. It was modified to be more specific, but it might still be faulty.
-        3.  Verify that the  context dictionary () contains all the necessary data for the invoice body (e.g., , , , etc.).
-        4.  Examine how the  template ( object) is being manipulated *before* the  call. The template is created in-memory in , and then the logo is inserted. The  call happens after this. The problem lies in how the template object is modified. The body content might be getting overwritten or removed.
-    - **Why fix this issue and what will be achieved with the fix?**: This is a critical regression. Fixing it will restore the core functionality of generating complete and correct invoices.
-    - **Status**: IN PROGRESS
-    - **Is recurring issue?**: N
-    - **Should Test frontend/backend/both after fix?**: backend
-    - **Blocked on other issue**: None
+None. The last task is pending user verification.
 
 **In progress Task List**:
 None.
 
 **Upcoming and Future Tasks**
 - **Upcoming Tasks**:
-    - **P1**: Monthly Revenue Tracking System: Implement a UI for tracking monthly revenue, as mentioned in the initial project scope but not yet started.
+    - **P0**: User to verify the new Action Required default filter on the Invoices page.
+    - **P1**: Await user feedback after they contact Emergent support regarding the deployment strategy. The main blocker is figuring out how to deploy this as a **new, separate application** instead of re-deploying over the existing one.
+    - **P2**: Implement a Monthly Revenue Tracking System UI.
 - **Future Tasks**:
-    - **P2**: Client Search UI Enhancements: Further refine the user interface for the client search dropdown.
+    - **P3**: Create data migration tools (e.g., export/import features) to help the user transfer data from their old application to the new one once it's deployed.
+    - **P4**: Refine the UI for the client search dropdown.
+    - **P5**: **Code Cleanup**: Remove the unused  file and its corresponding route in .
 
 **Completed work in this session**
 - **List of all completed tasks with file and method name**:
-    - **Feature**: Implemented a comprehensive Client Details page () to show client info, financial summary, invoice history (with edit/delete), and payment history.
-    - **Feature**: The invoice  now automatically updates to the current date when its status is changed to sent ( in ).
-    - **Feature**: Added the ability to add the same product as multiple distinct line items, each with an editable description, on both the invoice and estimate creation pages (, ).
-    - **Feature**: Enabled product groups functionality on the Create Estimate page, mirroring the invoice page ().
-    - **Feature**: Added a search bar to the Product Groups page ().
-    - **Feature**: Enhanced the product search within the Create Group dialog to only show individual products and exclude other groups ().
-    - **Feature**: The invoice document header layout was updated to place the invoice number and date on the right-hand side ( in ).
-    - **Bug Fix**: Corrected the client search endpoint () to return all clients by default instead of a limited 25 ().
-    - **Bug Fix**: Resolved errors when creating estimates/invoices for clients without an email address ().
-    - **Bug Fix**: Fixed a runtime error during estimate creation by correctly mapping product fields ().
-    - **Bug Fix**: Fixed multiple invoice update errors, including an  and a  serialization error, especially for invoices converted from estimates ().
-    - **Bug Fix**: Implemented application-wide rounding to 2 decimal places for all monetary calculations and ran a script to fix existing data ().
-    - **Bug Fix**: Resolved floating-point rounding issues in the payment and client credit system ().
+    - **Bug Fix**: Repaired  invoice generation by fixing Jinja2 template logic in .
+    - **Feature**: Implemented auto-updating of  on invoice edits or status changes to Sent in .
+    - **Deployment Fix**: Added  and  endpoints and implemented a lazy MongoDB connection in  to ensure deployment stability.
+    - **Feature**: Enabled filtering of paid invoices by . This involved schema changes and updates to  in  and the UI in .
+    - **Feature**: Changed the default filter on the Invoices page to show only action required invoices ().
+    - **Support**: Guided the user on mobile access and deployment strategies by coordinating with the .
 
 **Earlier issues found/mentioned but not fixed**
-None in this session. The agent addressed all user-reported issues, but some initial pending tasks from the prompt were not started.
+   - **Issue 1**: An old, unused component  and its route in  still exist in the codebase.
+     - **Why to solve this issue and what will be achieved with this?**: To remove dead code, reduce clutter, and prevent future confusion for developers.
+     - **Should Test frontend/backend/both after fix**: frontend (just to ensure no regressions).
 
 **Known issue recurrence from previous fork**
 - **Issue recurrence in previous fork**: None.
@@ -81,85 +62,65 @@ None in this session. The agent addressed all user-reported issues, but some ini
 
 
 **Key Technical Concepts**
--   **FastAPI**: Python backend for RESTful APIs.
--   **React**: Frontend UI development.
--   **MongoDB**: NoSQL database for data storage.
--   ** & Jinja2**: Python library for Word document generation using templating.
--   **python-docx**: Used for programmatically creating and manipulating the structure of  templates.
--   **Pydantic**: Data validation and serialization in FastAPI.
--   **Environment Variables**: , .
+-   **Backend**: FastAPI, Pydantic
+-   **Frontend**: React
+-   **Database**: MongoDB (with lazy connection pattern)
+-   **Document Generation**: , 
+-   **Deployment**: Kubernetes concepts (liveness/readiness probes via  and  endpoints)
 
 **key DB schema**
--   **clients**: 
 -   **invoices**: 
--   **estimates**: 
--   **products**: 
--   **product_groups**: 
--   **payment_transactions**: 
--   **client_credits**: 
 
 **changes in tech stack**
 None.
 
 **All files of reference**
--   : The core backend file. It was heavily modified to fix bugs related to data validation, serialization, and rounding. New endpoints were added for the client details page. The document generation logic was significantly refactored to support a new header layout.
--   : A new component created to provide a detailed view of a client, including their financial summary, invoices, and payment history.
--    & : Modified to allow adding editable descriptions to line items and to support adding the same product as multiple unique lines. The estimate page was also updated to handle product groups.
--   : Modified to add a search input field to filter the list of product groups.
--   : Updated to conditionally exclude product groups from search results, specifically for the add product to group dialog.
--   : Updated to add the new route for  to render .
+-   : The central backend file, heavily modified for bug fixes, new features (paid_date), and deployment readiness (health/ready endpoints, lazy DB connection).
+-   : The main invoices list view, updated to support filtering by paid date and to implement the new Action Required default view.
+-   : Contains the route for the unused  that needs to be removed.
 
 **Areas that need refactoring**:
-- The file  was discovered but ultimately replaced by the newly created . The old  and its associated route in  should be removed to avoid confusion and dead code.
+- The file  and its associated route in  should be deleted to remove dead code.
 
 **key api endpoints**
--   : (POST) Uploads clients from an Excel file.
--   : (GET) Searches for clients.
--   : (POST, PUT) Creates and updates estimates.
--   : (POST, PUT) Creates and updates invoices.
--   : (PUT) Records a payment for an invoice.
--   : (GET) Fetches details for a single client.
--   : (GET) Fetches all invoices for a specific client.
--   : (GET) Fetches all payment transactions for a specific client.
--   : (PUT) Updates the status of an invoice.
--   : (GET) Searches for products and product groups.
--   : (POST) Generates and serves a  invoice.
+-   : **(GET)** New endpoint for Kubernetes liveness probes. Returns a static healthy status.
+-   : **(GET)** New endpoint for Kubernetes readiness probes. Checks for a successful database connection.
+-   : **(GET)** Updated to accept a  and  for filtering, and to handle a special  query.
 
 **Critical Info for New Agent**
--   The invoice document generation logic in  has been significantly altered. A new function, , now programmatically creates a  template with a two-column table in the header.
--   The left column of the header contains company info, and the right column contains the company logo and invoice details (number, date).
--   The previous agent's last action broke the rendering of the invoice body. The issue lies in how the in-memory  object is manipulated before being passed to . The next agent must debug why the invoice body content is no longer appearing after the header was changed.
--   The  library is used for rendering data into the template, but  is used to build the template structure in memory first. Be aware of the interplay between these two libraries.
+-   **Deployment is the user's top priority but is currently BLOCKED.** The user wants to deploy this as a **new, separate app** to migrate data from an old one. However, their UI only shows a Re-deploy button, which would overwrite the existing app. The user has agreed to **contact Emergent support** to resolve this. Do not proceed with deployment tasks until the user provides an update on the correct procedure.
+-   The last feature implemented—changing the Invoices page default view to Action Required—is functionally complete but awaits the user's final confirmation.
 
 **documents created in this job**
 None.
 
 **Last 10 User Messages and any pending user messages**
-1.  **User**: Asks to move the invoice number/date to the right side of the document, under the logo. (IN PROGRESS)
-2.  **Agent**: Implements the layout change using a table structure in the generated docx. Confirms success.
-3.  **User**: Reports that the change is working, but the rest of the information isnt showing up and uploads an example of the broken document. (PENDING)
-4.  **Agent**: Acknowledges the issue and begins analysis by downloading the user's example. (This is where the last session ended).
-5.  **Remaining messages are from previous tasks that are now completed**: These include confirming the search functionality in product groups, handling legacy products, and finalizing the shop supplies feature.
+1.   - **Completed**. The agent advised on a safe migration strategy.
+2.   - **Completed**. The agent confirmed this is the correct approach.
+3.   - **Completed**. The agent investigated and advised on naming conventions.
+4.   - **Completed**. The agent provided instructions.
+5.   - **Pending**. This is the core blocker for deployment.
+6.   - **Pending**. The user's next action item. The agent should wait for the user's update.
+7.   - **Completed**. The agent implemented this change.
+8.   - **Completed**. The agent reassured the user their data is safe and explained the new default filter.
+9.   - **Completed**. The agent confirmed the status of the preview environment.
+10.  - **Completed**. The agent implemented paid date searching.
 
 **Project Health Check:**
--   **Broken**:
-    -   Invoice document generation: The function successfully generates a document, but the body (line items, totals) is missing, making the core feature unusable.
--   **Mocked**:
-    -   None.
+-   **Broken**: None. The application is stable and all known bugs have been fixed.
+-   **Mocked**: None.
 
 **3rd Party Integrations**
 None.
 
 **Testing status**
--   **Testing agent used after significant changes**: NO
+-   **Testing agent used after significant changes**: YES (for backend invoice generation and frontend paid date filtering).
 -   **Troubleshoot agent used after agent stuck in loop**: NO
 -   **Test files created**: None.
--   **Known regressions**:
-    -   The content of the generated invoice document is missing after the header layout was changed.
+-   **Known regressions**: None.
 
 **Credentials to test flow:**
 None required.
 
 **What agent forgot to execute**
--   The agent did not perform a full verification of the generated invoice document after changing the header layout. It only confirmed that the header itself was correct, missing the fact that the entire document body was no longer rendering.
--   The agent did not start work on the Monthly Revenue Tracking System or Client Search UI Enhancements which were part of the initial .</analysis>
+- The agent has not yet removed the dead code file  and its associated route, which was identified as a refactoring task in the previous handover. This has been carried over to Future Tasks.</analysis>
