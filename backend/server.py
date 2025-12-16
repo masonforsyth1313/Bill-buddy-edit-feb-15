@@ -2520,8 +2520,26 @@ async def get_dashboard_stats():
     total_clients = await db.clients.count_documents({})
     total_products = await db.products.count_documents({})
     
-    # Revenue calculations
-    paid_invoices = await db.invoices.find({"status": "paid"}).to_list(1000)
+    # Revenue calculations - MONTHLY REVENUE (this month's paid invoices only)
+    # Calculate start and end of current month
+    from datetime import datetime
+    today = datetime.now()
+    first_day_of_month = today.replace(day=1).date().isoformat()
+    # Get last day of current month
+    if today.month == 12:
+        last_day_of_month = today.replace(day=31).date().isoformat()
+    else:
+        last_day_of_month = today.replace(month=today.month + 1, day=1).date()
+        last_day_of_month = (last_day_of_month - timedelta(days=1)).isoformat()
+    
+    # Get paid invoices for THIS MONTH based on paid_date
+    paid_invoices = await db.invoices.find({
+        "status": "paid",
+        "paid_date": {
+            "$gte": first_day_of_month,
+            "$lte": last_day_of_month
+        }
+    }).to_list(1000)
     total_revenue = sum(invoice.get("total_amount", 0) for invoice in paid_invoices)
     
     pending_invoices = await db.invoices.find({"status": {"$in": ["sent", "draft"]}}).to_list(1000)
