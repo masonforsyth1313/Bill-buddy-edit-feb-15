@@ -311,15 +311,25 @@ const ProductsPage = () => {
       const url = `${API}/products/export`;
       console.log('Downloading existing products:', url);
       
-      // Create a temporary link and click it to trigger download
+      // Fetch the file as a blob
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Download failed');
+      }
+      
+      const blob = await response.blob();
+      
+      // Create download link
+      const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url;
-      link.download = 'products_export.xlsx';
+      link.href = downloadUrl;
+      link.download = `products_export_${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
       
-      toast.success('Products export started - check your Downloads folder');
+      toast.success('Products exported successfully - check your Downloads folder');
     } catch (error) {
       console.error('Error exporting products:', error);
       toast.error('Error exporting products');
