@@ -20,7 +20,6 @@ const InvoicesPage = () => {
   const [statusFilter, setStatusFilter] = useState('action_required'); // Default to invoices needing attention
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [dateType, setDateType] = useState('issue_date'); // 'issue_date' or 'paid_date'
   const [deletingId, setDeletingId] = useState(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState(null); // {id, number}
   const [paymentDialog, setPaymentDialog] = useState(null); // {id, invoice}
