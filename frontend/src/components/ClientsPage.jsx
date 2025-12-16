@@ -343,15 +343,25 @@ const ClientsPage = () => {
       const url = `${API}/clients/export`;
       console.log('Downloading existing clients:', url);
       
-      // Create a temporary link and click it to trigger download
+      // Fetch the file as a blob
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Download failed');
+      }
+      
+      const blob = await response.blob();
+      
+      // Create download link
+      const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url;
-      link.download = 'clients_export.xlsx';
+      link.href = downloadUrl;
+      link.download = `clients_export_${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
       
-      toast.success('Clients export started - check your Downloads folder');
+      toast.success('Clients exported successfully - check your Downloads folder');
     } catch (error) {
       console.error('Error exporting clients:', error);
       toast.error('Error exporting clients');
