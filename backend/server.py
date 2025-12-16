@@ -1505,6 +1505,29 @@ async def create_invoice(invoice_data: InvoiceCreate):
     await db.invoices.insert_one(invoice_doc)
     return invoice_obj
 
+# Helper function to automatically update overdue invoices
+async def check_and_update_overdue_invoices():
+    """
+    Automatically updates invoices from 'sent' to 'overdue' if their due_date has passed.
+    This runs every time invoices are fetched to ensure status is always up-to-date.
+    """
+    today = date.today().isoformat()
+    
+    # Find all 'sent' invoices where due_date < today
+    overdue_invoices = await db.invoices.find({
+        "status": "sent",
+        "due_date": {"$lt": today}
+    }).to_list(1000)
+    
+    # Update each invoice to 'overdue' status
+    for invoice in overdue_invoices:
+        await db.invoices.update_one(
+            {"id": invoice["id"]},
+            {"$set": {"status": "overdue", "updated_at": datetime.utcnow().isoformat()}}
+        )
+    
+    return len(overdue_invoices)  # Return count of updated invoices
+
 @api_router.get("/invoices", response_model=List[Invoice])
 async def get_invoices(
     status: Optional[str] = None,
