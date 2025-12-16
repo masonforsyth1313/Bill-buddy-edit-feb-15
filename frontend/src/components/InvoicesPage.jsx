@@ -327,6 +327,14 @@ const InvoicesPage = () => {
         <div className="flex space-x-2">
           <Button 
             variant="outline" 
+            onClick={handleDownloadActiveInvoices}
+            className="bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100"
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export Active Invoices
+          </Button>
+          <Button 
+            variant="outline" 
             onClick={handleDownloadIncome}
           >
             <Download className="h-4 w-4 mr-2" />
