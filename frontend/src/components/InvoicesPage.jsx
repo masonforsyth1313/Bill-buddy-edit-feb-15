@@ -17,7 +17,7 @@ const InvoicesPage = () => {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('draft'); // Default to draft invoices
+  const [statusFilter, setStatusFilter] = useState('action_required'); // Default to invoices needing attention
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [dateType, setDateType] = useState('issue_date'); // 'issue_date' or 'paid_date'
