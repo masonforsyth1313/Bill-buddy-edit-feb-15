@@ -829,6 +829,9 @@ async def download_clients_template():
 # Get client invoices
 @api_router.get("/clients/{client_id}/invoices")
 async def get_client_invoices(client_id: str):
+    # Check and update overdue invoices
+    await check_and_update_overdue_invoices()
+    
     # Verify client exists
     client = await db.clients.find_one({"id": client_id})
     if not client:
