@@ -108,7 +108,16 @@ const InvoicesPage = () => {
       
       if (response.ok) {
         const data = await response.json();
-        setInvoices(data);
+        
+        // Filter out paid and sent invoices when "action_required" is selected
+        if (statusFilter === 'action_required') {
+          const filteredData = data.filter(invoice => 
+            invoice.status !== 'paid' && invoice.status !== 'sent'
+          );
+          setInvoices(filteredData);
+        } else {
+          setInvoices(data);
+        }
       } else {
         toast.error('Failed to fetch invoices');
       }
