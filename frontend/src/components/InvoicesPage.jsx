@@ -78,9 +78,14 @@ const InvoicesPage = () => {
     try {
       // Build query parameters
       const params = new URLSearchParams();
-      if (statusFilter !== 'all') {
+      
+      // Handle special "action_required" filter - get all and filter client-side
+      if (statusFilter === 'action_required') {
+        // Don't add status filter - we'll fetch all and filter out paid/sent
+      } else if (statusFilter !== 'all') {
         params.append('status', statusFilter);
       }
+      
       if (startDate) {
         params.append('start_date', startDate);
       }
