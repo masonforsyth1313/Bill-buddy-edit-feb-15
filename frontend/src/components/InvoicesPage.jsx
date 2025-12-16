@@ -34,40 +34,55 @@ const InvoicesPage = () => {
     window.location.href = `${API}/templates/income`;
   };
 
-  const handleDownloadIncome = () => {
-    // Build URL with filters
-    const params = new URLSearchParams();
-    
-    // Add date filters if set
-    if (startDate) {
-      params.append('start_date', startDate);
+  const handleDownloadIncome = async () => {
+    try {
+      // Build URL with filters
+      const params = new URLSearchParams();
+      
+      // Add date filters if set
+      if (startDate) {
+        params.append('start_date', startDate);
+      }
+      if (endDate) {
+        params.append('end_date', endDate);
+      }
+      
+      // Income report should ALWAYS download only 'paid' invoices (revenue report)
+      params.append('status', 'paid');
+      
+      const url = `${API}/invoices/export-income?${params.toString()}`;
+      
+      // Fetch the file as a blob
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Download failed');
+      }
+      
+      const blob = await response.blob();
+      
+      // Create download link
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `income_report_${new Date().toISOString().split('T')[0]}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(downloadUrl);
+      
+      // Show success message
+      const dateInfo = startDate && endDate 
+        ? ` from ${startDate} to ${endDate}`
+        : startDate 
+          ? ` from ${startDate}`
+          : endDate 
+            ? ` until ${endDate}`
+            : '';
+      toast.success(`Income report${dateInfo} downloaded successfully`);
+    } catch (error) {
+      console.error('Download error:', error);
+      toast.error('Failed to download income report');
     }
-    if (endDate) {
-      params.append('end_date', endDate);
-    }
-    
-    // Income report should ALWAYS download only 'paid' invoices (revenue report)
-    params.append('status', 'paid');
-    
-    const url = `${API}/invoices/export-income?${params.toString()}`;
-    
-    // Create a temporary link and click it to trigger download
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'income_report.xlsx';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    // Show success message
-    const dateInfo = startDate && endDate 
-      ? ` from ${startDate} to ${endDate}`
-      : startDate 
-        ? ` from ${startDate}`
-        : endDate 
-          ? ` until ${endDate}`
-          : '';
-    toast.success(`Income report${dateInfo} downloading - check Downloads folder`);
   };
 
   const fetchInvoices = async () => {
