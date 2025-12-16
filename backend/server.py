@@ -2512,6 +2512,9 @@ async def generate_income_template():
 # Dashboard stats
 @api_router.get("/dashboard/stats")
 async def get_dashboard_stats():
+    # Check and update overdue invoices
+    await check_and_update_overdue_invoices()
+    
     # Invoice statistics
     total_invoices = await db.invoices.count_documents({})
     total_clients = await db.clients.count_documents({})
