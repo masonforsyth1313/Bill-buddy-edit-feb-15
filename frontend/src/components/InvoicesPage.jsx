@@ -27,7 +27,7 @@ const InvoicesPage = () => {
 
   useEffect(() => {
     fetchInvoices();
-  }, [statusFilter, startDate, endDate, dateType]);
+  }, [statusFilter, startDate, endDate]);
 
   const handleDownloadIncomeTemplate = () => {
     // Direct navigation approach
