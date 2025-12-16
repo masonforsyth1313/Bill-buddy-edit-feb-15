@@ -47,13 +47,9 @@ const InvoicesPage = () => {
       params.append('end_date', endDate);
     }
     
-    // Add status filter if not 'all'
-    if (statusFilter && statusFilter !== 'all') {
-      params.append('status', statusFilter);
-    } else {
-      // Default to paid for income report
-      params.append('status', 'paid');
-    }
+    // Income report should ALWAYS download only 'paid' invoices (revenue report)
+    // Ignore any other status filters like 'action_required'
+    params.append('status', 'paid');
     
     url += params.toString();
     
