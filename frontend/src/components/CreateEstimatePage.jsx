@@ -83,7 +83,12 @@ const CreateEstimatePage = () => {
             total_tax_amount: 0.0
           }
         });
-        setEstimateItems(estimateData.items || []);
+        // Add unique IDs to items if they don't have them
+        const itemsWithIds = (estimateData.items || []).map((item, index) => ({
+          ...item,
+          id: item.id || `item-${index}-${Date.now()}`
+        }));
+        setEstimateItems(itemsWithIds);
       } else {
         toast.error('Failed to load estimate data');
         navigate('/estimates');
