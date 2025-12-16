@@ -1667,6 +1667,55 @@ async def export_income_report(
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
 
+@api_router.get("/invoices/export-active")
+async def export_active_invoices():
+    """Export active/unpaid invoices (draft, sent, overdue, partially_paid) for migration"""
+    from io import BytesIO
+    import pandas as pd
+    from fastapi.responses import StreamingResponse
+    
+    # Get active invoices (not paid or cancelled)
+    query = {"status": {"$in": ["draft", "sent", "overdue", "partially_paid"]}}
+    invoices = await db.invoices.find(query, {"_id": 0}).sort("invoice_number", 1).to_list(None)
+    
+    if not invoices:
+        raise HTTPException(status_code=404, detail="No active invoices found")
+    
+    # Prepare data for export
+    export_data = []
+    for invoice in invoices:
+        export_data.append({
+            "Invoice Number": invoice.get('invoice_number', ''),
+            "Client Name": invoice.get('client_name', ''),
+            "Client Email": invoice.get('client_email', ''),
+            "Status": invoice.get('status', ''),
+            "Issue Date": invoice.get('issue_date', ''),
+            "Due Date": invoice.get('due_date', ''),
+            "Subtotal": invoice.get('subtotal', 0),
+            "GST Rate": invoice.get('tax_breakdown', {}).get('gst_rate', 5),
+            "PST Rate": invoice.get('tax_breakdown', {}).get('pst_rate', 6),
+            "GST Exempt": invoice.get('tax_breakdown', {}).get('gst_exempt', False),
+            "PST Exempt": invoice.get('tax_breakdown', {}).get('pst_exempt', False),
+            "Total Amount": invoice.get('total_amount', 0),
+            "Amount Paid": invoice.get('amount_paid', 0),
+            "Notes": invoice.get('notes', ''),
+        })
+    
+    df = pd.DataFrame(export_data)
+    
+    # Create Excel file
+    excel_buffer = BytesIO()
+    with pd.ExcelWriter(excel_buffer, engine='openpyxl') as writer:
+        df.to_excel(writer, sheet_name='Active Invoices', index=False)
+    
+    excel_buffer.seek(0)
+    
+    return StreamingResponse(
+        BytesIO(excel_buffer.read()),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename=active_invoices_export.xlsx"}
+    )
+
 @api_router.get("/invoices/{invoice_id}", response_model=Invoice)
 async def get_invoice(invoice_id: str):
     invoice = await db.invoices.find_one({"id": invoice_id})
