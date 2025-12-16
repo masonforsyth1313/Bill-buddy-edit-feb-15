@@ -343,13 +343,15 @@ const ClientsPage = () => {
       const url = `${API}/clients/export`;
       console.log('Downloading existing clients:', url);
       
-      // Use direct navigation method (more reliable for Edge)
-      window.location.href = url;
+      // Create a temporary link and click it to trigger download
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'clients_export.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
       
-      // Show success message after a short delay
-      setTimeout(() => {
-        toast.success('Clients export started - check your Downloads folder');
-      }, 500);
+      toast.success('Clients export started - check your Downloads folder');
     } catch (error) {
       console.error('Error exporting clients:', error);
       toast.error('Error exporting clients');
