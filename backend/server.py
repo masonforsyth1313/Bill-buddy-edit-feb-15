@@ -1833,6 +1833,7 @@ async def update_invoice_status(invoice_id: str, status_update: StatusUpdate):
     
     previous_status = invoice.get("status")
     new_status = status_update.status
+    total_amount = invoice.get("total_amount", 0.0)
     
     update_fields = {
         "status": new_status,
@@ -1847,8 +1848,10 @@ async def update_invoice_status(invoice_id: str, status_update: StatusUpdate):
         due_date = (date.today() + timedelta(days=30)).isoformat()
         update_fields["due_date"] = due_date
     
-    # Set paid_date when status changes to paid/overpaid for the first time
+    # When marking as paid, assume paid in full as of today
     if new_status in ["paid", "overpaid"] and previous_status not in ["paid", "overpaid"]:
+        update_fields["amount_paid"] = total_amount
+        update_fields["remaining_balance"] = 0.0
         if not invoice.get("paid_date"):
             update_fields["paid_date"] = date.today().isoformat()
     
