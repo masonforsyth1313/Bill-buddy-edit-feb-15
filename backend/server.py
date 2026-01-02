@@ -1869,8 +1869,12 @@ async def mark_invoice_paid(invoice_id: str):
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     
+    total_amount = invoice.get("total_amount", 0.0)
+    
     update_fields = {
         "status": PaymentStatus.PAID,
+        "amount_paid": total_amount,  # Mark as paid in full
+        "remaining_balance": 0.0,
         "updated_at": datetime.utcnow()
     }
     
@@ -1884,7 +1888,7 @@ async def mark_invoice_paid(invoice_id: str):
     )
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="Invoice not found")
-    return {"message": "Invoice marked as paid successfully"}
+    return {"message": f"Invoice marked as paid in full (${total_amount:.2f}) as of {update_fields['paid_date']}"}
 
 @api_router.put("/invoices/{invoice_id}/payment")
 async def record_invoice_payment(invoice_id: str, payment: PaymentRecord):
