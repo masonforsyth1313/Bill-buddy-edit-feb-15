@@ -1856,9 +1856,23 @@ async def update_invoice_status(invoice_id: str, status_update: StatusUpdate):
 
 @api_router.put("/invoices/{invoice_id}/mark-paid")
 async def mark_invoice_paid(invoice_id: str):
+    # Get current invoice to check if it already has a paid_date
+    invoice = await db.invoices.find_one({"id": invoice_id})
+    if not invoice:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    
+    update_fields = {
+        "status": PaymentStatus.PAID,
+        "updated_at": datetime.utcnow()
+    }
+    
+    # Set paid_date to today if not already set
+    if not invoice.get("paid_date"):
+        update_fields["paid_date"] = date.today().isoformat()
+    
     result = await db.invoices.update_one(
         {"id": invoice_id}, 
-        {"$set": {"status": PaymentStatus.PAID, "updated_at": datetime.utcnow()}}
+        {"$set": update_fields}
     )
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="Invoice not found")
