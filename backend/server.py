@@ -1831,18 +1831,26 @@ async def update_invoice_status(invoice_id: str, status_update: StatusUpdate):
     if not invoice:
         raise HTTPException(status_code=404, detail="Invoice not found")
     
+    previous_status = invoice.get("status")
+    new_status = status_update.status
+    
     update_fields = {
-        "status": status_update.status,
+        "status": new_status,
         "updated_at": datetime.utcnow().isoformat()
     }
     
     # Auto-update issue_date to today when changing from draft to sent
-    if invoice.get("status") == "draft" and status_update.status == "sent":
+    if previous_status == "draft" and new_status == "sent":
         today = date.today().isoformat()
         update_fields["issue_date"] = today
         # Also update due date to 30 days from today
         due_date = (date.today() + timedelta(days=30)).isoformat()
         update_fields["due_date"] = due_date
+    
+    # Set paid_date when status changes to paid/overpaid for the first time
+    if new_status in ["paid", "overpaid"] and previous_status not in ["paid", "overpaid"]:
+        if not invoice.get("paid_date"):
+            update_fields["paid_date"] = date.today().isoformat()
     
     result = await db.invoices.update_one(
         {"id": invoice_id}, 
