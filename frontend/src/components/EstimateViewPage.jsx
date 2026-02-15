@@ -80,7 +80,8 @@ const EstimateViewPage = () => {
 
   const fetchDocuments = async () => {
     try {
-      const response = await fetch(`${API}/invoices/${id}/documents`);
+      // Fetch documents using the estimate_id (stored in invoice_id field for compatibility)
+      const response = await fetch(`${API}/estimates/${id}/documents`);
       if (response.ok) {
         const docs = await response.json();
         setGeneratedDocs(docs);
