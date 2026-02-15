@@ -320,6 +320,7 @@ const EstimateViewPage = () => {
               </div>
               <div className="flex items-center space-x-2">
                 <Button
+                  data-testid="download-ready-btn"
                   onClick={async () => {
                     try {
                       toast.info('Starting download...');
