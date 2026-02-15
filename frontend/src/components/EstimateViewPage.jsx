@@ -286,11 +286,11 @@ const EstimateViewPage = () => {
                 Delete
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent aria-describedby="delete-estimate-description">
               <DialogHeader>
                 <DialogTitle>Delete Estimate</DialogTitle>
               </DialogHeader>
-              <p className="text-gray-600">
+              <p id="delete-estimate-description" className="text-gray-600">
                 Are you sure you want to delete estimate <strong>{estimate.estimate_number}</strong>? This action cannot be undone.
               </p>
               <DialogFooter>
