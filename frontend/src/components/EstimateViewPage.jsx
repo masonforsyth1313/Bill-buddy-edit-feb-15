@@ -497,11 +497,11 @@ const EstimateViewPage = () => {
         </CardContent>
       </Card>
 
-      {/* Notes */}
+      {/* Notes / Work Provided */}
       {estimate.notes && (
         <Card>
           <CardHeader>
-            <CardTitle>Notes</CardTitle>
+            <CardTitle>Notes / Work Provided</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="bg-gray-50 p-4 rounded-lg">
