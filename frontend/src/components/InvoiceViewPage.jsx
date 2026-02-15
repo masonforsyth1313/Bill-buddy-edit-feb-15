@@ -103,19 +103,30 @@ const InvoiceViewPage = () => {
         const downloadUrl = `${API}${result.download_url}`;
         console.log('Download URL:', downloadUrl);
         
-        toast.info('Starting download...');
+        toast.info('Preparing download...');
         
-        // Force download using hidden iframe (respects Content-Disposition: attachment)
-        const iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        iframe.src = downloadUrl;
-        document.body.appendChild(iframe);
+        // Fetch the file as blob and trigger download
+        const downloadResponse = await fetch(downloadUrl);
+        const blob = await downloadResponse.blob();
         
-        // Clean up iframe after download starts
+        // Create blob URL and download link
+        const blobUrl = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = result.filename;
+        link.style.display = 'none';
+        
+        // Append to body, click, then remove
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        // Revoke blob URL after a delay
         setTimeout(() => {
-          document.body.removeChild(iframe);
-          toast.success(`Downloaded: ${result.filename}`);
-        }, 2000);
+          window.URL.revokeObjectURL(blobUrl);
+        }, 1000);
+        
+        toast.success(`Downloaded: ${result.filename}`);
         
         // Also set the download URL for manual retry if needed
         setDownloadUrl({
