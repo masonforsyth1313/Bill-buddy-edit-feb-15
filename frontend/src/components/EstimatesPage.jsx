@@ -86,7 +86,7 @@ const EstimatesPage = () => {
         fetchEstimates();
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to update estimate status');
+        toast.error(getErrorMessage(error, 'Failed to update estimate status'));
       }
     } catch (error) {
       console.error('Error updating estimate status:', error);
