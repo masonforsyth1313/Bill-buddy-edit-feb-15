@@ -12,7 +12,7 @@ import pandas as pd
 from datetime import datetime
 
 # Backend URL from environment
-BACKEND_URL = "https://bill-buddy-68.preview.emergentagent.com"
+BACKEND_URL = "https://dynamic-estimates.preview.emergentagent.com"
 API_BASE = f"{BACKEND_URL}/api"
 
 def test_template_downloads():
