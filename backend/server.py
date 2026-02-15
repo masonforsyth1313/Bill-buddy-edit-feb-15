@@ -2596,6 +2596,60 @@ async def generate_income_template():
 
 # Export existing data endpoints
 
+# Notification endpoints
+@api_router.get("/notifications")
+async def get_notifications():
+    """Get all active notifications that are due (trigger_date <= now)"""
+    now = datetime.utcnow()
+    notifications = await db.notifications.find({
+        "trigger_date": {"$lte": now},
+        "is_dismissed": False
+    }).sort("trigger_date", -1).to_list(100)
+    return notifications
+
+@api_router.get("/notifications/count")
+async def get_notification_count():
+    """Get count of unread notifications that are due"""
+    now = datetime.utcnow()
+    count = await db.notifications.count_documents({
+        "trigger_date": {"$lte": now},
+        "is_read": False,
+        "is_dismissed": False
+    })
+    return {"count": count}
+
+@api_router.put("/notifications/{notification_id}/read")
+async def mark_notification_read(notification_id: str):
+    """Mark a notification as read"""
+    result = await db.notifications.update_one(
+        {"id": notification_id},
+        {"$set": {"is_read": True}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return {"message": "Notification marked as read"}
+
+@api_router.put("/notifications/{notification_id}/dismiss")
+async def dismiss_notification(notification_id: str):
+    """Dismiss a notification (hide it permanently)"""
+    result = await db.notifications.update_one(
+        {"id": notification_id},
+        {"$set": {"is_dismissed": True}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    return {"message": "Notification dismissed"}
+
+@api_router.put("/notifications/read-all")
+async def mark_all_notifications_read():
+    """Mark all notifications as read"""
+    now = datetime.utcnow()
+    await db.notifications.update_many(
+        {"trigger_date": {"$lte": now}, "is_read": False},
+        {"$set": {"is_read": True}}
+    )
+    return {"message": "All notifications marked as read"}
+
 # Dashboard stats
 @api_router.get("/dashboard/stats")
 async def get_dashboard_stats():
