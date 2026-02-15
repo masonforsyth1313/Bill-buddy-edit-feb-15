@@ -658,6 +658,23 @@ const CreateEstimatePage = () => {
           </CardContent>
         </Card>
 
+        {/* Notes / Work Provided */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Notes / Work Provided</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Textarea
+              id="notes"
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              data-testid="estimate-notes"
+              placeholder="Describe the work to be provided, terms, or any additional information..."
+              rows={4}
+            />
+          </CardContent>
+        </Card>
+
         {/* Action Buttons */}
         <div className="flex justify-end space-x-4">
           <Button type="button" variant="outline" asChild>
