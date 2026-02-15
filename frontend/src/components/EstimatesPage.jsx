@@ -383,14 +383,12 @@ const EstimatesPage = () => {
                               View
                             </Link>
                           </DropdownMenuItem>
-                          {estimate.status !== 'converted' && (
-                            <DropdownMenuItem asChild>
-                              <Link to={`/estimates/edit/${estimate.id}`}>
-                                <Edit className="h-4 w-4 mr-2" />
-                                Edit
-                              </Link>
-                            </DropdownMenuItem>
-                          )}
+                          <DropdownMenuItem asChild>
+                            <Link to={`/estimates/edit/${estimate.id}`}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit
+                            </Link>
+                          </DropdownMenuItem>
                           
                           {/* Status change options */}
                           {estimate.status === 'draft' && (
