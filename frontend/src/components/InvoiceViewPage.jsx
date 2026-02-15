@@ -986,40 +986,20 @@ const InvoiceViewPage = () => {
                 <Download className="h-5 w-5 text-blue-600" />
                 <div>
                   <p className="font-medium text-blue-900">Download Ready</p>
-                  <p className="text-sm text-blue-700">Your document has been generated and is ready to download.</p>
+                  <p className="text-sm text-blue-700">Click the button to download your document.</p>
                 </div>
               </div>
-              <Button
-                onClick={async () => {
-                  try {
-                    toast.info('Starting download...');
-                    const response = await fetch(downloadUrl.url);
-                    if (response.ok) {
-                      const blob = await response.blob();
-                      const url = window.URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.style.display = 'none';
-                      a.href = url;
-                      a.download = downloadUrl.filename;
-                      document.body.appendChild(a);
-                      a.click();
-                      window.URL.revokeObjectURL(url);
-                      document.body.removeChild(a);
-                      toast.success('Download complete!');
-                      setTimeout(() => setDownloadUrl(null), 2000);
-                    } else {
-                      toast.error('Download failed');
-                    }
-                  } catch (error) {
-                    console.error('Download error:', error);
-                    toast.error('Download failed');
-                  }
+              <a
+                href={downloadUrl.url}
+                download={downloadUrl.filename}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md inline-flex items-center font-medium"
+                onClick={() => {
+                  toast.success('Download started!');
                 }}
-                className="bg-blue-600 hover:bg-blue-700"
               >
                 <Download className="h-4 w-4 mr-2" />
                 Download {isEstimate ? 'Estimate' : 'Invoice'}
-              </Button>
+              </a>
             </div>
           </CardContent>
         </Card>
