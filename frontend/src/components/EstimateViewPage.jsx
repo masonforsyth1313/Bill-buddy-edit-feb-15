@@ -102,42 +102,17 @@ const EstimateViewPage = () => {
 
       if (response.ok) {
         const result = await response.json();
-        console.log('Document generation response:', result);
         
         // Build download URL
         const fullDownloadUrl = `${API}${result.download_url}`;
-        console.log('Download URL:', fullDownloadUrl);
         
-        toast.info('Preparing download...');
-        
-        // Fetch the file as blob and trigger download
-        const downloadResponse = await fetch(fullDownloadUrl);
-        const blob = await downloadResponse.blob();
-        
-        // Create blob URL and download link
-        const blobUrl = window.URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = result.filename;
-        link.style.display = 'none';
-        
-        // Append to body, click, then remove
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        
-        // Revoke blob URL after a delay
-        setTimeout(() => {
-          window.URL.revokeObjectURL(blobUrl);
-        }, 1000);
-        
-        toast.success(`Downloaded: ${result.filename}`);
-        
-        // Also set the download URL for manual retry if needed
+        // Set the download URL - user will click the download button
         setDownloadUrl({
           url: fullDownloadUrl,
           filename: result.filename
         });
+        
+        toast.success('Document ready! Click the Download button below.');
         
         // Refresh documents list
         fetchDocuments();
