@@ -330,7 +330,7 @@ const InvoiceViewPage = () => {
       } else {
         const error = await response.json();
         console.error('Clear payment error:', error);
-        toast.error(getErrorMessage(error, 'Failed to clear payment');
+        toast.error(getErrorMessage(error, 'Failed to clear payment'));
       }
     } catch (error) {
       console.error('Error clearing payment:', error);
