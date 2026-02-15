@@ -261,7 +261,7 @@ const InvoiceViewPage = () => {
         }, 2000);
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to record payment');
+        toast.error(getErrorMessage(error, 'Failed to record payment');
       }
     } catch (error) {
       console.error('Error recording payment:', error);
@@ -298,7 +298,7 @@ const InvoiceViewPage = () => {
         window.location.reload();
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to apply credit');
+        toast.error(getErrorMessage(error, 'Failed to apply credit');
       }
     } catch (error) {
       console.error('Error applying credit:', error);
@@ -330,7 +330,7 @@ const InvoiceViewPage = () => {
       } else {
         const error = await response.json();
         console.error('Clear payment error:', error);
-        toast.error(error.detail || 'Failed to clear payment');
+        toast.error(getErrorMessage(error, 'Failed to clear payment');
       }
     } catch (error) {
       console.error('Error clearing payment:', error);
@@ -360,7 +360,7 @@ const InvoiceViewPage = () => {
       } else {
         const error = await response.json();
         console.error('Delete error:', error);
-        toast.error(error.detail || `Failed to delete ${isEstimate ? 'estimate' : 'invoice'}`);
+        toast.error(getErrorMessage(error, `Failed to delete ${isEstimate ? 'estimate' : 'invoice'}`);
       }
     } catch (error) {
       console.error('Error deleting invoice:', error);
