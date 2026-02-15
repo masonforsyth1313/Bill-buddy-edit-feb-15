@@ -104,33 +104,16 @@ const EstimateViewPage = () => {
         const result = await response.json();
         console.log('Document generation response:', result);
         
-        // Auto-download the file immediately
+        // Build download URL
         const fullDownloadUrl = `${API}${result.download_url}`;
-        toast.info('Downloading estimate...');
+        console.log('Download URL:', fullDownloadUrl);
         
-        try {
-          const downloadResponse = await fetch(fullDownloadUrl);
-          if (downloadResponse.ok) {
-            const blob = await downloadResponse.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            a.download = result.filename;
-            document.body.appendChild(a);
-            a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
-            toast.success('Estimate downloaded!');
-          } else {
-            toast.error('Download failed');
-          }
-        } catch (downloadError) {
-          console.error('Download error:', downloadError);
-          toast.error('Download failed');
-        }
+        // Method 1: Direct window.open (triggers browser's native download)
+        toast.info('Starting download...');
+        window.open(fullDownloadUrl, '_blank');
+        toast.success(`Download started: ${result.filename}`);
         
-        // Also set the download URL for manual retry
+        // Also set the download URL for manual retry if needed
         setDownloadUrl({
           url: fullDownloadUrl,
           filename: result.filename
