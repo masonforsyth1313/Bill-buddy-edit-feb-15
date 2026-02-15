@@ -99,18 +99,37 @@ const InvoiceViewPage = () => {
         const result = await response.json();
         console.log('Document generation response:', result);
         
-        // Show success message with instructions
-        toast.success(`Document generated! Scroll down for download link.`);
-        
-        // Set the download URL for the blue section
-        // Backend returns /download/{filename}, we need to append it to the full backend URL + /api
+        // Auto-download the file immediately
         const downloadUrl = `${API}${result.download_url}`;
+        toast.info('Downloading document...');
+        
+        try {
+          const downloadResponse = await fetch(downloadUrl);
+          if (downloadResponse.ok) {
+            const blob = await downloadResponse.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = result.filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            toast.success('Document downloaded!');
+          } else {
+            toast.error('Download failed');
+          }
+        } catch (downloadError) {
+          console.error('Download error:', downloadError);
+          toast.error('Download failed');
+        }
+        
+        // Also set the download URL for manual retry
         setDownloadUrl({
           url: downloadUrl,
           filename: result.filename
         });
-        
-        console.log('Download URL set:', downloadUrl);
         
         // Refresh generated documents list
         fetchDocuments();
