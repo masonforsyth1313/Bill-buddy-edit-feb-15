@@ -2605,6 +2605,9 @@ async def get_notifications():
         "trigger_date": {"$lte": now},
         "is_dismissed": False
     }).sort("trigger_date", -1).to_list(100)
+    # Remove MongoDB _id field
+    for notification in notifications:
+        notification.pop("_id", None)
     return notifications
 
 @api_router.get("/notifications/count")
