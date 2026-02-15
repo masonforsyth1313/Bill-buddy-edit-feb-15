@@ -7,7 +7,7 @@ import requests
 import json
 
 # Backend URL from environment
-BACKEND_URL = "https://swift-estimate-fix.preview.emergentagent.com"
+BACKEND_URL = "https://estimate-downloads.preview.emergentagent.com"
 API_BASE = f"{BACKEND_URL}/api"
 
 def test_estimate_update_fix():
