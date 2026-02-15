@@ -107,7 +107,7 @@ const EstimatesPage = () => {
         navigate(`/invoices/${invoice.id}`);
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to convert estimate to invoice');
+        toast.error(getErrorMessage(error, 'Failed to convert estimate to invoice'));
       }
     } catch (error) {
       console.error('Error converting estimate:', error);
