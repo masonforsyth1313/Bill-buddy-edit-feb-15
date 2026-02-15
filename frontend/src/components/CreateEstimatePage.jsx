@@ -94,10 +94,11 @@ const CreateEstimatePage = () => {
             total_tax_amount: 0.0
           }
         });
-        // Add unique IDs to items if they don't have them
+        // Add unique IDs to items and map product_name to name for frontend consistency
         const itemsWithIds = (estimateData.items || []).map((item, index) => ({
           ...item,
-          id: item.id || `item-${index}-${Date.now()}`
+          id: item.id || `item-${index}-${Date.now()}`,
+          name: item.product_name || item.name  // Map product_name to name for frontend
         }));
         setEstimateItems(itemsWithIds);
       } else {
