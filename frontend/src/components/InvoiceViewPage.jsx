@@ -261,7 +261,7 @@ const InvoiceViewPage = () => {
         }, 2000);
       } else {
         const error = await response.json();
-        toast.error(getErrorMessage(error, 'Failed to record payment');
+        toast.error(getErrorMessage(error, 'Failed to record payment'));
       }
     } catch (error) {
       console.error('Error recording payment:', error);
