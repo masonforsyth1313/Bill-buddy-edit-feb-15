@@ -2650,6 +2650,21 @@ async def mark_all_notifications_read():
     )
     return {"message": "All notifications marked as read"}
 
+@api_router.post("/notifications/test")
+async def create_test_notification():
+    """Create a test notification that triggers immediately (for testing only)"""
+    notification = Notification(
+        type=NotificationType.ESTIMATE_FOLLOWUP,
+        title="Test Follow-up Reminder",
+        message="This is a test notification. In production, this would appear 30 days after an estimate is sent.",
+        reference_id="test-123",
+        reference_number="EST-TEST",
+        reference_type="estimate",
+        trigger_date=datetime.utcnow()  # Trigger immediately
+    )
+    await db.notifications.insert_one(notification.dict())
+    return {"message": "Test notification created", "id": notification.id}
+
 # Dashboard stats
 @api_router.get("/dashboard/stats")
 async def get_dashboard_stats():
