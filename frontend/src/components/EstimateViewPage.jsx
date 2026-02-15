@@ -104,16 +104,37 @@ const EstimateViewPage = () => {
         const result = await response.json();
         console.log('Document generation response:', result);
         
-        toast.success('Estimate generated! Scroll down to download.');
-        
-        // Set the download URL
+        // Auto-download the file immediately
         const fullDownloadUrl = `${API}${result.download_url}`;
+        toast.info('Downloading estimate...');
+        
+        try {
+          const downloadResponse = await fetch(fullDownloadUrl);
+          if (downloadResponse.ok) {
+            const blob = await downloadResponse.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = result.filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            toast.success('Estimate downloaded!');
+          } else {
+            toast.error('Download failed');
+          }
+        } catch (downloadError) {
+          console.error('Download error:', downloadError);
+          toast.error('Download failed');
+        }
+        
+        // Also set the download URL for manual retry
         setDownloadUrl({
           url: fullDownloadUrl,
           filename: result.filename
         });
-        
-        console.log('Download URL set:', fullDownloadUrl);
         
         // Refresh documents list
         fetchDocuments();
