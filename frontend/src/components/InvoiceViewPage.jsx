@@ -992,28 +992,37 @@ const InvoiceViewPage = () => {
                   <p className="text-sm text-blue-700">Your document has been generated and is ready to download.</p>
                 </div>
               </div>
-              <a 
-                href={downloadUrl.url}
-                download={downloadUrl.filename}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md inline-flex items-center space-x-2 font-medium"
-                onClick={() => {
-                  toast.success('Download started!');
-                  setTimeout(() => setDownloadUrl(null), 3000); // Clear after 3 seconds
+              <Button
+                onClick={async () => {
+                  try {
+                    toast.info('Starting download...');
+                    const response = await fetch(downloadUrl.url);
+                    if (response.ok) {
+                      const blob = await response.blob();
+                      const url = window.URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.style.display = 'none';
+                      a.href = url;
+                      a.download = downloadUrl.filename;
+                      document.body.appendChild(a);
+                      a.click();
+                      window.URL.revokeObjectURL(url);
+                      document.body.removeChild(a);
+                      toast.success('Download complete!');
+                      setTimeout(() => setDownloadUrl(null), 2000);
+                    } else {
+                      toast.error('Download failed');
+                    }
+                  } catch (error) {
+                    console.error('Download error:', error);
+                    toast.error('Download failed');
+                  }
                 }}
+                className="bg-blue-600 hover:bg-blue-700"
               >
-                <Download className="h-4 w-4" />
-                <span>Download {isEstimate ? 'Estimate' : 'Invoice'}</span>
-              </a>
-              <div className="mt-2">
-                <a 
-                  href={downloadUrl.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:text-blue-800 underline text-sm"
-                >
-                  Or open in new tab
-                </a>
-              </div>
+                <Download className="h-4 w-4 mr-2" />
+                Download {isEstimate ? 'Estimate' : 'Invoice'}
+              </Button>
             </div>
           </CardContent>
         </Card>
