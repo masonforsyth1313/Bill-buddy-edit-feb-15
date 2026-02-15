@@ -274,7 +274,7 @@ const InvoicesPage = () => {
         fetchInvoices(); // Refresh invoice list
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to record payment');
+        toast.error(getErrorMessage(error, 'Failed to record payment'));
       }
     } catch (error) {
       console.error('Error recording payment:', error);
