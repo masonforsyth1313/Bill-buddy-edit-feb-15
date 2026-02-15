@@ -2344,12 +2344,30 @@ async def update_estimate(estimate_id: str, estimate_data: EstimateUpdate):
 
 @api_router.put("/estimates/{estimate_id}/status")
 async def update_estimate_status(estimate_id: str, status_update: EstimateStatusUpdate):
+    # Get the estimate first to get its details
+    estimate = await db.estimates.find_one({"id": estimate_id})
+    if not estimate:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    
     result = await db.estimates.update_one(
         {"id": estimate_id}, 
         {"$set": {"status": status_update.status, "updated_at": datetime.utcnow()}}
     )
-    if result.modified_count == 0:
-        raise HTTPException(status_code=404, detail="Estimate not found")
+    
+    # If status is being changed to "sent", create a 30-day follow-up notification
+    if status_update.status == EstimateStatus.SENT:
+        trigger_date = datetime.utcnow() + timedelta(days=30)
+        notification = Notification(
+            type=NotificationType.ESTIMATE_FOLLOWUP,
+            title="Estimate Follow-up Reminder",
+            message=f"It's been 30 days since estimate {estimate.get('estimate_number', 'Unknown')} was sent to {estimate.get('client_name', 'client')}. Consider following up.",
+            reference_id=estimate_id,
+            reference_number=estimate.get('estimate_number', ''),
+            reference_type="estimate",
+            trigger_date=trigger_date
+        )
+        await db.notifications.insert_one(notification.dict())
+    
     return {"message": "Estimate status updated successfully"}
 
 @api_router.post("/estimates/{estimate_id}/convert-to-invoice", response_model=Invoice)
