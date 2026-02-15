@@ -165,7 +165,8 @@ const InvoiceViewPage = () => {
     try {
       // Add timestamp to URL to prevent caching
       const timestamp = new Date().getTime();
-      const response = await fetch(`${API}/invoices/${id}?t=${timestamp}`, {
+      const endpoint = isEstimate ? 'estimates' : 'invoices';
+      const response = await fetch(`${API}/${endpoint}/${id}?t=${timestamp}`, {
         headers: {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
           'Pragma': 'no-cache',
@@ -176,21 +177,23 @@ const InvoiceViewPage = () => {
         const data = await response.json();
         setInvoice(data);
         
-        // Fetch payment transactions
-        await fetchPaymentTransactions();
+        // Fetch payment transactions (only for invoices)
+        if (!isEstimate) {
+          await fetchPaymentTransactions();
+        }
         
         // Fetch client credits if invoice has client
         if (data.client_id) {
           await fetchClientCredits(data.client_id);
         }
       } else {
-        toast.error('Failed to fetch invoice');
-        navigate('/invoices');
+        toast.error(`Failed to fetch ${isEstimate ? 'estimate' : 'invoice'}`);
+        navigate(isEstimate ? '/estimates' : '/invoices');
       }
     } catch (error) {
-      console.error('Error fetching invoice:', error);
-      toast.error('Error loading invoice');
-      navigate('/invoices');
+      console.error(`Error fetching ${isEstimate ? 'estimate' : 'invoice'}:`, error);
+      toast.error(`Error loading ${isEstimate ? 'estimate' : 'invoice'}`);
+      navigate(isEstimate ? '/estimates' : '/invoices');
     } finally {
       setLoading(false);
     }
