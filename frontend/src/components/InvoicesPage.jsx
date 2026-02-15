@@ -195,7 +195,7 @@ const InvoicesPage = () => {
         fetchInvoices();
       } else {
         const error = await response.json();
-        toast.error(error.detail || 'Failed to update invoice status');
+        toast.error(getErrorMessage(error, 'Failed to update invoice status'));
       }
     } catch (error) {
       console.error('Error updating invoice status:', error);
