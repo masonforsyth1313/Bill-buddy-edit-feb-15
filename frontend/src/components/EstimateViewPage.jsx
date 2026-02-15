@@ -319,26 +319,37 @@ const EstimateViewPage = () => {
                 </div>
               </div>
               <div className="flex items-center space-x-2">
-                <a 
-                  href={downloadUrl.url}
-                  download={downloadUrl.filename}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md inline-flex items-center space-x-2 font-medium"
-                  onClick={() => {
-                    toast.success('Download started!');
-                    setTimeout(() => setDownloadUrl(null), 3000);
+                <Button
+                  onClick={async () => {
+                    try {
+                      toast.info('Starting download...');
+                      const response = await fetch(downloadUrl.url);
+                      if (response.ok) {
+                        const blob = await response.blob();
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = url;
+                        a.download = downloadUrl.filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                        toast.success('Download complete!');
+                        setTimeout(() => setDownloadUrl(null), 2000);
+                      } else {
+                        toast.error('Download failed');
+                      }
+                    } catch (error) {
+                      console.error('Download error:', error);
+                      toast.error('Download failed');
+                    }
                   }}
+                  className="bg-blue-600 hover:bg-blue-700"
                 >
-                  <Download className="h-4 w-4" />
-                  <span>Download Estimate</span>
-                </a>
-                <a 
-                  href={downloadUrl.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:text-blue-800 underline text-sm"
-                >
-                  Open in new tab
-                </a>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download Estimate
+                </Button>
               </div>
             </div>
           </CardContent>
