@@ -2639,6 +2639,16 @@ async def download_latest_estimate_document(estimate_id: str):
         headers={"Content-Disposition": f"attachment; filename={document['filename']}"}
     )
 
+@api_router.get("/estimates/{estimate_id}/documents")
+async def get_estimate_documents(estimate_id: str):
+    """Get all generated documents for an estimate"""
+    documents = await db.generated_documents.find({"invoice_id": estimate_id}).to_list(100)
+    return [{
+        "id": doc['id'],
+        "filename": doc['filename'],
+        "generated_at": doc['generated_at']
+    } for doc in documents]
+
 # Template generation endpoints
 @api_router.get("/templates/customers")
 async def generate_customers_template():
