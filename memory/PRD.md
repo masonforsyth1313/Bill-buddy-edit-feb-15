@@ -40,6 +40,8 @@ Swift Invoice is a full-stack invoicing application for managing estimates and i
 - Added accessibility improvements to delete confirmation dialog
 - In-app notification system for estimate reminders (30 days after marked "sent")
 - Delete estimate functionality with confirmation dialog
+- Added dedicated "Notes / Work Provided" card section on CreateEstimatePage (matching invoice layout)
+- Notes section now displays prominently on EstimateViewPage when notes exist
 
 ## Architecture
 
