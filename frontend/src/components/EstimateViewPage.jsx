@@ -108,10 +108,19 @@ const EstimateViewPage = () => {
         const fullDownloadUrl = `${API}${result.download_url}`;
         console.log('Download URL:', fullDownloadUrl);
         
-        // Method 1: Direct window.open (triggers browser's native download)
         toast.info('Starting download...');
-        window.open(fullDownloadUrl, '_blank');
-        toast.success(`Download started: ${result.filename}`);
+        
+        // Force download using hidden iframe (respects Content-Disposition: attachment)
+        const iframe = document.createElement('iframe');
+        iframe.style.display = 'none';
+        iframe.src = fullDownloadUrl;
+        document.body.appendChild(iframe);
+        
+        // Clean up iframe after download starts
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+          toast.success(`Downloaded: ${result.filename}`);
+        }, 2000);
         
         // Also set the download URL for manual retry if needed
         setDownloadUrl({
