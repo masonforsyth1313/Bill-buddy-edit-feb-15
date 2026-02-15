@@ -29,6 +29,17 @@ import { toast } from 'sonner';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
+// Helper function to extract error message from API response
+const getErrorMessage = (error, fallback = 'An error occurred') => {
+  if (typeof error === 'string') return error;
+  if (typeof error?.detail === 'string') return error.detail;
+  if (Array.isArray(error?.detail)) {
+    return error.detail.map(e => e.msg || e.message || JSON.stringify(e)).join(', ');
+  }
+  if (error?.message) return error.message;
+  return fallback;
+};
+
 const InvoiceViewPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
