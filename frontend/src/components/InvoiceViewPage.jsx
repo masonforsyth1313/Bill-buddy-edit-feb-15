@@ -99,45 +99,16 @@ const InvoiceViewPage = () => {
         const result = await response.json();
         console.log('Document generation response:', result);
         
-        // Auto-download the file immediately
+        // Build download URL
         const downloadUrl = `${API}${result.download_url}`;
-        console.log('Starting download from:', downloadUrl);
-        toast.info('Downloading document...');
+        console.log('Download URL:', downloadUrl);
         
-        try {
-          const downloadResponse = await fetch(downloadUrl);
-          console.log('Download response status:', downloadResponse.status);
-          
-          if (downloadResponse.ok) {
-            const blob = await downloadResponse.blob();
-            console.log('Blob size:', blob.size);
-            
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            a.download = result.filename;
-            document.body.appendChild(a);
-            console.log('Triggering download click for:', result.filename);
-            a.click();
-            
-            // Small delay before cleanup
-            setTimeout(() => {
-              window.URL.revokeObjectURL(url);
-              document.body.removeChild(a);
-            }, 100);
-            
-            toast.success(`Downloaded: ${result.filename}`);
-          } else {
-            console.error('Download response not ok:', downloadResponse.status);
-            toast.error('Download failed - server error');
-          }
-        } catch (downloadError) {
-          console.error('Download error:', downloadError);
-          toast.error('Download failed - network error');
-        }
+        // Method 1: Direct window.open (triggers browser's native download)
+        toast.info('Starting download...');
+        window.open(downloadUrl, '_blank');
+        toast.success(`Download started: ${result.filename}`);
         
-        // Also set the download URL for manual retry
+        // Also set the download URL for manual retry if needed
         setDownloadUrl({
           url: downloadUrl,
           filename: result.filename
