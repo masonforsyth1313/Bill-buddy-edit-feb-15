@@ -395,18 +395,8 @@ const CreateEstimatePage = () => {
                   data-testid="client-select"
                 />
                 <p className="text-xs text-muted-foreground">
-                  💡 Tip: Type client name, business name, or email for instant search
+                  Type client name, business name, or email for instant search
                 </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
-                <Textarea
-                  id="notes"
-                  placeholder="Add any notes or terms for this estimate..."
-                  value={formData.notes}
-                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                />
               </div>
             </div>
             
