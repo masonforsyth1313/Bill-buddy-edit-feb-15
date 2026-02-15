@@ -306,6 +306,26 @@ class EstimateUpdate(BaseModel):
 class EstimateStatusUpdate(BaseModel):
     status: EstimateStatus
 
+# Notification Models
+class NotificationType(str, Enum):
+    ESTIMATE_FOLLOWUP = "estimate_followup"
+    ESTIMATE_EXPIRING = "estimate_expiring"
+    INVOICE_OVERDUE = "invoice_overdue"
+    PAYMENT_RECEIVED = "payment_received"
+
+class Notification(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    type: NotificationType
+    title: str
+    message: str
+    reference_id: str  # ID of the related estimate/invoice
+    reference_number: str  # EST-XXXXX or INV-XXXXX
+    reference_type: str  # "estimate" or "invoice"
+    trigger_date: datetime  # When the notification should appear
+    is_read: bool = False
+    is_dismissed: bool = False
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
 # User Settings Models
 class UserSettings(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
