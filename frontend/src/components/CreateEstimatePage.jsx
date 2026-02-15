@@ -330,7 +330,7 @@ const CreateEstimatePage = () => {
         navigate('/estimates');
       } else {
         const errorData = await response.json();
-        toast.error(errorData.detail || 'Failed to save estimate');
+        toast.error(getErrorMessage(errorData, 'Failed to save estimate'));
       }
     } catch (error) {
       console.error('Error saving estimate:', error);
