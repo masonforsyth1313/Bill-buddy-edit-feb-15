@@ -101,28 +101,40 @@ const InvoiceViewPage = () => {
         
         // Auto-download the file immediately
         const downloadUrl = `${API}${result.download_url}`;
+        console.log('Starting download from:', downloadUrl);
         toast.info('Downloading document...');
         
         try {
           const downloadResponse = await fetch(downloadUrl);
+          console.log('Download response status:', downloadResponse.status);
+          
           if (downloadResponse.ok) {
             const blob = await downloadResponse.blob();
+            console.log('Blob size:', blob.size);
+            
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.style.display = 'none';
             a.href = url;
             a.download = result.filename;
             document.body.appendChild(a);
+            console.log('Triggering download click for:', result.filename);
             a.click();
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
-            toast.success('Document downloaded!');
+            
+            // Small delay before cleanup
+            setTimeout(() => {
+              window.URL.revokeObjectURL(url);
+              document.body.removeChild(a);
+            }, 100);
+            
+            toast.success(`Downloaded: ${result.filename}`);
           } else {
-            toast.error('Download failed');
+            console.error('Download response not ok:', downloadResponse.status);
+            toast.error('Download failed - server error');
           }
         } catch (downloadError) {
           console.error('Download error:', downloadError);
-          toast.error('Download failed');
+          toast.error('Download failed - network error');
         }
         
         // Also set the download URL for manual retry
