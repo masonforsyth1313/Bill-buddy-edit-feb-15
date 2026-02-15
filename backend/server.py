@@ -2440,6 +2440,205 @@ async def delete_estimate(estimate_id: str):
         raise HTTPException(status_code=404, detail="Estimate not found")
     return {"message": "Estimate deleted successfully"}
 
+@api_router.post("/estimates/{estimate_id}/generate")
+async def generate_estimate_document(estimate_id: str, user_id: str = "default"):
+    """Generate estimate document using docxtpl (Jinja2 template)"""
+    from docxtpl import DocxTemplate
+    
+    print(f"Generating estimate document for: {estimate_id}")
+    
+    # Get estimate
+    estimate = await db.estimates.find_one({"id": estimate_id})
+    if not estimate:
+        raise HTTPException(status_code=404, detail="Estimate not found")
+    
+    # Get user settings
+    settings = await db.user_settings.find_one({"user_id": user_id})
+    if not settings:
+        settings = UserSettings(user_id=user_id).dict()
+    
+    # Get template (or use default)
+    template = await db.invoice_templates.find_one({"user_id": user_id})
+    if not template:
+        # Generate default template on the fly
+        print("No custom template found, using default template")
+        from io import BytesIO
+        default_doc = await generate_default_template_doc()
+        template_stream = BytesIO()
+        default_doc.save(template_stream)
+        template_stream.seek(0)
+    else:
+        # Decode custom template
+        template_data = base64.b64decode(template['file_data'])
+        template_stream = io.BytesIO(template_data)
+    
+    doc = DocxTemplate(template_stream)
+    
+    # Calculate labour and materials
+    labour_hours = 0
+    labour_amount = 0
+    materials_amount = 0
+    
+    for item in estimate.get('items', []):
+        product_name = item.get('product_name', '').lower()
+        quantity = item.get('quantity', 0)
+        unit_price = item.get('unit_price', 0)
+        total = quantity * unit_price
+        
+        if 'journeyman' in product_name or 'labour' in product_name or 'labor' in product_name:
+            labour_hours += quantity
+            labour_amount += total
+        else:
+            materials_amount += total
+    
+    # Get client details for business name
+    client_business_name = ''
+    if estimate.get('client_id'):
+        client = await db.clients.find_one({"id": estimate['client_id']})
+        if client and client.get('business_name'):
+            client_business_name = client['business_name']
+    
+    # Prepare context for Jinja2 template (using simple variable names)
+    context = {
+        # Company info
+        'company_name': settings.get('business_name', ''),
+        'Company_Name': settings.get('business_name', ''),
+        'company_phone_number': settings.get('phone', ''),
+        'mailing_address': settings.get('address', ''),
+        'email_address': settings.get('email', ''),
+        'Tax_information': settings.get('gst_registration', ''),
+        
+        # Estimate info (using invoice_number for template compatibility)
+        'invoice_number': estimate['estimate_number'],
+        'Invoice_number': estimate['estimate_number'],
+        'Customer_Name': estimate['client_name'],
+        'customer_business_name': client_business_name,
+        'date_sent': estimate['issue_date'],
+        'due_date': estimate.get('expiry_date', ''),
+        
+        # Financial info
+        'subtotal': f"${estimate['subtotal']:.2f}",
+        'GST_if_applied': f"${estimate['tax_breakdown']['gst_amount']:.2f}",
+        'PST_if_applied': f"${estimate['tax_breakdown']['pst_amount']:.2f}",
+        'total_owing': f"${estimate['total_amount']:.2f}",
+        'amount_paid': "$0.00",
+        'remaining_balance': f"${estimate['total_amount']:.2f}",
+        
+        # Labour and materials
+        'labour_hours': str(labour_hours),
+        'total_labour_hours': str(labour_hours),
+        'labour_amount': f"${labour_amount:.2f}",
+        'materials_amount': f"${materials_amount:.2f}",
+        'remaining_total': f"${materials_amount:.2f}",
+        
+        # Notes
+        'notes_described': estimate.get('notes', '')
+    }
+    
+    print(f"Rendering estimate template with Labour: {labour_hours}hrs/${labour_amount:.2f}, Materials: ${materials_amount:.2f}")
+    
+    # Render the template
+    doc.render(context)
+    
+    # Add logo to document if available
+    if settings.get('logo'):
+        try:
+            from docx import Document as DocxDocument
+            from docx.shared import Inches
+            
+            # Save rendered doc to temp stream
+            temp_stream = io.BytesIO()
+            doc.save(temp_stream)
+            temp_stream.seek(0)
+            
+            # Reopen with python-docx to add logo
+            doc_with_logo = DocxDocument(temp_stream)
+            
+            # Find [LOGO] placeholder in tables and replace with actual logo
+            logo_data = base64.b64decode(settings['logo'])
+            logo_stream = io.BytesIO(logo_data)
+            
+            logo_added = False
+            for table in doc_with_logo.tables:
+                for row in table.rows:
+                    for cell in row.cells:
+                        if '[LOGO]' in cell.text:
+                            for i, para in enumerate(cell.paragraphs):
+                                if '[LOGO]' in para.text:
+                                    for run in para.runs:
+                                        run.text = ''
+                                    para.alignment = 2
+                                    logo_run = para.add_run()
+                                    logo_run.add_picture(logo_stream, width=Inches(settings.get('logo_size', 2.5)))
+                                    logo_added = True
+                                    print("✅ Logo added to estimate document")
+                                    break
+                            break
+                    if logo_added:
+                        break
+                if logo_added:
+                    break
+            
+            # Save with logo
+            output_stream = io.BytesIO()
+            doc_with_logo.save(output_stream)
+            output_stream.seek(0)
+            
+        except Exception as e:
+            print(f"Logo error: {e}")
+            output_stream = io.BytesIO()
+            doc.save(output_stream)
+            output_stream.seek(0)
+    else:
+        output_stream = io.BytesIO()
+        doc.save(output_stream)
+        output_stream.seek(0)
+    
+    # Save to file
+    filename = f"Estimate_{estimate['estimate_number']}_{estimate_id[:8]}.docx"
+    file_path = DOWNLOADS_DIR / filename
+    
+    with open(file_path, 'wb') as f:
+        f.write(output_stream.getvalue())
+    
+    print(f"Estimate document saved to: {file_path}")
+    
+    # Store in database for later download
+    doc_record = {
+        "id": str(uuid.uuid4()),
+        "invoice_id": estimate_id,  # Using invoice_id field for compatibility
+        "invoice_number": estimate['estimate_number'],
+        "filename": filename,
+        "file_data": base64.b64encode(output_stream.getvalue()).decode('utf-8'),
+        "generated_at": datetime.utcnow()
+    }
+    
+    # Remove old documents for this estimate
+    await db.generated_documents.delete_many({"invoice_id": estimate_id})
+    await db.generated_documents.insert_one(doc_record)
+    
+    return {
+        "message": "Estimate document generated successfully",
+        "filename": filename,
+        "download_url": f"/download/{filename}",
+        "file_size": file_path.stat().st_size
+    }
+
+@api_router.api_route("/estimates/{estimate_id}/download-latest", methods=["GET", "HEAD"])
+async def download_latest_estimate_document(estimate_id: str):
+    """Download the latest generated document for an estimate"""
+    document = await db.generated_documents.find_one({"invoice_id": estimate_id})
+    if not document:
+        raise HTTPException(status_code=404, detail="No generated document found. Please generate a document first.")
+    
+    file_data = base64.b64decode(document['file_data'])
+    
+    return StreamingResponse(
+        io.BytesIO(file_data),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f"attachment; filename={document['filename']}"}
+    )
+
 # Template generation endpoints
 @api_router.get("/templates/customers")
 async def generate_customers_template():
