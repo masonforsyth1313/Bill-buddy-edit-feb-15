@@ -1002,7 +1002,7 @@ const InvoiceViewPage = () => {
                 }}
               >
                 <Download className="h-4 w-4" />
-                <span>Download Invoice</span>
+                <span>Download {isEstimate ? 'Estimate' : 'Invoice'}</span>
               </a>
               <div className="mt-2">
                 <a 
