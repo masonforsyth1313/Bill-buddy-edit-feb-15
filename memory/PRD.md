@@ -42,6 +42,7 @@ Swift Invoice is a full-stack invoicing application for managing estimates and i
 - Delete estimate functionality with confirmation dialog
 - Added dedicated "Notes / Work Provided" card section on CreateEstimatePage (matching invoice layout)
 - Notes section now displays prominently on EstimateViewPage when notes exist
+- Fixed download functionality to use direct `<a>` link for reliable browser downloads (two-step: Generate → Download)
 
 ## Architecture
 
