@@ -298,7 +298,7 @@ const InvoiceViewPage = () => {
         window.location.reload();
       } else {
         const error = await response.json();
-        toast.error(getErrorMessage(error, 'Failed to apply credit');
+        toast.error(getErrorMessage(error, 'Failed to apply credit'));
       }
     } catch (error) {
       console.error('Error applying credit:', error);
