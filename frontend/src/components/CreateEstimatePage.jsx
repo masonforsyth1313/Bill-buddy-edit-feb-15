@@ -294,8 +294,8 @@ const CreateEstimatePage = () => {
       client_id: formData.client_id,
       items: estimateItems.map(item => ({
         product_id: item.product_id,
-        product_name: item.name,
-        description: item.description,
+        product_name: item.name || item.product_name,  // Handle both field names
+        description: item.description || '',
         quantity: item.quantity,
         unit_price: item.unit_price,
         total: item.total,
