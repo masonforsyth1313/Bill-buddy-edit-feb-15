@@ -360,7 +360,7 @@ const InvoiceViewPage = () => {
       } else {
         const error = await response.json();
         console.error('Delete error:', error);
-        toast.error(getErrorMessage(error, `Failed to delete ${isEstimate ? 'estimate' : 'invoice'}`);
+        toast.error(getErrorMessage(error, `Failed to delete ${isEstimate ? 'estimate' : 'invoice'}`));
       }
     } catch (error) {
       console.error('Error deleting invoice:', error);
